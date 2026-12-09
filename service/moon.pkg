@@ -4,9 +4,12 @@ import {
   "kith-and-kin/core",
   "kith-and-kin/kith",
   "kith-and-kin/ledger",
+  "kith-and-kin/wechat",
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "moonbitlang/core/async/process",
   "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
   "moonbitlang/core/string",
 }

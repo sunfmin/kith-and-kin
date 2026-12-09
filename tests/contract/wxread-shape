@@ -1,0 +1,62 @@
+#!/bin/sh
+# wxread-shape <wxread or its stand-in> <what>: runs it as service/wxread.mbt
+# does, and prints whether each field that is read there and in `wechat` is as
+# it is read. It prints no name, id or word of a chat: the real one's are a
+# person's own. The chats it looks in are the first twenty.
+wxread=$1 what=$2
+out=$(mktemp -d) || exit 1
+trap 'rm -rf "$out"' EXIT
+
+ask() {
+    if [ "$1" != doctor ] && [ -n "${KITH_WECHAT_ACCOUNT:-}" ]; then
+        set -- "$@" --account "$KITH_WECHAT_ACCOUNT"
+    fi
+    "$wxread" "$@" 2>/dev/null
+}
+told() { # <exit code> <answer>: a failure, by its form alone
+    printf '%s' "$2" | jq -c --argjson exit "$1" '{exit: $exit, error: (.error | type)}'
+}
+chats() { ask chats | jq -r '[.chats[] | select(.kind != "folder") | .id][:20][]'; }
+messages() { ask messages --chat "$1" --oldest-first --from 2000-01-01T00:00:00Z; }
+find_file() { # <jq condition on a message>: "<chat> <id>" of the first
+    for chat in $(chats); do
+        id=$(messages "$chat" | jq -r "[.messages[] | select(.id != null and ($1)) | .id][0] // empty")
+        [ -z "$id" ] || { echo "$chat $id"; return; }
+    done
+}
+
+case $what in
+doctor)
+    ask doctor | jq -c '{accounts: all(.accounts[]; .id | type == "string"),
+        findings: all(.findings[]; (.problem | type) == "string" and (.fix | type) == "string")}'
+    ;;
+chats)
+    answer=$(ask chats) || { told $? "$answer"; exit; }
+    printf '%s' "$answer" | jq -c '{next: (.next | type | . == "string" or . == "null"),
+        chats: all(.chats[]; all(.id, .display_name, .kind; type == "string"))}'
+    ;;
+messages)
+    for chat in $(chats); do messages "$chat"; done | jq -sc '{next: all(.[]; .next | type | . == "string" or . == "null"),
+        messages: all(.[].messages[]; (.id | type | . == "string" or . == "null") and (.at | test("^[-0-9]{10}T[:0-9]{8}Z$"))
+            and (.sender | . == null or (.display_name | type) == "string") and (.[.kind] | type) == "object")}'
+    ;;
+no-chat)
+    answer=$(messages wxid_kith_and_kin_contract_none)
+    told $? "$answer"
+    ;;
+file)
+    set -- $(find_file '.kind == "image" and .image.file_present')
+    answer=$(ask file get "$2" --out "$out/file")
+    printf '%s' "$answer" | jq -c '{missing: (.missing // false), content_type: (.content_type | type)}'
+    [ -s "$out/file" ] && echo written
+    ;;
+missing)
+    set -- $(find_file '.kind == "image" and .image.file_present == false')
+    ask file get "$2" --out "$out/file" | jq -c '{missing, fix: (.fix | type)}'
+    ;;
+voice)
+    set -- $(find_file '.kind == "voice" and .voice.file_present')
+    ask voice "$2" --chat "$1" --out "$out/file" | jq -c '{format}'
+    head -c 4 "$out/file"
+    ;;
+esac

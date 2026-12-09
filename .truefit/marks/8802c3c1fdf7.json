@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Git's history keeps every file ever pushed, and its size; making it smaller would rewrite what the team shares.",
+  "source": "docs/adr/0006-media-in-a-store-or-in-git.md:13",
+  "why": "a fact of git's, a rule of the code's own source, or a decision not built yet"
+}

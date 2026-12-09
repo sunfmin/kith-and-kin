@@ -1,0 +1,96 @@
+#!/usr/bin/env -S uv run --no-project --script
+"""The stand-in of an S3-compatible store, over TLS: one bucket, path-style.
+
+fake-s3 <dir> <bucket>: keeps each object at <dir>/<bucket>/<key>, answers on a
+free port of 127.0.0.1 with the certificate it makes at <dir>/cert.pem, and
+writes the port to <dir>/port once it listens. It verifies each request's AWS
+Signature Version 4 against $FAKE_S3_KEY and $FAKE_S3_SECRET, and an upload's
+bytes against its x-amz-content-sha256. It adds each request's method, key and
+status to <dir>/requests, and ends when its stdin does.
+
+$FAKE_S3_FAULT: `corrupt` keeps the bytes it was sent in reverse, and answers 200.
+"""
+
+import hashlib
+import hmac
+import os
+import ssl
+import subprocess
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+top, bucket = Path(sys.argv[1]), sys.argv[2]
+key, secret = os.environ["FAKE_S3_KEY"], os.environ["FAKE_S3_SECRET"]
+
+
+def signature(method, path, headers, authorization):
+    """The signature the request should carry, from what it says it signed."""
+    fields = dict(part.strip().split("=", 1) for part in authorization.split(" ", 1)[1].split(","))
+    access, scope = fields["Credential"].split("/", 1)
+    signed = fields["SignedHeaders"]
+    lines = "".join(f"{name}:{headers[name].strip()}\n" for name in signed.split(";"))
+    request = "\n".join([method, path, "", lines, signed, headers["x-amz-content-sha256"]])
+    digest = hashlib.sha256(request.encode()).hexdigest()
+    to_sign = "\n".join(["AWS4-HMAC-SHA256", headers["x-amz-date"], scope, digest])
+    signer = ("AWS4" + secret).encode()
+    for part in scope.split("/"):
+        signer = hmac.digest(signer, part.encode(), "sha256")
+    expected = hmac.new(signer, to_sign.encode(), "sha256").hexdigest()
+    return access == key and hmac.compare_digest(expected, fields["Signature"])
+
+
+class Store(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def answer(self, status, body=b"", code=None):
+        if code:
+            body = f"<?xml version=\"1.0\"?><Error><Code>{code}</Code></Error>".encode()
+        with (top / "requests").open("a") as log:
+            log.write(f"{self.command} {self.path} {status}\n")
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def handle_one(self):
+        sent = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        authorization = self.headers.get("Authorization", "")
+        if not authorization.startswith("AWS4-HMAC-SHA256 "):
+            return self.answer(403, code="AccessDenied")
+        if not signature(self.command, self.path, self.headers, authorization):
+            return self.answer(403, code="SignatureDoesNotMatch")
+        if self.path.split("/")[1] != bucket:
+            return self.answer(404, code="NoSuchBucket")
+        file = top / self.path.lstrip("/")
+        if self.command == "PUT":
+            if hashlib.sha256(sent).hexdigest() != self.headers["x-amz-content-sha256"]:
+                return self.answer(400, code="XAmzContentSHA256Mismatch")
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(sent[::-1] if os.environ.get("FAKE_S3_FAULT") == "corrupt" else sent)
+            return self.answer(200)
+        if not file.is_file():
+            return self.answer(404, code="NoSuchKey")
+        self.answer(200, file.read_bytes())
+
+    do_GET = do_HEAD = do_PUT = handle_one
+
+    def log_message(self, *_):
+        pass
+
+
+subprocess.run(
+    ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost",
+     "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1", "-keyout", top / "key.pem", "-out", top / "cert.pem"],
+    check=True, stderr=subprocess.DEVNULL,
+)
+server = ThreadingHTTPServer(("127.0.0.1", 0), Store)
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.load_cert_chain(top / "cert.pem", top / "key.pem")
+server.socket = context.wrap_socket(server.socket, server_side=True)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+(top / "port.part").write_text(str(server.server_port))
+(top / "port.part").rename(top / "port")
+sys.stdin.read()

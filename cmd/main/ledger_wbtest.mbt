@@ -4,6 +4,7 @@
 priv struct Clone {
   exe : String
   dir : String
+  env : Map[String, String]
 }
 
 ///|
@@ -24,7 +25,7 @@ async fn Clone::spawn(
     exe,
     args,
     cwd=self.dir,
-    extra_env=apart,
+    extra_env=self.env,
     stdin=Empty,
     stdout=Collect,
     stderr=Collect,
@@ -93,9 +94,9 @@ async fn Clone::files(self : Clone) -> Map[String, String] {
 /// A member's clone of the bare repository `hub`, made beside it.
 async fn join(exe : String, hub : String, name : String) -> Clone {
   let (parent, _) = hub.rev_split_once("/").unwrap()
-  let here : Clone = { exe, dir: parent.to_owned(), }
+  let here : Clone = { exe, dir: parent.to_owned(), env: apart, }
   here.git(["clone", "-q", hub, name]) |> ignore
-  let clone : Clone = { exe, dir: "\{parent}/\{name}", }
+  let clone : Clone = { exe, dir: "\{parent}/\{name}", env: apart, }
   clone.git(["config", "user.name", name]) |> ignore
   clone.git(["config", "user.email", "\{name}@example.com"]) |> ignore
   clone
@@ -108,7 +109,7 @@ async fn team(body : async (Clone, Clone) -> Unit) -> Unit {
   let exe = binary()
   let dir = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
   defer @fs.remove(dir, recursive=true)
-  let here : Clone = { exe, dir, }
+  let here : Clone = { exe, dir, env: apart, }
   here.git(["init", "-q", "--bare", "-b", "main", "hub"]) |> ignore
   let felix = join(exe, "\{dir}/hub", "felix")
   felix.ok(["init"]) |> ignore
@@ -171,7 +172,7 @@ async test "from init, the commands alone build a ledger of every kind" {
   let exe = binary()
   let dir = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
   defer @fs.remove(dir, recursive=true)
-  let here : Clone = { exe, dir, }
+  let here : Clone = { exe, dir, env: apart, }
   let made = here.ok(["init", "--stage", "lead", "--stage", "won"])
   assert_true(
     made
@@ -461,7 +462,7 @@ async test "sync with no upstream says how to set one" {
   let exe = binary()
   let dir = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
   defer @fs.remove(dir, recursive=true)
-  let here : Clone = { exe, dir, }
+  let here : Clone = { exe, dir, env: apart, }
   here.ok(["init"]) |> ignore
   assert_eq(here.refused(["sync"]).code, NoUpstream)
 }
@@ -507,15 +508,16 @@ async test "the queries answer from a late message, a transcript and a recall" {
 
 ///|
 async test "the ledger is --dir's, or the nearest upward; doctor says which" {
-  team((felix, _) => {
-    let up : Clone = { exe: felix.exe, dir: "\{felix.dir}/people", }
+  wechat(world => {
+    let felix = world.felix
+    let up : Clone = { ..felix, dir: "\{felix.dir}/people", }
     let whole : Json = {
       "ledger": felix.dir,
       "member": "felix",
       "findings": [],
     }
     assert_eq(up.ok(["doctor"]), whole)
-    let out : Clone = { exe: felix.exe, dir: "\{felix.dir}/..", }
+    let out : Clone = { ..felix, dir: "\{felix.dir}/..", }
     assert_eq(out.ok(["doctor", "--dir", felix.dir]), whole)
     assert_true(
       out.ok(["doctor"])

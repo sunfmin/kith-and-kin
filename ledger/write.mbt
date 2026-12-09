@@ -9,6 +9,15 @@ pub struct Written {
 }
 
 ///|
+/// Why a command that needs a member to run it was refused.
+pub let no_member : @core.Fault = {
+  code: NoMember,
+  message: "the git email of this repository is no member's",
+  fix: "run `\{@core.binary} member <id> --name <name>`, or set the email a member has: `git config user.email <email>`",
+  at: None,
+}
+
+///|
 /// The chats whose raw files the rules need to judge `draft`: those its
 /// sources and its header name.
 pub fn chats(draft : @core.Draft) -> Array[@kith.Chat] {
@@ -35,24 +44,17 @@ pub fn write(
 ) -> Result[Written, Array[@core.Fault]] {
   let ledger = Ledger::read(files)
   let who = email.bind(email => ledger.who(email))
-  let refuse = (code, message, fix) => {
-    let fault : @core.Fault = { code, message, fix, at: None, }
-    Err([fault])
-  }
-  guard who is Some(_) || draft is Profile(..) else {
-    return refuse(
-      NoMember,
-      "the git email of this repository is no member's",
-      "run `\{@core.binary} member <id> --name <name>`, or set the email a member has: `git config user.email <email>`",
-    )
-  }
+  guard who is Some(_) || draft is Profile(..) else { return Err([no_member]) }
   let who = who.unwrap_or(nobody)
   if draft is Collect(by={ value: Some(by), }, ..) && by != "\{who}" {
-    return refuse(
-      NotYours,
-      "`\{by}` is not the member running this, `\{who}`",
-      "`\{by}` runs `\{@core.binary} collect` in their own clone: only they can agree to share their chat",
-    )
+    return Err([
+      {
+        code: NotYours,
+        message: "`\{by}` is not the member running this, `\{who}`",
+        fix: "`\{by}` runs `\{@core.binary} collect` in their own clone: only they can agree to share their chat",
+        at: None,
+      },
+    ])
   }
   let read = words => @kith.Head::read(words).map_err(flaw => [syntax(flaw)])
   match draft {
@@ -149,6 +151,17 @@ fn lines_of(lines : Array[@kith.Line]) -> FixedArray[@kith.Line] {
 }
 
 ///|
+/// 13 lowercase letters and digits made from `seed`, the same every time.
+pub fn digest(seed : String) -> String {
+  // FNV-1a, 64 bits.
+  let mut hash = 0xcbf29ce484222325UL
+  for byte in @utf8.encode(seed) {
+    hash = (hash ^ byte.to_uint64()) * 0x100000001b3UL
+  }
+  hash.to_string(radix=36).pad_start(13, '0').rev()
+}
+
+///|
 /// The id of the promise `seed` says all of: made from it, so the same
 /// promise written again has the same id and two members' never meet, and
 /// longer where another promise holds the short one.
@@ -159,12 +172,7 @@ fn Ledger::promise_id(
   rest : Array[String],
   lines : Array[@kith.Line],
 ) -> String {
-  // FNV-1a, 64 bits.
-  let mut hash = 0xcbf29ce484222325UL
-  for byte in @utf8.encode(seed) {
-    hash = (hash ^ byte.to_uint64()) * 0x100000001b3UL
-  }
-  let digits = hash.to_string(radix=36).pad_start(13, '0').rev()
+  let digits = digest(seed)
   let (made, _) = self.settle()
   for length in 5..<13 {
     let id = "P\{digits[:length]}"

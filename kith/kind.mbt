@@ -88,7 +88,7 @@ pub fn Kind::says(self : Kind) -> String {
   match self {
     Ledger => "How this ledger is kept."
     Store =>
-      "The S3-compatible store for the files too large for git. Never a credential."
+      "The S3-compatible store that keeps every message's file, in place of git. Never a credential."
     Member => "One of the team, who writes the ledger."
     Person => "Someone the team knows."
     Company => "A company the team knows."
@@ -117,6 +117,7 @@ priv enum Value {
   ChatId
   MiB
   Endpoint
+  Key
   Word
 }
 
@@ -156,12 +157,16 @@ pub fn Kind::fields(self : Kind) -> Array[Field] {
         field(
           "endpoint",
           Endpoint,
-          "The store's `https://` address.",
+          "The store's `https://` address; with the bucket first in its host, `https://<bucket>.…`, for a store that wants it there.",
           required=true,
         ),
         field("region", Word, "Its region.", required=true),
-        field("bucket", Word, "The bucket.", required=true),
-        field("prefix", Word, "What each key in the bucket begins with."),
+        field("bucket", Key, "The bucket.", required=true),
+        field(
+          "prefix",
+          Key,
+          "The directory of the bucket the ledger's `media` is in; its top unless given.",
+        ),
       ]
     Member =>
       [
@@ -230,6 +235,11 @@ fn Field::refuses(self : Field, value : String) -> String? {
       (
         word && value.has_prefix("https://") && !value.contains("@"),
         "an `https://` address, with no user or password",
+      )
+    Key =>
+      (
+        value.trim_end(chars="/").split("/").all(part => foreign(part)),
+        "letters, digits, `_`, `-` and `.`, in parts joined by `/`",
       )
     Word => (word, "one word")
   }

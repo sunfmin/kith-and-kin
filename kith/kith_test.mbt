@@ -193,6 +193,10 @@ test "a day is one the calendar has, and days are counted across years" {
   assert_eq(day("2027-01-01").since(day("2026-12-09")), 23)
   assert_eq(day("2026-12-09").since(day("1970-01-01")), 20796)
   assert_eq(day("2026-12-09").since(day("2026-12-10")), -1)
+  assert_eq(day("2027-12-31").plus(60), day("2028-02-29"))
+  assert_eq(day("2028-02-29").plus(-60), day("2027-12-31"))
+  assert_eq(day("0001-01-02").plus(-7), day("0001-01-01"))
+  assert_eq(day("9999-12-30").plus(7), day("9999-12-31"))
 }
 
 ///|

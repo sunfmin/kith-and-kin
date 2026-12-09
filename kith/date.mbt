@@ -87,6 +87,41 @@ pub fn Date::month_text(self : Date) -> String {
 }
 
 ///|
+/// The day `days` after this one, or before it when negative, held to the
+/// calendar's first day and its last.
+pub fn Date::plus(self : Date, days : Int32) -> Date {
+  let mut year = self.year
+  let mut month = self.month
+  let mut day = self.day
+  let mut left = days
+  while left > 0 && (year, month, day) != (9999, 12, 31) {
+    left -= 1
+    day += 1
+    if day > days_in_month(year, month) {
+      day = 1
+      month += 1
+    }
+    if month > 12 {
+      month = 1
+      year += 1
+    }
+  }
+  while left < 0 && (year, month, day) != (1, 1, 1) {
+    left += 1
+    day -= 1
+    if day < 1 {
+      month -= 1
+      if month < 1 {
+        month = 12
+        year -= 1
+      }
+      day = days_in_month(year, month)
+    }
+  }
+  { year, month, day, }
+}
+
+///|
 /// The days before 1 January of `year`, counted from 0001-01-01.
 fn days_before_year(
   year : Int32,

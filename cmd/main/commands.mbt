@@ -6,6 +6,9 @@ let at_first : String = "Run first, by the agent"
 let to_write : String = "Run by the agent, to write a record"
 
 ///|
+let to_collect : String = "Run by the agent or a timer, to collect WeChat"
+
+///|
 let to_ask : String = "Run by the agent, to ask"
 
 ///|
@@ -29,6 +32,14 @@ enum Command {
   Drop
   Stage
   Reviewed
+  Fetch
+  Candidates
+  Missing
+  File
+  Offload
+  Untranscribed
+  Transcript
+  Pending
   Show
   Promises
   Quiet
@@ -56,6 +67,14 @@ let commands : Array[Command] = [
   Drop,
   Stage,
   Reviewed,
+  Fetch,
+  Candidates,
+  Missing,
+  File,
+  Offload,
+  Untranscribed,
+  Transcript,
+  Pending,
   Show,
   Promises,
   Quiet,
@@ -174,7 +193,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Says whether this machine can work on a ledger: reads everything, changes nothing.
           #|
-          #|It looks for git, for the ledger, and for the member whose email git has there, who is the writer of what you record.
+          #|It looks for git, for the ledger, for the member whose email git has there, who is the writer of what you record, and, where `ledger.kith` has a `store`, whether the store answers. It runs `wxread doctor` and passes on its findings, each beginning `wxread:`; they matter only where chats are fetched.
           #|
           #|It answers `{"ledger": "/path", "member": "felix", "findings": [{"finding": "…", "fix": "…"}]}`: the ledger's root and the member's id, `null` for one not found, and what to fix, empty when there is nothing.
         ),
@@ -239,7 +258,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|**{const:readers}** Ask the member before you run it.
           #|
-          #|Only the member who runs it registers a chat, in their own file: another's is refused `not_yours`. A group is collected by one member only, `group_twice`. A chat registered already is changed to what is given here: run it again with `--until` to stop.
+          #|Only the member who runs it registers a chat, in their own file: another's is refused `not_yours`. A group is collected by one member only, `group_twice`. A chat registered already is changed to what is given here: run it again with `--until` to stop. It reads nothing itself: `kith-and-kin fetch` does. After you move `--from` back, run `kith-and-kin fetch --whole` once.
           #|
           #|{const:wrote} Beside these, `readers` says again who will read the chat.
         ),
@@ -254,7 +273,7 @@ impl @help.Command for Command with fn help(self) {
           @help.Arg::option(
             "from",
             value_name="DATE",
-            help="The first day collected, `YYYY-MM-DD`; required.",
+            help="The first day collected, `YYYY-MM-DD`, the member's own day; required.",
           ),
           @help.Arg::option(
             "until",
@@ -340,6 +359,172 @@ impl @help.Command for Command with fn help(self) {
         ],
         "Records that a chat was read up to a line of its raw files, whether or not anything was worth a record.",
       )
+    Fetch =>
+      @help.CommandHelp::new(
+        "fetch",
+        group=to_collect,
+        text=(
+          #|Copies what is new in the WeChat chats you registered into the ledger's raw files, with their images, videos, files, stickers and voice messages, and ends.
+          #|
+          #|Run it at the start of a round ([round](help:round)), or from a timer, on the Mac where you are logged in to WeChat. It reads WeChat through `wxread`, which takes its keys from the environment (`WXREAD_KEYS`, `WXREAD_DATA_DIR`); where several accounts are logged in, `{const:account}` names yours. It reads only the chats `kith-and-kin collect` registered for you, from their first day to their last, where this machine is.
+          #|
+          #|It reads again the days before the newest message it holds, to see a message synced late and one taken back, and adds nothing twice. A message its sender took back after it was fetched stays, and a `recalled` line says so. A file WeChat does not hold is tried again on each run: `kith-and-kin missing` lists them.
+          #|
+          #|Each file's bytes go to the `store` of `ledger.kith`, or without one into the ledger's `media`, before the line that names them is written ([raw](help:raw)). A store needs `{const:store_key}` and `{const:store_secret}` in the environment.
+          #|
+          #|It answers `{"changed": true, "chats": [{"chat": "wechat:felix/wxid_abc123", "lines": 12}], "failed": [{"what": "wechat:felix/wxid_abc123/7312346", "error": "…"}], "undo": null, "irreversible": "…"}`: the raw lines each chat grew by, and each chat, or message whose file, could not be read, with what `wxread` said, its fix in it; the rest is fetched. With nothing new, `"changed": false`. It refuses `wxread_failed` when every chat failed; any other refusal may come after some pages were written, and they stay.
+          #|
+          #|Killed at any point, run it again: it goes on from what it wrote. Two at once wait for each other. `--dry-run` reads all it would, files too, and stores nothing.
+        ),
+        args=[
+          @help.Arg::option(
+            "again",
+            value_name="DAYS",
+            default="7",
+            help="How many days before the newest message held are read again; at least 1.",
+          ),
+          @help.Arg::flag(
+            "whole",
+            help="Reads each chat again from its first day, instead of `--again`.",
+          ),
+          dry_run,
+        ],
+      )
+    Candidates =>
+      @help.CommandHelp::new(
+        "candidates",
+        group=to_collect,
+        text=(
+          #|Lists the WeChat chats active last that are not registered, by name and id alone, for a person to choose from.
+          #|
+          #|Show them to the member; only they say which to `kith-and-kin collect`. It reads WeChat's list of chats and no message, and stores nothing. A group another member collects is left out.
+          #|
+          #|It answers `{"candidates": [{"chat": "wxid_abc123", "name": "张伟"}]}`, the latest active first; `chat` is what `collect` takes.
+        ),
+        args=[limit("chats")],
+      )
+    Missing =>
+      @help.CommandHelp::new(
+        "missing",
+        group=to_collect,
+        text=(
+          #|Lists the messages of the chats you collect whose file the team cannot read yet, and what mends it.
+          #|
+          #|It reads the ledger on this machine, not WeChat, and changes nothing.
+          #|
+          #|It answers `{"missing": {"messages": [<message>], "fix": "…"}, "waiting": {"messages": [<message>], "fix": "…"}}`, each list newest first, a message as [raw](help:raw) says:
+          #|
+          #|- `missing`: WeChat did not hold a file of it, or `wxread` failed on it (`kith-and-kin fetch` says why, in `failed`). Its `kept` is `null`.
+          #|- `waiting`: its file is larger than `git-limit` ([format](help:format)), so it is on this machine alone until a store takes it.
+        ),
+      )
+    File =>
+      @help.CommandHelp::new(
+        "file",
+        group=to_ask,
+        text=(
+          #|Writes a file that a message carries to a path, from this clone or from the store.
+          #|
+          #|Run it to look at an image, or to hear or transcribe a voice message, which is a WAV. The store's needs its credentials, as `kith-and-kin fetch` says, and its bytes are checked against their SHA-256.
+          #|
+          #|It answers `{"path": "/tmp/a.wav", "sha256": "…", "size": 100844, "content_type": "audio/wav", "name": ""}`, `name` the one it was sent under, `""` for none. A file already at `--out` is replaced. It refuses `no_file` when the message carries none, or it is not kept where this machine can read it.
+        ),
+        args=[
+          @help.Arg::positional(
+            "source",
+            help="The message, as `source` in an answer names it.",
+          ),
+          @help.Arg::option(
+            "file",
+            value_name="FILE",
+            help="Which of its files, as `files` in an answer names it; needed only when it carries several, as a note does.",
+          ),
+          @help.Arg::option(
+            "out",
+            value_name="PATH",
+            help="Where to write it; required.",
+          ),
+        ],
+      )
+    Offload =>
+      @help.CommandHelp::new(
+        "offload",
+        group=to_keep,
+        text=(
+          #|Moves the files in this clone's `media` to the store `ledger.kith` configures.
+          #|
+          #|Run it once after a `store` is added ([format](help:format)), then `kith-and-kin sync`. It puts each file in the store, reads it back, and only then removes it here. **git's history keeps every file that was ever pushed, and its size**: this makes the next clone's files fewer, not its history smaller.
+          #|
+          #|It needs the store's credentials, as `kith-and-kin fetch` says. It answers `{"changed": true, "moved": ["media/e3/…"], "undo": null, "irreversible": "…"}`. Stopped or killed, run it again: what it moved is in the store, the rest is here.
+        ),
+        args=[dry_run],
+      )
+    Untranscribed =>
+      @help.CommandHelp::new(
+        "untranscribed",
+        group=to_collect,
+        text=(
+          #|Lists the voice messages with no words, of the chats you collect.
+          #|
+          #|For each one, write its sound with `kith-and-kin file`, transcribe it, and write what was said with `kith-and-kin transcript`. One whose file's `kept` is `null` has no sound yet: `kith-and-kin missing` says what brings it. It reads the ledger on this machine and changes nothing.
+          #|
+          #|It answers `{"untranscribed": [<message>]}`, newest first, a message as [raw](help:raw) says.
+        ),
+      )
+    Transcript =>
+      @help.CommandHelp::new(
+        "transcript",
+        group=to_collect,
+        text=(
+          #|Writes down what was said in a message that is not text, so that a record can quote it.
+          #|
+          #|Only the member who collects the chat runs it, as a raw file has one writer: for another's it refuses `not_yours`. A second transcript with other words is added beside the first.
+          #|
+          #|It answers `{"changed": true, "added_to": "raw/wechat/felix/wxid_abc123/2026-12.jsonl", "undo": null, "irreversible": "…"}`; when the same words by the same writer are there, `"changed": false` and `null`. The message is then pending again.
+        ),
+        args=[
+          @help.Arg::positional(
+            "source",
+            help="The message, as `source` in an answer names it.",
+          ),
+          @help.Arg::option(
+            "text",
+            value_name="TEXT",
+            help="What was said, word for word; `-` reads it from stdin; required.",
+          ),
+          @help.Arg::option(
+            "by",
+            value_name="NAME",
+            help="Who or what wrote it down, such as a model's name; required.",
+          ),
+          dry_run,
+        ],
+      )
+    Pending =>
+      @help.CommandHelp::new(
+        "pending",
+        group=to_ask,
+        text=(
+          #|Shows what nobody reviewed yet: the messages of each chat's raw lines after the last `reviewed`, a page at a time.
+          #|
+          #|Read the page, write what it came to as records, then run `kith-and-kin reviewed <chat> <seq>` with the page's `chat` and `seq`, and this again for the next page, until `pending` is empty. It reads the ledger on this machine and changes nothing.
+          #|
+          #|It answers `{"pending": [{"chat": "wechat:felix/wxid_abc123", "reviewed": 4, "seq": 24, "messages": [<message>]}], "left": 130}`: `messages` in the order their lines were added, each as [raw](help:raw) says; `seq`, the line to review up to; `left`, how many lines come after this page, in every chat asked for. A transcript, a file or a recall that was added since shows its message again.
+        ),
+        args=[
+          @help.Arg::option(
+            "chat",
+            value_name="CHAT",
+            help="Only this chat, `<channel>:<member>/<chat>`.",
+          ),
+          @help.Arg::option(
+            "limit",
+            value_name="N",
+            default="100",
+            help="The most raw lines to answer, in all chats together; at least 1.",
+          ),
+        ],
+      )
     Show =>
       @help.CommandHelp::new(
         "show",
@@ -412,7 +597,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|Run it for the `source` of words you want to quote. It reads the ledger on this machine and changes nothing.
           #|
-          #|It answers `{"records": [{"file", "line", "record"}], "messages": [{"source", "chat", "seq", "at", "sender", "kind", "text", "transcripts", "recalled"}], "total": 2}`, each list newest first; `source` is what `--source` takes, `null` for a message with no id; `recalled` is true for one its sender took back; `total` counts all that was found, past `--limit` too.
+          #|It answers `{"records": [{"file", "line", "record"}], "messages": [<message>], "total": 2}`, each list newest first, a message as [raw](help:raw) says; `total` counts all that was found, past `--limit` too.
         ),
         args=[
           @help.Arg::positional("text", help="The text to find."),
@@ -517,7 +702,7 @@ fn manual() -> @help.Help[Command] {
       #|
       #|The files are the only store, as hledger's journal is: the ledger. You read the chats and write what they came to as records; the tool holds no model. It checks what you write: a quotation must be, character for character, in the message it names.
       #|
-      #|Run `kith-and-kin doctor` first, then `kith-and-kin <command> --help` before a command's first run. To begin a ledger: `kith-and-kin init`, then `kith-and-kin member`. To distil a chat: read its raw files ([raw](help:raw)) from the line after the last one reviewed, which `kith-and-kin show` answers; write each `talk`, `fact` and `promise` with its `--source`; then `kith-and-kin reviewed`, and `kith-and-kin sync`.
+      #|Run `kith-and-kin doctor` first, then `kith-and-kin <command> --help` before a command's first run. To begin a ledger: `kith-and-kin init`, then `kith-and-kin member`. To collect WeChat and distil it into records, follow [round](help:round).
       #|
       #|Every command answers one JSON object on stdout; help is Markdown. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, every fault at once, with `file` and `line` for a fault in a file. It exits with the first fault's code: 2 for `usage`, {const:rule_exit} for a rule of the ledger broken, by a file `kith-and-kin check` read or by what a write would leave, and 1 for the rest. Each code is one of:
       #|
@@ -536,6 +721,9 @@ fn manual() -> @help.Help[Command] {
   .table("refusal", @core.Refusal::all())
   .table("kinds", @kith.Kind::all().map(kind => Form(kind)))
   .constant("rule_exit", rule_exit)
+  .constant("account", @service.account_variable)
+  .constant("store_key", @service.store_key)
+  .constant("store_secret", @service.store_secret)
   .constant("readers", @core.readers)
   .constant("wrote", wrote)
   .constant(
@@ -544,4 +732,5 @@ fn manual() -> @help.Help[Command] {
   )
   .topic(format_topic)
   .topic(raw_topic)
+  .topic(round_topic)
 }

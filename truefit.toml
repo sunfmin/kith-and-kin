@@ -48,3 +48,86 @@ name = "a-bad-commit-stops-sync"
 says = "The next member's `sync` finds it, names the commit, and pushes nothing"
 source = "docs/adr/0005-sync-pushes-straight-to-the-branch.md"
 check = ["test a bad commit pushed around the tool stops a sync, and is named"]
+
+[[promise]]
+name = "lines-alike-wherever-the-bytes"
+says = "A raw line names only the SHA-256, so it is the same wherever the bytes are, and moving them rewrites no line"
+source = "docs/adr/0006-media-in-a-store-or-in-git.md"
+check = ["test with a store and without, the lines are the same and the files move"]
+
+[[promise]]
+name = "bytes-before-lines"
+says = "The bytes are stored before the line that names them is added"
+source = "docs/adr/0006-media-in-a-store-or-in-git.md"
+check = ["test a fetch killed anywhere is ended by the next as if never killed"]
+why = "one fetch runs at a time, under a lock, and one process makes its writes in one order: no other order can happen, and the tests stop it at each place between them"
+why_forever = true
+
+[[promise]]
+name = "offload-loses-nothing"
+says = "removes a file from the working tree only after it read the same bytes back from the store"
+source = "docs/adr/0006-media-in-a-store-or-in-git.md"
+check = ["test a store that keeps other bytes, or refuses, loses no file"]
+
+[[promise]]
+name = "no-credential-leaks"
+says = "The store's credentials come from the environment only, and reach no argument, log, answer or file"
+source = "docs/adr/0006-media-in-a-store-or-in-git.md"
+check = ["test the store's secret is in no argument, answer, log or file"]
+
+[[promise]]
+name = "registered-chats-alone"
+says = "The messages of a chat are read only after the member whose chat it is registered it, and only within its days"
+source = "docs/adr/0007-wechat-through-wxread-registered-chats-alone.md"
+check = ["test fetch copies the registered chats alone, and again changes nothing", "test a member's fetch reads no chat that another registered", "test nothing after a chat's last day is read"]
+
+[[promise]]
+name = "nothing-added-twice"
+says = "what is held is never added twice"
+source = "docs/adr/0007-wechat-through-wxread-registered-chats-alone.md"
+check = ["test a late message, a recall, a late file and late words are each added once", "test a fetch killed anywhere is ended by the next as if never killed"]
+why = "one fetch runs at a time, under a lock, and one process makes its writes in one order: no other order can happen, and the tests stop it at each place between them"
+why_forever = true
+
+[contract]
+standins = ["tests/contract/fake-*"]
+
+# What the tool reads of WeChat. A real run prints no word of a chat, and needs
+# a person's own Mac.
+[[standin]]
+name = "wxread"
+run = ["tests/contract/wxread-shape", "tests/contract/fake-wxread"]
+real = ["tests/contract/wxread-shape", "wxread"]
+needs = "wxread and jq on PATH, WeChat logged in, `wxread doctor` ok, and among the first twenty chats an image WeChat holds, one it does not, and a voice message"
+ready = ["sh", "-c", "wxread doctor | jq -e .ok"]
+version = ["wxread", "--version"]
+faults = ["keys"]
+fault_env = "FAKE_WXREAD_FAULT"
+case = [
+  { name = "doctor", args = ["doctor"] },
+  { name = "chats", args = ["chats"] },
+  { name = "messages", args = ["messages"] },
+  { name = "no-chat-of-the-id", args = ["no-chat"] },
+  { name = "file", args = ["file"] },
+  { name = "missing-file", args = ["missing"] },
+  { name = "voice", args = ["voice"] },
+  { name = "keys-that-open-nothing", args = ["chats"], fault = "keys", env = { WXREAD_KEYS = "{}" } },
+]
+
+# An S3-compatible store, as curl's own signing reaches it.
+[[standin]]
+name = "s3"
+run = ["tests/contract/s3-shape", "tests/contract/fake-s3"]
+real = ["tests/contract/s3-shape", "tests/contract/real-s3"]
+needs = "rclone, uv, curl and openssl on PATH"
+ready = ["rclone", "version"]
+version = ["rclone", "version"]
+faults = ["corrupt"]
+fault_env = "FAKE_S3_FAULT"
+case = [
+  { name = "kept", args = ["kept"] },
+  { name = "no-such-key", args = ["none"] },
+  { name = "no-such-bucket", args = ["no-bucket"] },
+  { name = "wrong-secret", args = ["secret"] },
+  { name = "other-bytes", args = ["corrupt"], fault = "corrupt" },
+]

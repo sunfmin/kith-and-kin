@@ -50,6 +50,14 @@ test "a request is its command under `command`, and reads back" {
     Promises(overdue=true, by=some("felix"), date=none()),
     Quiet(days=30, date=some("2026-12-09")),
     Search(text="x", limit=5),
+    Fetch(again=7, whole=true, dry_run=false),
+    Candidates(limit=2),
+    Missing,
+    Offload(dry_run=true),
+    File(source="s", file=some("f"), out="o"),
+    Untranscribed,
+    Transcript(source="s", text="t", by="b", dry_run=false),
+    Pending(chat=none(), limit=9),
   ]
   for request in requests {
     assert_eq(round_trip(request), request)
@@ -72,6 +80,24 @@ test "an answer is its fields alone, and reads back" {
     text: "t",
   }
   let cited : @core.Cited = { file: "f", line: 1, record: "r", }
+  let kept : @core.Kept = {
+    sha256: "e3",
+    size: 5,
+    content_type: "image/png",
+    name: "",
+  }
+  let heard : @core.Heard = {
+    source: "wechat:felix/wx/1",
+    chat: "wechat:felix/wx",
+    seq: 1,
+    at: "2026-12-09T00:00:00Z",
+    sender: "",
+    kind: "text",
+    text: "t",
+    files: [{ file: "1", kept: some(kept), }, { file: "2", kept: none(), }],
+    transcripts: ["w"],
+    recalled: true,
+  }
   let answers : Array[@core.Answer] = [
     Doctor(ledger=some("/l"), who=none(), findings=[{ finding: "f", fix: "x", }]),
     Wrote(files=["f"], record=some("r"), undo=["u"], readers=some("all")),
@@ -91,23 +117,21 @@ test "an answer is its fields alone, and reads back" {
     }),
     Promises([promised]),
     Quiet([{ person: "p", name: "P", last_contact: none(), days: none(), }]),
-    Found(
-      records=[cited],
-      messages=[
-        {
-          source: none(),
-          chat: "wechat:felix/wx",
-          seq: 1,
-          at: "2026-12-09T00:00:00Z",
-          sender: "",
-          kind: "text",
-          text: "t",
-          transcripts: [],
-          recalled: true,
-        },
-      ],
-      total=2,
-    ),
+    Found(records=[cited], messages=[heard], total=2),
+    Fetched(chats=[{ chat: "c", lines: 2, }], failed=[
+      { what: "c", error: "e", },
+    ]),
+    Candidates([{ chat: "c", name: "n", }]),
+    Missing(missing={ messages: [heard], fix: "x", }, waiting={
+      messages: [],
+      fix: "y",
+    }),
+    Offloaded(["media/e3/e3"]),
+    File(path="/o", kept),
+    Untranscribed([heard]),
+    Transcribed(some("raw")),
+    Transcribed(none()),
+    Pending([{ chat: "c", reviewed: 0, seq: 1, messages: [heard], }], left=3),
     @core.Answer::faults([
       {
         code: Syntax,

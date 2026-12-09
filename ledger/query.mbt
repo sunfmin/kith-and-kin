@@ -276,6 +276,53 @@ fn Ledger::reviewed(self : Ledger, chat : @kith.Chat) -> Int32 {
 }
 
 ///|
+/// The messages `wanted` takes, of the chats `by` collects or of all, the
+/// newest first.
+fn Ledger::messages(
+  self : Ledger,
+  by? : @kith.Id,
+  wanted : (Message) -> Bool,
+) -> FixedArray[@core.Heard] {
+  let found = []
+  for chat in self.chats {
+    guard by is None || by == Some(chat.chat.by) else { continue }
+    for message in chat.messages {
+      if wanted(message) {
+        found.push(message.heard(chat.chat))
+      }
+    }
+  }
+  found.sort_by((a, b) => {
+    match b.at.lexical_compare(a.at) {
+      0 => (b.chat, b.seq).compare((a.chat, a.seq))
+      order => order
+    }
+  })
+  FixedArray::from_array(found)
+}
+
+///|
+/// The message of `chat` as an answer gives it.
+fn Message::heard(self : Message, chat : @kith.Chat) -> @core.Heard {
+  {
+    source: "\{chat}/\{self.id}",
+    chat: "\{chat}",
+    seq: self.seq,
+    at: self.at,
+    sender: if self.sender_name == "" {
+      self.sender
+    } else {
+      self.sender_name
+    },
+    kind: self.kind,
+    text: self.text,
+    files: self.files,
+    transcripts: self.transcripts.map(transcript => transcript.text),
+    recalled: self.recalled,
+  }
+}
+
+///|
 /// `search`: the journal's records and the raw messages that hold `text`,
 /// whatever its case, the newest first, at most `limit` of each.
 pub fn Ledger::search(
@@ -289,33 +336,9 @@ pub fn Ledger::search(
     holds(record.text()) ||
     record.lines.any(line => line is Quote(words) && holds(words))
   })
-  let found : Array[@core.Heard] = []
-  for chat in self.chats {
-    for message in chat.messages {
-      if holds(message.text) || message.transcripts.any(holds) {
-        found.push({
-          source: { value: message.id.map(id => "\{chat.chat}/\{id}"), },
-          chat: "\{chat.chat}",
-          seq: message.seq,
-          at: message.at,
-          sender: if message.sender_name == "" {
-            message.sender
-          } else {
-            message.sender_name
-          },
-          kind: message.kind,
-          text: message.text,
-          transcripts: message.transcripts,
-          recalled: message.recalled,
-        })
-      }
-    }
-  }
-  found.sort_by((a, b) => {
-    match b.at.lexical_compare(a.at) {
-      0 => (b.chat, b.seq).compare((a.chat, a.seq))
-      order => order
-    }
+  let found = self.messages(message => {
+    holds(message.text) ||
+    message.transcripts.any(transcript => holds(transcript.text))
   })
   Found(
     records~,

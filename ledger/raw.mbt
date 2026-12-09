@@ -3,8 +3,8 @@
 /// named by its id.
 priv enum Event {
   Message(Message)
-  File(of_~ : String)
-  Transcript(of_~ : String, text~ : String)
+  File(of_~ : String, file~ : String, @core.Kept)
+  Transcript(of_~ : String, Transcript)
   Recalled(of_~ : String)
 }
 
@@ -81,7 +81,7 @@ fn read_raw(line : String) -> (Int32, Event) raise NotRaw {
 
   let event : Event = match object.get("line") {
     Some(String("message")) => {
-      only(["id", "at", "sender", "kind", "text", "fields"])
+      only(["id", "at", "sender", "kind", "text", "fields", "files"])
       let (sender, sender_name) = match object.get("sender") {
         Some(Null) => ("", "")
         sender => {
@@ -98,41 +98,59 @@ fn read_raw(line : String) -> (Int32, Event) raise NotRaw {
         raise NotRaw("`fields` is not an object")
       }
       Message({
-        id: take(object, "id", "a string or null", json => {
-          if json is Null {
-            Some(None)
-          } else {
-            text_of(json).map(text => Some(text))
-          }
-        }),
+        id: take(object, "id", "a string", text_of),
         seq,
         at: take(object, "at", "a time in UTC, `YYYY-MM-DDThh:mm:ssZ`", time),
         sender,
         sender_name,
         kind: take(object, "kind", "a string", text_of),
         text: take(object, "text", "a string", text_of),
+        files: if object.contains("files") {
+          take(object, "files", "a list of ids", json => {
+            guard json is Array(ids) && ids.all(id => id is String(_)) else {
+              None
+            }
+            Some(
+              FixedArray::from_iter(
+                ids
+                .iter()
+                .filter_map(text_of)
+                .map(file => {
+                  let carried : @core.Carried = {
+                    file,
+                    kept: { value: None, },
+                  }
+                  carried
+                }),
+              ),
+            )
+          })
+        } else {
+          []
+        },
         transcripts: [],
         recalled: false,
       })
     }
     Some(String("file")) => {
-      only(["of", "sha256", "size", "content_type", "name"])
-      take(object, "sha256", "64 hexadecimal digits", json => {
-        text_of(json).filter(text => hash(text))
+      only(["of", "file", "sha256", "size", "content_type", "name"])
+      File(of_=id(), file=take(object, "file", "a file's id", text_of), {
+        sha256: take(object, "sha256", "64 hexadecimal digits", json => {
+          text_of(json).filter(text => hash(text))
+        }),
+        size: take(object, "size", "a whole number of bytes", json => {
+          whole(json, 0, 9007199254740991)
+        }),
+        content_type: take(object, "content_type", "a string", text_of),
+        name: take(object, "name", "a string", text_of),
       })
-      |> ignore
-      take(object, "size", "a whole number of bytes", json => {
-        whole(json, 0, 9007199254740991)
-      })
-      |> ignore
-      take(object, "content_type", "a string", text_of) |> ignore
-      take(object, "name", "a string", text_of) |> ignore
-      File(of_=id())
     }
     Some(String("transcript")) => {
       only(["of", "text", "by"])
-      take(object, "by", "a string", text_of) |> ignore
-      Transcript(of_=id(), text=take(object, "text", "a string", text_of))
+      Transcript(of_=id(), {
+        text: take(object, "text", "a string", text_of),
+        by: take(object, "by", "a string", text_of),
+      })
     }
     Some(String("recalled")) => {
       only(["of"])
@@ -174,19 +192,56 @@ fn time(json : Json) -> String? {
 }
 
 ///|
+/// What was said in a message, and who or what wrote it down.
+#derive(Eq, Debug)
+pub(all) struct Transcript {
+  text : String
+  by : String
+}
+
+///|
 /// A message of a chat with what later lines said of it.
 #derive(Debug)
 pub struct Message {
-  /// Its id; none for one the channel gave none, which no `source` can name.
-  id : String?
+  id : String
   seq : Int32
   at : String
   sender : String
   sender_name : String
   kind : String
   text : String
-  transcripts : FixedArray[String]
+  files : FixedArray[@core.Carried]
+  transcripts : FixedArray[Transcript]
   recalled : Bool
+}
+
+///|
+/// Whether the message carries a file that is not kept, `file` when given, and
+/// may still come: the channel holds nothing of a recalled one.
+pub fn Message::lacks(self : Message, file? : String) -> Bool {
+  !self.recalled &&
+  self.files.any(carried => {
+    carried.kept.value is None && (file is None || file == Some(carried.file))
+  })
+}
+
+///|
+/// The message with its file `file` kept; itself when it carries no such file.
+fn Message::keeps(self : Message, file : String, kept : @core.Kept) -> Message {
+  let files = self.files.map(carried => {
+    if carried.file == file {
+      { ..carried, kept: { value: Some(kept), }, }
+    } else {
+      carried
+    }
+  })
+  { ..self, files, }
+}
+
+///|
+/// Whether the message has words a record can quote.
+pub fn Message::has_words(self : Message) -> Bool {
+  self.text != "" || self.transcripts.length() > 0
 }
 
 ///|
@@ -196,15 +251,30 @@ fn Message::day(self : Message) -> @kith.Date {
 }
 
 ///|
-/// A chat as its raw files hold it: its messages, by `seq`, and its last
-/// line's `seq`, 0 for none.
+/// A line of a chat: its `seq`, and the message it is, or is of.
+#derive(Debug)
+priv struct Line {
+  seq : Int32
+  of_ : String
+}
+
+///|
+/// A chat as its raw files hold it: its messages and its lines, by `seq`,
+/// and its last line's `seq`, 0 for none.
 #derive(Debug)
 pub struct Collected {
   chat : @kith.Chat
   /// One of its files.
   path : String
   messages : FixedArray[Message]
+  priv lines : FixedArray[Line]
   last : Int32
+}
+
+///|
+/// The chat's messages by their ids.
+pub fn Collected::by_id(self : Collected) -> Map[String, Message] {
+  Map::from_iter(self.messages.iter().map(message => (message.id, message)))
 }
 
 ///|
@@ -265,8 +335,10 @@ fn collect(
   lines.sort_by_key(line => line.0)
   let whole = faults.length() == before
   let messages : Array[Message] = []
+  let of_lines : Array[Line] = []
   let months_of : Map[String, String] = Map([])
-  let transcripts : Map[String, Array[String]] = Map([])
+  let kept : Map[String, Array[(String, @core.Kept)]] = Map([])
+  let transcripts : Map[String, Array[Transcript]] = Map([])
   let recalled : Map[String, Unit] = Map([])
   let mut last = 0
   for line in lines {
@@ -281,6 +353,7 @@ fn collect(
     }
     last = seq
     let known = id => {
+      of_lines.push({ seq, of_: id, })
       match months_of.get(id) {
         Some(month) if month == file.month => ()
         Some(month) =>
@@ -309,14 +382,16 @@ fn collect(
     match event {
       Message(message) => {
         messages.push(message)
-        if message.id is Some(id) {
-          months_of[id] = file.month
-        }
+        of_lines.push({ seq, of_: message.id, })
+        months_of[message.id] = file.month
       }
-      File(of_~) => known(of_)
-      Transcript(of_~, text~) => {
+      File(of_~, file~, bytes) => {
         known(of_)
-        transcripts.get_or_init(of_, () => []).push(text)
+        kept.get_or_init(of_, () => []).push((file, bytes))
+      }
+      Transcript(of_~, transcript) => {
+        known(of_)
+        transcripts.get_or_init(of_, () => []).push(transcript)
       }
       Recalled(of_~) => {
         known(of_)
@@ -326,18 +401,23 @@ fn collect(
   }
   let messages = [
     for message in messages => {
-      let id = message.id.unwrap_or("")
+      let message = kept
+        .get_or_default(message.id, [])
+        .fold(init=message, (message, one) => message.keeps(one.0, one.1))
       {
         ..message,
-        transcripts: FixedArray::from_array(transcripts.get_or_default(id, [])),
-        recalled: recalled.contains(id),
+        transcripts: FixedArray::from_array(
+          transcripts.get_or_default(message.id, []),
+        ),
+        recalled: recalled.contains(message.id),
       }
     }
   ]
   {
     chat,
-    path: months[0].path,
+    path: months.get(0).map_or(raw_path(chat), month => month.path),
     messages: FixedArray::from_array(messages),
+    lines: FixedArray::from_array(of_lines),
     last,
   }
 }

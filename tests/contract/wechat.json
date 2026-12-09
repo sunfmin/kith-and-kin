@@ -1,0 +1,45 @@
+{
+  "accounts": ["wxid_felix_1a2b"],
+  "findings": [],
+  "page": 4,
+  "chats": [
+    {"id": "wxid_secret", "display_name": "Private", "kind": "direct", "read_with": "wxread messages --chat wxid_secret", "last_message_at": "2026-12-05T01:00:00Z", "unread": 0, "members": 2, "recent": null, "account_spoke": null},
+    {"id": "@placeholder_foldgroup", "display_name": "折叠的群聊", "kind": "folder", "read_with": "wxread chats", "last_message_at": "2026-12-05T00:00:00Z", "unread": 0, "members": null, "recent": null, "account_spoke": null},
+    {"id": "wxid_lina", "display_name": "李娜", "kind": "direct", "read_with": "wxread messages --chat wxid_lina", "last_message_at": "2026-12-04T01:02:00Z", "unread": 0, "members": 2, "recent": null, "account_spoke": null},
+    {"id": "900@chatroom", "display_name": "Project", "kind": "group", "read_with": "wxread messages --chat 900@chatroom", "last_message_at": "2026-12-02T05:00:00Z", "unread": 0, "members": 4, "recent": {"messages": 1, "top_sender": {"id": "wxid_lina", "display_name": "李娜"}, "from_top_sender": 1}, "account_spoke": false},
+    {"id": "77@chatroom", "display_name": "Hiking", "kind": "group", "read_with": "wxread messages --chat 77@chatroom", "last_message_at": "2026-12-01T05:00:00Z", "unread": 0, "members": 9, "recent": {"messages": 1, "top_sender": {"id": "wxid_lina", "display_name": "李娜"}, "from_top_sender": 1}, "account_spoke": false}
+  ],
+  "messages": {
+    "wxid_lina": [
+      {"id": "80", "at": "2026-11-30T15:59:59Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "text", "text": {"text": "before the first day"}, "type": 1, "subtype": 0, "content": "<msg>secret xml of 80</msg>"},
+      {"id": "81", "at": "2026-11-30T16:00:00Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "text", "text": {"text": "下周见，报价单带上"}, "type": 1, "subtype": 0, "content": "下周见，报价单带上"},
+      {"id": "82", "at": "2026-12-01T02:00:00Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "voice", "voice": {"length_ms": 2100, "transcription": null, "file_present": true, "thumbnail_present": null}, "type": 34, "subtype": 0, "content": "<msg>secret xml of 82</msg>"},
+      {"id": "83", "at": "2026-12-01T02:01:00Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "image", "image": {"name": "img1", "md5": "m1", "file_present": true, "thumbnail_present": true}, "type": 3, "subtype": 0, "content": "<msg>secret xml of 83</msg>"},
+      {"id": "84", "at": "2026-12-01T02:02:00Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "image", "image": {"name": "img2", "md5": "m2", "file_present": false, "thumbnail_present": true}, "type": 3, "subtype": 0, "content": "<msg>secret xml of 84</msg>"},
+      {"id": "85", "at": "2026-12-02T03:00:00Z", "sender": {"id": "wxid_felix", "display_name": "Felix"}, "kind": "quote", "quote": {"text": "好的，周三", "quoted": {"id": "81", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "excerpt": "下周见，报价单带上"}}, "type": 49, "subtype": 57, "content": "<msg>secret xml of 85</msg>"},
+      {"id": "86", "at": "2026-12-02T03:01:00Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "link", "link": {"to": "web_page", "title": "年度报告", "summary": "一页", "url": "https://example.com/r", "source": "Example"}, "type": 49, "subtype": 5, "content": "<msg>secret xml of 86</msg>"},
+      {"id": "87", "at": "2026-12-02T03:02:00Z", "sender": {"id": "wxid_felix", "display_name": "Felix"}, "kind": "file", "file": {"name": "报价单.pdf", "stored_as": "报价单(1).pdf", "size": 8, "extension": "pdf", "file_present": true, "thumbnail_present": null}, "type": 49, "subtype": 6, "content": "<msg>secret xml of 87</msg>"},
+      {"id": null, "at": "2026-12-03T01:00:00Z", "sender": null, "kind": "system", "system": {"text": "以上是打招呼的内容"}, "type": 10000, "subtype": 0, "content": "以上是打招呼的内容"},
+      {"id": "88", "at": "2026-12-03T01:01:00Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "note", "note": {"items": [{"kind": "file", "file": {"file_id": "note:88:0", "size": 5, "name": "", "extension": "htm", "file_present": true, "thumbnail_present": null}, "sender": null, "at": null, "type": 8}, {"kind": "text", "text": {"text": "会议记录"}, "sender": null, "at": null, "type": 1}, {"kind": "image", "image": {"file_id": "note:88:2", "size": 9, "file_present": true, "thumbnail_present": null}, "sender": null, "at": null, "type": 2}, {"kind": "video", "video": {"file_id": null, "file_present": null, "thumbnail_present": null}, "sender": null, "at": null, "type": 4}]}, "type": 49, "subtype": 24, "content": "<msg>secret xml of 88</msg>"},
+      {"id": "89", "at": "2026-12-04T01:00:00Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "voice", "voice": {"length_ms": 900, "transcription": "收到", "file_present": true, "thumbnail_present": null}, "type": 34, "subtype": 0, "content": "<msg>secret xml of 89</msg>"},
+      {"id": "90", "at": "2026-12-04T01:01:00Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "sticker", "sticker": {"md5": "m3", "url": "https://example.com/s", "file_present": true, "thumbnail_present": null}, "type": 47, "subtype": 0, "content": "<msg>secret xml of 90</msg>"},
+      {"id": "91", "at": "2026-12-04T01:02:00Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "video", "video": {"name": "vid1", "seconds": 3, "md5": "m4", "file_present": true, "thumbnail_present": true}, "type": 43, "subtype": 0, "content": "<msg>secret xml of 91</msg>"}
+    ],
+    "900@chatroom": [
+      {"id": "501", "at": "2026-12-02T05:00:00Z", "sender": {"id": "wxid_lina", "display_name": "李娜"}, "kind": "forward", "forward": {"title": "聊天记录", "messages": [{"sender": {"id": "wxid_lina", "display_name": "李娜"}, "at": null, "kind": "text", "content": "周六?", "type": 1, "inside": null}, {"sender": {"id": null, "display_name": "Bo"}, "at": null, "kind": "image", "content": "[Photo]", "type": 2, "inside": null}]}, "type": 49, "subtype": 19, "content": "<msg>secret xml of 501</msg>"}
+    ],
+    "wxid_secret": [
+      {"id": "900", "at": "2026-12-05T01:00:00Z", "sender": {"id": "wxid_secret", "display_name": "Private"}, "kind": "text", "text": {"text": "nobody registered this"}, "type": 1, "subtype": 0, "content": "<msg>secret xml of 900</msg>"}
+    ]
+  },
+  "files": {
+    "82": {"text": "RIFF sound 82", "content_type": "audio/silk"},
+    "83": {"text": "image 83", "content_type": "image/jpeg"},
+    "87": {"text": "%PDF-1.7", "content_type": "application/pdf"},
+    "note:88:0": {"text": "<p/>", "content_type": "text/html"},
+    "note:88:2": {"text": "image 88", "content_type": "image/png"},
+    "89": {"text": "RIFF sound 89", "content_type": "audio/silk"},
+    "90": {"text": "GIF89a", "content_type": "image/gif"},
+    "91": {"text": "video 91", "content_type": "video/mp4"}
+  }
+}

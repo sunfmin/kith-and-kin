@@ -107,17 +107,51 @@ let raw_topic : @help.Topic = @help.Topic::new(
     #|
     #|```jsonl
     #|{"seq":1,"line":"message","id":"7312345","at":"2026-12-09T02:00:00Z","sender":{"id":"wxid_abc123","name":"张伟"},"kind":"text","text":"一月预算下来我们就签"}
-    #|{"seq":2,"line":"message","id":"7312346","at":"2026-12-09T02:01:00Z","sender":{"id":"wxid_abc123","name":"张伟"},"kind":"voice","text":"","fields":{"length_ms":2100}}
-    #|{"seq":3,"line":"file","of":"7312346","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","size":0,"content_type":"audio/mpeg","name":"voice.mp3"}
+    #|{"seq":2,"line":"message","id":"7312346","at":"2026-12-09T02:01:00Z","sender":{"id":"wxid_abc123","name":"张伟"},"kind":"voice","text":"","fields":{"length_ms":2100},"files":["7312346"]}
+    #|{"seq":3,"line":"file","of":"7312346","file":"7312346","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","size":0,"content_type":"audio/wav","name":""}
     #|{"seq":4,"line":"transcript","of":"7312346","text":"报价单发我","by":"whisper"}
     #|{"seq":5,"line":"recalled","of":"7312345"}
     #|```
     #|
-    #|- `message`: `id`, the channel's, a string, or `null` for one it gave none, which no `source` can name; `at`, when it was sent, in UTC; `sender`, `null` for a notice of the channel's own; `kind`; `text`, what it says, `""` for nothing; and, where the kind has more, `fields`, an object of the kind's own. All but `fields` mean the same for every channel.
-    #|- `file`: the bytes of the message `of`, which are at `media/<first two of sha256>/<sha256>`, unless they are too large for git (`git-limit`, [format](help:format)).
+    #|- `message`: `id`, the channel's, or, where it gave none, `x` and letters made of what the message says; `at`, when it was sent, in UTC; `sender`, `null` for a notice of the channel's own; `kind`; `text`, what a person would read of it, `""` for nothing; where the kind has more, `fields`, an object of the kind's own; and, where it carries files, `files`, the channel's id of each. All but `fields` mean the same for every channel.
+    #|- `file`: the bytes of `file`, one of the `files` of the message `of`. They are at `media/<first two of sha256>/<sha256>`: in the `store` of `ledger.kith`, under its prefix, or without one in git, unless they are larger than `git-limit` ([format](help:format)). `kith-and-kin file` writes them to a path from wherever they are.
     #|- `transcript`: what was said in the message `of`, and `by`, who or what wrote it down.
     #|- `recalled`: its sender took the message `of` back. The message stays.
     #|
     #|A line about a message is in that message's month, whenever it was added. A message synced late has an earlier `at` and a later `seq`, so `reviewed` names a `seq`, never a time.
+    #|
+    #|## WeChat's
+    #|
+    #|`kind` and `fields` are what `wxread messages --help` says of each kind, without the message's XML. `text` is a text, a quote's reply, a link's title and summary, a file's name, what WeChat heard in a voice message, what each message of a forward says, or a notice as WeChat shows it. A message taken back before it was fetched is there only as the notice WeChat left, of kind `recall`. A voice message's file is a WAV.
+    #|
+    #|## A message in an answer
+    #|
+    #|`kith-and-kin pending`, `search`, `missing` and `untranscribed` answer a message with all that its lines say:
+    #|
+    #|```json
+    #|{"source": "wechat:felix/wxid_abc123/7312346", "chat": "wechat:felix/wxid_abc123", "seq": 2, "at": "2026-12-09T02:01:00Z", "sender": "张伟", "kind": "voice", "text": "", "files": [{"file": "7312346", "kept": {"sha256": "e3b0…", "size": 0, "content_type": "audio/wav", "name": ""}}], "transcripts": ["报价单发我"], "recalled": false}
+    #|```
+    #|
+    #|`source` is what `--source` takes; `kept` is `null` for a file that is not kept yet. Its `fields` are in the raw file alone.
+  ),
+)
+
+///|
+let round_topic : @help.Topic = @help.Topic::new(
+  "round",
+  (
+    #|A round takes what was said in WeChat into records the team shares: you do it whenever there may be something new.
+    #|
+    #|Before the first: `kith-and-kin doctor` has no finding, and the member chose the chats, from `kith-and-kin candidates`, and agreed to each `kith-and-kin collect`.
+    #|
+    #|1. `kith-and-kin sync`, to have what the others wrote.
+    #|2. `kith-and-kin fetch`. Tell the member each `failed`, with its fix.
+    #|3. `kith-and-kin untranscribed`. For each message whose file is kept: `kith-and-kin file <source> --out <path>`, transcribe it with what you have, then `kith-and-kin transcript <source> --text <words> --by <what wrote them>`. Done when each one left has no file, or no words in it.
+    #|4. `kith-and-kin pending`. Read the page; look at an image or a file that matters with `kith-and-kin file`.
+    #|5. Write what the page came to: a `talk`, `fact`, `promise`, `done` or `stage`, each with a `--source` for every message it comes from, and a `--quote` for words that matter as they were said. A person with no profile gets one first, `kith-and-kin person`. Small talk needs no record.
+    #|6. `kith-and-kin reviewed <chat> <seq>` for each chat of the page, with the page's `seq`. Back to 4 until `pending` is empty.
+    #|7. `kith-and-kin sync`.
+    #|
+    #|Stopped anywhere, begin again at 1: each step takes up what is left. What `kith-and-kin missing` lists, only a person at WeChat can bring: tell the member when a file there matters.
   ),
 )

@@ -1,0 +1,10 @@
+{
+  "tree": "625ad488e863d2af2f40ba0cfbb366431e42a377+d1fba762150c532c",
+  "lines": 1698,
+  "serves": "kith-and-kin#2",
+  "considered": "the ledger's search and newest-first listing, the write path and its lock, git's runner: each reused; curl's own signing in place of a SigV4 of ours",
+  "reviewer": "codex:01a258c0-b23f-7d32-ba4b-c69972763e69:default",
+  "author": "claude-code:4d47e5b4-0785-55e2-bff3-ceee3faec5b9:opus",
+  "cut": "In ledger/collect.mbt and service/fetch.mbt, return the updated raw snapshot from the map ledger.add already builds so the service can return that result directly, delete its duplicate Added type and map rebuild, and take the transcript’s output path from the write plan. In ledger/query.mbt and ledger/collect.mbt, share the message filtering, projection, and newest-first sort between search, missing, and untranscribed, with an optional owner filter.",
+  "answer": "both made: ledger.add answers the chat's raw files, the service's Added and its map are gone, the transcript's path comes from the files written; search, missing and untranscribed share Ledger::messages with an optional by"
+}

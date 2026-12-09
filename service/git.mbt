@@ -25,7 +25,7 @@ priv struct Git {
 }
 
 ///|
-/// What git answered.
+/// What a program answered.
 priv struct Ran {
   code : Int32
   out : String
@@ -35,10 +35,26 @@ priv struct Ran {
 ///|
 /// Runs git in `root`, `input` on its stdin. It never asks: no prompt, no
 /// editor. The reflog names what it did as the tool's.
-async fn git_in(
-  root : String,
+async fn git_in(root : String, args : Array[String], input? : String) -> Ran {
+  run("git", args, input?, cwd=root, env={
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_EDITOR": "true",
+    "LC_ALL": "C",
+    "GIT_REFLOG_ACTION": @core.binary,
+  }) catch {
+    error if @async.is_being_cancelled() => raise error
+    error => stop(NoGit, "git does not run: \{error}", "install git")
+  }
+}
+
+///|
+/// Runs a program to its end, `input` on its stdin.
+async fn run(
+  program : String,
   args : Array[String],
   input~ : String = "",
+  cwd? : StringView,
+  env~ : Map[String, String] = Map([]),
 ) -> Ran {
   let mut answer : Ran = { code: 0, out: "", err: "", }
   @async.with_task_group(group => {
@@ -48,23 +64,15 @@ async fn git_in(
       feed.write(@utf8.encode(input))
     })
     let ran = @process.run(
-      "git",
+      program,
       args,
-      cwd=root,
+      cwd?,
       stdin=Shared(stdin),
       stdout=Collect,
       stderr=Collect,
-      extra_env={
-        "GIT_TERMINAL_PROMPT": "0",
-        "GIT_EDITOR": "true",
-        "LC_ALL": "C",
-        "GIT_REFLOG_ACTION": @core.binary,
-      },
+      extra_env=env,
       accepted_exit_code=_ => true,
-    ) catch {
-      error if @async.is_being_cancelled() => raise error
-      error => stop(NoGit, "git does not run: \{error}", "install git")
-    }
+    )
     answer = {
       code: ran.exit_code,
       out: @utf8.decode_lossy(ran.stdout_binary()),
@@ -86,6 +94,19 @@ async fn Git::at(root : String) -> Git {
     )
   }
   { root, dir: dir.to_owned(), }
+}
+
+///|
+/// Runs `body` while no other command holds `what` of the ledger.
+async fn[T] Git::alone(self : Git, what : String, body : async () -> T) -> T {
+  let lock = @fs.open(
+    "\{self.dir}/\{@core.binary}.\{what}.lock",
+    mode=ReadWrite,
+    create_mode=OpenOrCreate,
+  )
+  defer lock.close()
+  lock.lock(Exclusive)
+  body()
 }
 
 ///|

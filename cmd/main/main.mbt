@@ -56,6 +56,18 @@ suberror Usage {
 }
 
 ///|
+/// The text an option was given, stdin's for `-`.
+async fn said(args : @argparse.Matches) -> String {
+  match value(args, "text") {
+    "-" =>
+      @utf8.decode(@stdio.stdin.read_all()) catch {
+        _ => raise Usage("stdin is not UTF-8 text")
+      }
+    text => text
+  }
+}
+
+///|
 /// The request a command and its arguments make. It reads stdin for a text
 /// given as `-`.
 async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
@@ -78,16 +90,9 @@ async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
     )
   }
   let journal = async fn(kind : @kith.Kind, words : Array[String]) {
-    let text = match one("text") {
-      "-" =>
-        @utf8.decode(@stdio.stdin.read_all()) catch {
-          _ => raise Usage("stdin is not UTF-8 text")
-        }
-      text => text
-    }
     let said : @core.Said = {
       date: optional(args, "date"),
-      text,
+      text: said(args),
       quote: FixedArray::from_array(all(args, "quote")),
       source: FixedArray::from_array(all(args, "source")),
     }
@@ -135,6 +140,31 @@ async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
       } else {
         Search(text=one("text"), limit=number(args, "limit"))
       }
+    Fetch =>
+      Fetch(
+        again=number(args, "again"),
+        whole=args.flags.get_or_default("whole", false),
+        dry_run~,
+      )
+    Candidates => Candidates(limit=number(args, "limit"))
+    Missing => Missing
+    File =>
+      File(
+        source=one("source"),
+        file=optional(args, "file"),
+        out=required(args, "out"),
+      )
+    Offload => Offload(dry_run~)
+    Untranscribed => Untranscribed
+    Transcript => {
+      let by = required(args, "by")
+      let text = said(args).trim().to_owned()
+      if text == "" {
+        raise Usage("`--text` is required, and not blank")
+      }
+      Transcript(source=one("source"), text~, by~, dry_run~)
+    }
+    Pending => Pending(chat=optional(args, "chat"), limit=number(args, "limit"))
     Check => Check
     Fmt => Fmt(dry_run~)
     Sync => Sync(dry_run~)

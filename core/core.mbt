@@ -68,6 +68,18 @@ pub(all) enum Request {
   Promises(overdue~ : Bool, by~ : Optional[String], date~ : Optional[String])
   Quiet(days~ : Int32, date~ : Optional[String])
   Search(text~ : String, limit~ : Int32)
+  /// Reads the registered chats again from `again` days before what is held,
+  /// or `whole`.
+  Fetch(again~ : Int32, whole~ : Bool, dry_run~ : Bool)
+  Candidates(limit~ : Int32)
+  Missing
+  Offload(dry_run~ : Bool)
+  /// Writes the file `file` that a message carries, its only one for none, at
+  /// `out`.
+  File(source~ : String, file~ : Optional[String], out~ : String)
+  Untranscribed
+  Transcript(source~ : String, text~ : String, by~ : String, dry_run~ : Bool)
+  Pending(chat~ : Optional[String], limit~ : Int32)
 }
 
 ///|
@@ -160,24 +172,87 @@ pub(all) struct Silent {
 }
 
 ///|
-/// A message found: what a `source` writes to name it, none for one the
-/// channel gave no id.
+/// A message's file, named by the SHA-256 of its bytes. Its size is a
+/// `Double`, which JSON prints as a number: an `Int64` it prints as a string.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Kept {
+  sha256 : String
+  size : Double
+  content_type : String
+  name : String
+}
+
+///|
+/// A file a message carries: the channel's id of it, and, once the ledger
+/// keeps it, its bytes' name.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Carried {
+  file : String
+  kept : Optional[Kept]
+}
+
+///|
+/// A message as an answer gives it: `source` is what a record writes to name
+/// it.
 #derive(Eq, Debug, ToJson, @json.FromJson)
 pub(all) struct Heard {
-  source : Optional[String]
+  source : String
   chat : String
   seq : Int32
   at : String
   sender : String
   kind : String
   text : String
+  files : FixedArray[Carried]
   transcripts : FixedArray[String]
   recalled : Bool
 }
 
 ///|
-/// A file too large for git, which `sync` leaves on this machine. Its size is a
-/// `Double`, which JSON prints as a number: an `Int64` it prints as a string.
+/// What is not reviewed of one chat: the messages of the lines after
+/// `reviewed` up to `seq`, the line to review to.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Pending {
+  chat : String
+  reviewed : Int32
+  seq : Int32
+  messages : FixedArray[Heard]
+}
+
+///|
+/// Messages whose file is not where the team can read it, and what mends it.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Lacking {
+  messages : FixedArray[Heard]
+  fix : String
+}
+
+///|
+/// How many raw lines a chat grew by.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Grown {
+  chat : String
+  lines : Int32
+}
+
+///|
+/// What could not be fetched, a chat or one message's file, and why.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Failed {
+  what : String
+  error : String
+}
+
+///|
+/// A chat that is not registered: its id, as `collect` takes it, and its name.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Candidate {
+  chat : String
+  name : String
+}
+
+///|
+/// A file too large for git, which `sync` leaves on this machine.
 #derive(Eq, Debug, ToJson, @json.FromJson)
 pub(all) struct Left {
   file : String
@@ -227,6 +302,19 @@ pub(all) enum Answer {
     messages~ : FixedArray[Heard],
     total~ : Int32,
   )
+  /// What `fetch` added to each chat, and what it could not read.
+  Fetched(chats~ : FixedArray[Grown], failed~ : FixedArray[Failed])
+  Candidates(FixedArray[Candidate])
+  Missing(missing~ : Lacking, waiting~ : Lacking)
+  /// The files `offload` moved to the store.
+  Offloaded(FixedArray[String])
+  /// A message's file, written at `path`.
+  File(path~ : String, Kept)
+  Untranscribed(FixedArray[Heard])
+  /// The raw file a transcript was added to; none when it was there already.
+  Transcribed(Optional[String])
+  /// What is not reviewed of each chat, and how many lines are left after it.
+  Pending(FixedArray[Pending], left~ : Int32)
   /// A refusal, naming every fault at once.
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }

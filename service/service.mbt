@@ -42,6 +42,29 @@ async fn answer(request : @core.Request, dir : String?) -> @core.Answer {
       whole(dir).promises(asked(date), overdue~, by=by.value)
     Quiet(days~, date~) => whole(dir).quiet(asked(date), days)
     Search(text~, limit~) => whole(dir).search(text, limit)
+    Fetch(again~, whole~, dry_run~) =>
+      fetch(dir, if whole { None } else { Some(again) }, dry_run)
+    Candidates(limit~) => candidates(dir, limit)
+    Missing => {
+      let git = Git::at(root(dir))
+      let ledger = whole(dir)
+      ledger.missing(writer(git, ledger), here=media(git))
+    }
+    Offload(dry_run~) => offload(dir, dry_run)
+    File(source~, file=wanted, out~) => file(dir, source, wanted.value, out)
+    Untranscribed => {
+      let ledger = whole(dir)
+      ledger.untranscribed(writer(Git::at(root(dir)), ledger))
+    }
+    Transcript(source~, text~, by~, dry_run~) =>
+      transcript(dir, source, { text, by, }, dry_run)
+    Pending(chat~, limit~) => {
+      let only = chat.value.map(text => @kith.Chat::parse(text))
+      if only is Some(None) {
+        return @core.Answer::usage("`--chat` takes `<channel>:<member>/<chat>`")
+      }
+      whole(dir).pending(only.unwrap_or(None), limit)
+    }
   }
 }
 
@@ -83,14 +106,16 @@ async fn alone(
   body : async (Git) -> @core.Answer,
 ) -> @core.Answer {
   let git = Git::at(root(dir))
-  let lock = @fs.open(
-    "\{git.dir}/\{@core.binary}.lock",
-    mode=ReadWrite,
-    create_mode=OpenOrCreate,
-  )
-  defer lock.close()
-  lock.lock(Exclusive)
-  body(git)
+  git.alone("write", () => body(git))
+}
+
+///|
+/// The member running the tool; stops when it is none.
+async fn writer(git : Git, ledger : @ledger.Ledger) -> @kith.Id {
+  match git.email().bind(email => ledger.who(email)) {
+    Some(who) => who
+    None => raise Stop(@core.Answer::faults([@ledger.no_member]))
+  }
 }
 
 ///|
@@ -182,15 +207,25 @@ async fn doctor(dir : String?) -> @core.Answer {
   let findings : Array[@core.Finding] = []
   let mut ledger = None
   let mut who = None
-  // Each step needs the one before it: the first refusal is the finding.
-  try {
+  // Each step of `steps` needs the one before it: its first refusal is the
+  // finding.
+  let finds = async fn(steps : async () -> Unit) {
+    steps() catch {
+      Stop(Refused(faults~, ..)) =>
+        for fault in faults {
+          findings.push({ finding: fault.message, fix: fault.fix, })
+        }
+      error => raise error
+    }
+  }
+  finds(() => {
     git_in(".", ["--version"]) |> ignore
     let root = root(dir)
     ledger = Some(root)
     let git = Git::at(root)
     let email = git.email()
-    let files = files(root, _ => false)
-    who = email.bind(email => @ledger.Ledger::read(files).who(email))
+    let read = @ledger.Ledger::read(files(root, _ => false))
+    who = email.bind(email => read.who(email))
     if who is None {
       findings.push({
         finding: match email {
@@ -200,13 +235,11 @@ async fn doctor(dir : String?) -> @core.Answer {
         fix: "run `\{@core.binary} member <id> --name <name> --email <email>`, or set the email a member has: `git config user.email <email>`",
       })
     }
-  } catch {
-    Stop(Refused(faults~, ..)) =>
-      for fault in faults {
-        findings.push({ finding: fault.message, fix: fault.fix, })
-      }
-    error => raise error
-  }
+    if Store::of(read) is Some(store) {
+      store.answers()
+    }
+  })
+  finds(() => findings.append(wechat_findings()))
   Doctor(
     ledger={ value: ledger, },
     who={ value: who.map(id => "\{id}"), },

@@ -53,6 +53,9 @@ _Avoid_: task, todo, follow-up
 **Reviewed**: a chat was read up to one line of its raw files, whether or not anything was worth a record.
 _Avoid_: processed, read up to a time
 
+**Pending**: said of a raw line after the last one reviewed, and of the message it is about.
+_Avoid_: unread, new
+
 **Contact**: a talk with a person, or a raw message with them; the last is how long they have been **quiet**.
 _Avoid_: touch, interaction
 
@@ -66,6 +69,21 @@ _Avoid_: room, thread
 
 **Collect**: to copy a chat, whole and from a day on, into the ledger. Only the member whose chat it is can agree to it.
 _Avoid_: import, scrape, sync
+
+**Candidate**: a chat active lately that nobody registered, known by its name and id alone.
+_Avoid_: suggestion
+
+**Fetch**: one run that copies what is new in the collected chats. Collect is the member's agreement; fetch is the work.
+_Avoid_: pull, import, sync
+
+**Media**: the files that messages carry, each kept once under the SHA-256 of its bytes.
+_Avoid_: attachments, assets
+
+**Store**: the S3-compatible service that keeps the media in place of git, where the ledger has one.
+_Avoid_: bucket, remote, cloud
+
+**Missing**: said of a file whose bytes the channel did not hold when its message was fetched.
+_Avoid_: lost, broken
 
 **Raw file**: a month of one collected chat as the channel gave it; it only grows.
 _Avoid_: archive, dump
