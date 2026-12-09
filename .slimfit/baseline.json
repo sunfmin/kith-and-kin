@@ -54,6 +54,14 @@
       "reason": "run through the built program by cmd/main/wait_wbtest.mbt ('wait answers a chat once it is still, with all that was said', 'of two chats wait answers the one that waited longest, then reminders', 'wait refuses with the fix once wxread or WeChat stops, and leaves no process'), which spawn main.exe against the wxread stand-in"
     }
   ],
+  "kept_levels": [
+    {
+      "suite": "moonbit",
+      "metric": "uncovered_lines",
+      "level": 1049.0,
+      "reason": "the rise is the product built on the skeleton: ledger writes, sync, WeChat fetch, offload and wait, whose service layer (service/*.mbt, cmd/main/main.mbt) runs only inside the spawned main.exe that the cmd/main wbtests assert on end to end; the large spans are kept as run through the built program"
+    }
+  ],
   "measured": {
     "moonbit": {
       "uncovered_lines": 1049,
