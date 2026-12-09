@@ -490,6 +490,9 @@ async test "with a store and without, the lines are the same and the files move"
       world.configure(store)
       let dry = world.felix.ok(["offload", "--dry-run"])
       assert_eq(world.collected(), files)
+      // An object cut short is there, and is not the file: it is put again.
+      let here : Clone = { ..world.felix, dir: world.top, }
+      here.put("s3/bucket/team/one/\{media[0]}", "cut")
       let moved = world.felix.ok(["offload"])
       assert_eq(moved, dry)
       assert_true(moved is { "changed": true, "undo": Null, .. })

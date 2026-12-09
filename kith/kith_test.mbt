@@ -162,6 +162,15 @@ test "every flaw of a file is named at once, with its line and fix" {
 }
 
 ///|
+test "a member's email is one word with an `@`" {
+  for email in ["felix", "felix @example.com"] {
+    assert_eq(flaws("member felix\n  name Felix\n  email \{email}"), [
+      "3: `email` is `\{email}` -> give it an email address",
+    ])
+  }
+}
+
+///|
 test "a store's address holds no credential, and there is no field for one" {
   assert_eq(
     flaws(

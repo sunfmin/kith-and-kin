@@ -381,6 +381,10 @@ async test "a bad commit pushed around the tool stops a sync, and is named" {
     assert_eq(fault.code, NotVerbatim)
     guard fault.at is Some(at) else { fail("no place") }
     assert_eq((at.file, at.line, at.commit), (file, 3, Some(commit)))
+    assert_true(
+      fault.fix.contains("or take the commit back, `git revert \{commit}`;"),
+      msg=fault.fix,
+    )
     // The fix it gives, done.
     lin.git(["pull", "-q", "--rebase"]) |> ignore
     lin.git(["revert", "--no-edit", commit]) |> ignore
@@ -404,6 +408,12 @@ async test "a raw line edited after it was pushed is a fault, here and pulled" {
     let fault = stopped(lin)
     assert_eq(fault.code, RawChanged)
     assert_eq(fault.at.bind(at => at.commit), Some(commit))
+    assert_true(
+      fault.fix.contains(
+        "`git pull --rebase && git revert \{commit} && git push`",
+      ),
+      msg=fault.fix,
+    )
     // The fix it gives, done: only a push around the tool takes it back.
     lin.git(["pull", "-q", "--rebase"]) |> ignore
     lin.git(["revert", "--no-edit", commit]) |> ignore
@@ -503,6 +513,19 @@ async test "the queries answer from a late message, a transcript and a recall" {
       is { "messages": [{ "seq": 4, "recalled": true, .. }], .. },
     )
     assert_eq(felix.refused(["show", "nobody"]).code, Unknown)
+    for
+      args in [
+        ["quiet", "--days", "0"],
+        ["quiet", "--days", "week"],
+        ["pending", "--chat", "wxid_lina"],
+      ] {
+      let fault = felix.refused(args)
+      assert_eq(fault.code, Usage)
+      assert_true(
+        fault.message.contains("`\{args[1]}` takes"),
+        msg=fault.message,
+      )
+    }
   })
 }
 

@@ -81,6 +81,13 @@ test "an answer that is not as wxread's help says is named, not guessed" {
       { "messages": [{ "id": "1", "kind": "text", "at": "x" }], "next": null },
       "text",
     ),
+    (
+      {
+        "messages": [{ "id": "1", "kind": "text", "at": "x", "text": "hi" }],
+        "next": null,
+      },
+      "text",
+    ),
   ]
   for one in cases {
     let (answer, missing) = one
