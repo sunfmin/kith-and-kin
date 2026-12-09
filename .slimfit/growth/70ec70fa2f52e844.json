@@ -1,0 +1,10 @@
+{
+  "tree": "efa6f008b941b683c601b8990ba76537ff910d02+d1fba762150c532c",
+  "lines": 4239,
+  "serves": "kith-and-kin#1",
+  "considered": "The skeleton tide-cli wrote (help, output, core's Request and Answer), all reused; core's @json, @fs, @process and git itself in place of a parser, a store, a diff or a merge of our own; check's rules reused by every write in place of checks of their own",
+  "reviewer": "codex:01a258a7-ad10-72f3-aaf3-5546ea18903e:default",
+  "author": "claude-code:e571a270-63a3-5761-a6e8-59cf1c1532cf:opus",
+  "cut": "In ledger/raw.mbt, have read_raw build the existing Message directly and carry it in the event, removing the repeated fields and reconstruction in collect. In service/service.mbt, share the ledger lookup and lock acquisition across write, fmt, restore and sync. In core/refusal.mbt, put each refusal’s wire code and help text in one exhaustive match and reuse it for both table methods. In ledger/place.mbt, derive the profile directories from profiles and directory(). In kith/kind.mbt, use Word for stage fields and delete StageName, which applies the same validation and produces the same message.",
+  "answer": "Made all five: the raw event carries the Message, one function finds and locks the ledger, a refusal's code and help are one row, the directories are derived from the profiles, StageName is gone"
+}
