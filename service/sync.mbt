@@ -167,7 +167,7 @@ async fn unsent(git : Git, limit : Int64) -> (Array[String], Array[@core.Left]) 
         if @ledger.fits_git(size, limit) {
           files.push(path)
         } else {
-          left.push({ file: path, size, })
+          left.push({ file: path, size: size.to_double(), })
         }
       }
       Some(_) => files.push(path)
@@ -263,9 +263,11 @@ async fn brought(git : Git, fault : @core.Fault, range : String) -> @core.Fault 
     }
   }
   guard commit is Some(commit) else { fault }
-  {
-    ..fault,
-    fix: "take the commit back for everyone, `git pull --rebase && git revert \{commit} && git push`, or ask its author to; then run `\{@core.binary} sync`",
-    at: Some({ ..at, commit: Some(commit), }),
+  // A raw file only grows, so `sync` would refuse what mends one.
+  let fix = if @ledger.Place::of(at.file) is Some(Raw(_, _)) {
+    "take the commit back for everyone, `git pull --rebase && git revert \{commit} && git push`, or ask its author to; then run `\{@core.binary} sync`"
+  } else {
+    "run `git pull --rebase`, then \{fault.fix}, or take the commit back, `git revert \{commit}`; then run `\{@core.binary} sync`"
   }
+  { ..fault, fix, at: Some({ ..at, commit: Some(commit), }), }
 }

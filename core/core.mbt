@@ -176,11 +176,12 @@ pub(all) struct Heard {
 }
 
 ///|
-/// A file too large for git, which `sync` leaves on this machine.
+/// A file too large for git, which `sync` leaves on this machine. Its size is a
+/// `Double`, which JSON prints as a number: an `Int64` it prints as a string.
 #derive(Eq, Debug, ToJson, @json.FromJson)
 pub(all) struct Left {
   file : String
-  size : Int64
+  size : Double
 }
 
 ///|

@@ -6,3 +6,45 @@
 sources = ["docs/adr/*.md"]
 # moon test -v prints `[module] test <file>:<line> ("<name>") ok` for each test.
 tests = ". scripts/moon-path && moon test --target native -v 2>&1 | sed -n 's/.*(\"\\(.*\\)\") ok$/\\1/p'"
+
+[[promise]]
+name = "state-is-computed"
+says = "A deal's stage, the open promises and the last contact are computed from the records each time they are asked for"
+source = "docs/adr/0001-plain-text-in-git-is-the-only-store.md"
+check = ["test show computes a deal's stage, promises, last contact and records"]
+
+[[promise]]
+name = "only-collect-collects"
+says = "A person's WeChat id on their profile only identifies them: it never makes a chat collected"
+source = "docs/adr/0002-one-repository-whole-chats-no-tiers.md"
+check = ["test rule 6: a raw file only grew, its lines whole and in order, its chat collected"]
+
+[[promise]]
+name = "own-chats-alone"
+says = "`kith-and-kin collect` says who will read it, and refuses another member's chat"
+source = "docs/adr/0002-one-repository-whole-chats-no-tiers.md"
+check = ["test a chat is registered by the member who collects it, and changed in place"]
+
+[[promise]]
+name = "quotations-are-verbatim"
+says = "A line quoted in a record must be, character for character, in the text or a transcript of a message the record names as its source"
+source = "docs/adr/0004-a-quotation-is-verbatim-in-its-source.md"
+check = ["test rule 3: a source is a message, and a quotation is verbatim in one"]
+
+[[promise]]
+name = "raw-files-only-grow"
+says = "Raw files only grow"
+source = "docs/adr/0004-a-quotation-is-verbatim-in-its-source.md"
+check = ["test a raw line edited after it was pushed is a fault, here and pulled"]
+
+[[promise]]
+name = "no-source-no-quotation"
+says = "Words from a phone call or a meeting are told in the record's text, never quoted"
+source = "docs/adr/0004-a-quotation-is-verbatim-in-its-source.md"
+check = ["test rule 3: a source is a message, and a quotation is verbatim in one"]
+
+[[promise]]
+name = "a-bad-commit-stops-sync"
+says = "The next member's `sync` finds it, names the commit, and pushes nothing"
+source = "docs/adr/0005-sync-pushes-straight-to-the-branch.md"
+check = ["test a bad commit pushed around the tool stops a sync, and is named"]

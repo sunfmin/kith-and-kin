@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A person's WeChat id on their profile only identifies them: it never makes a chat collected.",
+  "source": "docs/adr/0002-one-repository-whole-chats-no-tiers.md:10"
+}

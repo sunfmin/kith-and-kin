@@ -78,7 +78,7 @@ test "an answer is its fields alone, and reads back" {
     Wrote(files=[], record=none(), undo=[], readers=none()),
     Made(ledger="/l", files=["ledger.kith"]),
     Checked(records=2, messages=3),
-    Synced(files=["f"], pulled=1, pushed=2, left=[{ file: "m", size: 9L, }]),
+    Synced(files=["f"], pulled=1, pushed=2, left=[{ file: "m", size: 9, }]),
     Shown({
       kind: "deal",
       id: "d",

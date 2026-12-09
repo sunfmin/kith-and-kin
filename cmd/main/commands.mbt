@@ -278,9 +278,7 @@ impl @help.Command for Command with fn help(self) {
     Fact =>
       journal(
         Fact,
-        [
-          @help.Arg::positional("about", help="The person or company, its id."),
-        ],
+        [@help.Arg::positional("about", help="The person or company, its id.")],
         "Records a thing worth remembering of a person or a company.",
       )
     Promise =>
@@ -488,7 +486,10 @@ impl @help.Command for Command with fn help(self) {
           #|It answers as a write does: `{"changed": true, "files": ["people/li-na.kith"], "record": null, "undo": ["kith-and-kin restore …"]}`, or `"changed": false` when the file is back already.
         ),
         args=[
-          @help.Arg::positional("file", help="The file, from the ledger's root."),
+          @help.Arg::positional(
+            "file",
+            help="The file, from the ledger's root.",
+          ),
           @help.Arg::option(
             "from",
             value_name="BLOB",

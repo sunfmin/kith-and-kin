@@ -65,7 +65,7 @@ async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
     let fields : Array[@core.Given] = []
     for field in kind.fields() {
       for value in all(args, field.name) {
-        fields.push({ field: field.name, value })
+        fields.push({ field: field.name, value, })
       }
     }
     @core.Request::Write(
@@ -79,7 +79,8 @@ async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
   }
   let journal = async fn(kind : @kith.Kind, words : Array[String]) {
     let text = match one("text") {
-      "-" => @utf8.decode(@stdio.stdin.read_all()) catch {
+      "-" =>
+        @utf8.decode(@stdio.stdin.read_all()) catch {
           _ => raise Usage("stdin is not UTF-8 text")
         }
       text => text
@@ -162,7 +163,7 @@ fn value(args : @argparse.Matches, name : String) -> String {
 ///|
 /// The value of an option that may be left out, an empty one being none.
 fn optional(args : @argparse.Matches, name : String) -> @core.Optional[String] {
-  { value: all(args, name).get(0).filter(value => value != "") }
+  { value: all(args, name).get(0).filter(value => value != ""), }
 }
 
 ///|
@@ -175,7 +176,7 @@ fn required(args : @argparse.Matches, name : String) -> String raise Usage {
 
 ///|
 /// The number an option was given, at least 1.
-fn number(args : @argparse.Matches, name : String) -> Int raise Usage {
+fn number(args : @argparse.Matches, name : String) -> Int32 raise Usage {
   let text = value(args, name)
   let number = @string.parse_int(text) catch { _ => 0 }
   if number < 1 {

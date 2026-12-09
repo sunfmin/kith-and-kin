@@ -104,7 +104,7 @@ pub(all) struct Heard {
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Left {
   file : String
-  size : Int64
+  size : Double
 }
 
 #derive(Eq, @debug.Debug)
