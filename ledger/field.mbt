@@ -105,40 +105,24 @@ fn Ledger::check_fields(self : Ledger, faults : Array[@core.Fault]) -> Unit {
 }
 
 ///|
-/// The records that say how things stand, read once for every profile asked of.
+/// The records that say how things stand, found and put in order once for every
+/// profile asked of.
 priv struct Standing {
   /// The fields declared of the kind asked of.
   declared : Array[Declared]
-  /// The last `set` of each profile's each field.
-  set : Map[(@kith.Id, String), Entry]
-  /// Each deal's stages with when it moved to them, in that order.
-  moves : Map[@kith.Id, Array[((String, String, Int32), String)]]
+  /// Every `set` and `stage`, the earliest first.
+  steps : Array[Entry]
 }
 
 ///|
 /// How the profiles of `kind` stand.
 fn Ledger::standing(self : Ledger, kind : @kith.Kind) -> Standing {
-  let standing : Standing = {
-    declared: self.declared(kind),
-    set: Map([]),
-    moves: Map([]),
-  }
-  for entry in self.entries {
-    match entry.record.head {
-      Set(about~, field~, ..) =>
-        if !(standing.set.get((about, field)) is Some(later) &&
-          later.when() > entry.when()) {
-          standing.set[(about, field)] = entry
-        }
-      Stage(deal~, stage~, ..) =>
-        standing.moves.get_or_init(deal, () => []).push((entry.when(), stage))
-      _ => ()
-    }
-  }
-  for _, moves in standing.moves {
-    moves.sort_by_key(step => step.0)
-  }
-  standing
+  let steps = [
+    for entry in self.entries if entry.record.head is (Set(..) | Stage(..)) =>
+      entry
+  ]
+  steps.sort_by_key(entry => entry.when())
+  { declared: self.declared(kind), steps, }
 }
 
 ///|
@@ -148,10 +132,16 @@ fn Standing::known(
   self : Standing,
   id : @kith.Id,
 ) -> (FixedArray[@core.Known], FixedArray[@core.Wanted]) {
+  let last : Map[String, Entry] = Map([])
+  for step in self.steps {
+    if step.record.head is Set(about~, field~, ..) && about == id {
+      last[field] = step
+    }
+  }
   let known : Array[@core.Known] = []
   let missing : Array[@core.Wanted] = []
   for one in self.declared {
-    match self.set.get((id, one.name)) {
+    match last.get(one.name) {
       Some(entry) =>
         known.push({
           field: one.name,
@@ -174,16 +164,19 @@ fn Standing::known(
 /// Where a deal stands: the stage it moved to last, and the first day it was
 /// at each it reached, in that order.
 fn Standing::moved(self : Standing, deal : @kith.Id) -> @core.Moved {
-  let moves = self.moves.get_or_default(deal, [])
+  let mut now = None
   let reached : Map[String, String] = Map([])
-  for step in moves {
-    if !reached.contains(step.1) {
-      reached[step.1] = step.0.0
+  for step in self.steps {
+    if step.record.head is Stage(deal=moved, stage~, ..) && moved == deal {
+      now = Some(stage)
+      if !reached.contains(stage) {
+        reached[stage] = step.when().0
+      }
     }
   }
   {
     deal: "\{deal}",
-    stage: { value: moves.last().map(step => step.1), },
+    stage: { value: now, },
     reached: FixedArray::from_array(
       [
         for stage, date in reached => { stage, date, }
