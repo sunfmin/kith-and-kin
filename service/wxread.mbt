@@ -8,6 +8,11 @@
 pub let account_variable : String = "KITH_WECHAT_ACCOUNT"
 
 ///|
+/// The first release of `wxread` that knows every option passed to it here:
+/// `chats --no-recent` is the newest.
+pub let wxread_release : String = "0.1.20"
+
+///|
 /// What `wxread` answers `args`; stops with what it said when it fails, or when
 /// it did not answer `within` so many seconds.
 async fn wxread(
@@ -52,6 +57,12 @@ async fn wxread(
     _ => return failed("exit \{ran.code}, \{ran.err.trim()}")
   }
   match answer {
+    { "error": String(error), .. } if error.has_prefix("unexpected argument") =>
+      stop(
+        WxreadFailed,
+        "the `wxread` here is older than \{wxread_release}, which `\{@core.binary}` needs: \{error}",
+        "run `brew upgrade sunfmin/tap/wxread`, then run this again",
+      )
     { "error": String(error), .. } => failed(error)
     answer if ran.code != 0 => failed(answer.stringify())
     answer => answer
@@ -69,6 +80,18 @@ fn[T] reading(read : () -> T raise @wechat.Unread) -> T raise Stop {
         "run `brew upgrade sunfmin/tap/wxread sunfmin/tap/\{@core.binary}`, then run this again",
       )
   }
+}
+
+///|
+/// A page of WeChat's list of chats, the newest first, and the answer it was
+/// read from, which names the account. No message database is opened for it.
+async fn wechat_chats(
+  cursor : String?,
+  within? : Int32,
+) -> (@wechat.Page[@wechat.Chat], Json) {
+  let args = ["chats", "--no-recent", ..option("--cursor", cursor)]
+  let answer = wxread(args, within?)
+  (reading(() => @wechat.chats(answer)), answer)
 }
 
 ///|
@@ -171,8 +194,7 @@ async fn candidates(dir : String?, limit : Int32) -> @core.Answer {
   let found : Array[@core.Candidate] = []
   let mut cursor = None
   while true {
-    let answer = wxread(["chats", ..option("--cursor", cursor)])
-    let page = reading(() => @wechat.chats(answer))
+    let (page, _) = wechat_chats(cursor)
     for chat in page.items {
       if !claimed(claims.get(chat.id), chat, zone) && found.length() < limit {
         found.push({ chat: chat.id, name: chat.name, })

@@ -203,7 +203,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Says whether this machine can work on a ledger: reads everything, changes nothing.
           #|
-          #|It looks for git, for the ledger, for the member whose email git has there, who is the writer of what you record, and, where `ledger.kith` has a `store`, whether the store answers. It runs `wxread doctor` and passes on its findings, each beginning `wxread:`; they matter only where chats are fetched.
+          #|It looks for git, for the ledger, for the member whose email git has there, who is the writer of what you record, and, where `ledger.kith` has a `store`, whether the store answers. It runs `wxread doctor` and passes on its findings, each beginning `wxread:`; they matter only where WeChat is read, which needs `wxread` {const:wxread_release} or newer.
           #|
           #|It answers `{"ledger": "/path", "member": "felix", "findings": [{"finding": "…", "fix": "…"}]}`: the ledger's root and the member's id, `null` for one not found, and what to fix, empty when there is nothing.
         ),
@@ -881,6 +881,7 @@ fn manual() -> @help.Help[Command] {
   .constant("readers", @core.readers)
   .constant("longest", @ledger.longest)
   .constant("glimpses", @service.glimpses)
+  .constant("wxread_release", @service.wxread_release)
   .constant("wrote", wrote)
   .constant(
     "stages",

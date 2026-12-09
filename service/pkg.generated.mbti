@@ -16,6 +16,8 @@ pub let store_key : String
 
 pub let store_secret : String
 
+pub let wxread_release : String
+
 // Errors
 
 // Types and methods
