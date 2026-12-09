@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "A transcriber that takes only WAV needs the MP3 converted first.",
+  "source": "docs/adr/0006-media-in-a-store-or-in-git.md:7"
+}
