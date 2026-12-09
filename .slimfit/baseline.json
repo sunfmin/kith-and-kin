@@ -44,6 +44,14 @@
       "end": 248,
       "hash": "9cc645410f781ce5",
       "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index', 'a command there is not is refused: usage, exit 2', '--version names the binary and its stamped version') and every ledger/wechat/wait wbtest: it is the binary's main and its argument parsing, which only the spawned main.exe runs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/wait.mbt",
+      "start": 44,
+      "end": 257,
+      "hash": "55e12d21993540b7",
+      "reason": "run through the built program by cmd/main/wait_wbtest.mbt ('wait answers a chat once it is still, with all that was said', 'of two chats wait answers the one that waited longest, then reminders', 'wait refuses with the fix once wxread or WeChat stops, and leaves no process'), which spawn main.exe against the wxread stand-in"
     }
   ],
   "measured": {
