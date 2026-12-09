@@ -146,3 +146,114 @@ pub fn Date::since(self : Date, earlier : Date) -> Int32 {
   }
   count(self) - count(earlier)
 }
+
+///|
+/// The time `text` writes, `YYYY-MM-DDThh:mm`, perhaps with its seconds, and
+/// then `Z` or its offset, `+hh:mm`: the day it names, and its second, counted
+/// from 1970 in UTC. `None` when it writes none.
+pub fn instant(text : StringView) -> (Date, Int64)? {
+  fn two(text : StringView, most : Int32) {
+    digits(text).filter(n => text.length() == 2 && n <= most)
+  }
+
+  guard text.split_once("T") is Some((day, rest)) &&
+    Date::parse(day) is Some(day) else {
+    None
+  }
+  let (clock, sign, zone) = if rest.strip_suffix("Z") is Some(clock) {
+    (clock, 1, "00:00"[:])
+  } else if rest.split_once("+") is Some((clock, zone)) {
+    (clock, 1, zone)
+  } else if rest.split_once("-") is Some((clock, zone)) {
+    (clock, -1, zone)
+  } else {
+    return None
+  }
+  guard zone.split(":").to_array() is [zone_hour, zone_minute] &&
+    two(zone_hour, 23) is Some(zone_hour) &&
+    two(zone_minute, 59) is Some(zone_minute) &&
+    clock.split(":").to_array() is [hour, minute, .. rest] &&
+    two(hour, 23) is Some(hour) &&
+    two(minute, 59) is Some(minute) else {
+    None
+  }
+  let second = match rest {
+    [] => 0
+    // A fraction of a second decides nothing here.
+    [second] =>
+      match two(second.split(".").next().unwrap(), 60) {
+        Some(second) => second
+        None => return None
+      }
+    _ => return None
+  }
+  let of_day = (hour - sign * zone_hour) * 3600 +
+    (minute - sign * zone_minute) * 60 +
+    second
+  Some((day, day.since(epoch).to_int64() * 86400L + of_day.to_int64()))
+}
+
+///|
+let epoch : Date = { year: 1970, month: 1, day: 1, }
+
+///|
+/// A moment: its second, counted from 1970 in UTC, and the day it is where the
+/// tool runs.
+pub(all) struct Now {
+  second : Int64
+  day : Date
+}
+
+///|
+/// The moment of `second`, where clocks are `zone` seconds ahead of UTC.
+pub fn Now::at(second : Int64, zone~ : Int32) -> Now {
+  let days = (second + zone.to_int64()) / 86400L
+  { second, day: epoch.plus(days.to_int()), }
+}
+
+///|
+/// When a promise is due: by the end of a day, wherever it is read, or at a
+/// time. It prints as it was written.
+#derive(Eq, Debug)
+pub struct Due {
+  day : Date
+  second : Int64?
+  priv text : String
+}
+
+///|
+/// What `text` writes, a day or a time with its offset; `None` for neither.
+pub fn Due::parse(text : StringView) -> Due? {
+  match Date::parse(text) {
+    Some(day) => Some({ day, second: None, text: text.to_owned(), })
+    None =>
+      instant(text).map(at => {
+        day: at.0,
+        second: Some(at.1),
+        text: text.to_owned(),
+      })
+  }
+}
+
+///|
+pub impl Show for Due with fn to_string(self) {
+  self.text
+}
+
+///|
+/// Whether it is due by `now`: its day began, or its time is reached.
+pub fn Due::came(self : Due, now : Now) -> Bool {
+  match self.second {
+    Some(second) => second <= now.second
+    None => self.day <= now.day
+  }
+}
+
+///|
+/// Whether it is overdue at `now`: its day, or its time, is past.
+pub fn Due::past(self : Due, now : Now) -> Bool {
+  match self.second {
+    Some(second) => second < now.second
+    None => self.day < now.day
+  }
+}

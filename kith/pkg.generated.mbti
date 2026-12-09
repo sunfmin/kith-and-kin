@@ -8,6 +8,8 @@ import {
 // Values
 pub fn days_in_month(Int32, Int32) -> Int32
 
+pub fn instant(StringView) -> (Date, Int64)?
+
 pub fn leap(Int32) -> Bool
 
 pub fn mib(StringView) -> Int32?
@@ -50,6 +52,17 @@ pub fn Date::since(Self, Self) -> Int32
 pub impl Show for Date
 
 #derive(Eq, @debug.Debug)
+pub struct Due {
+  day : Date
+  second : Int64?
+  // private fields
+}
+pub fn Due::came(Self, Now) -> Bool
+pub fn Due::parse(StringView) -> Self?
+pub fn Due::past(Self, Now) -> Bool
+pub impl Show for Due
+
+#derive(Eq, @debug.Debug)
 pub struct Field {
   name : String
   required : Bool
@@ -75,6 +88,7 @@ pub struct Flaw {
 #derive(Eq, @debug.Debug)
 pub enum Head {
   Ledger
+  Field(of_~ : Kind, name~ : String)
   Store
   Member(Id)
   Person(Id)
@@ -83,10 +97,11 @@ pub enum Head {
   Collect(chat~ : Chat, from~ : Date, until~ : Date?)
   Talk(on~ : Date, person~ : Id, by~ : Id)
   Fact(on~ : Date, about~ : Id, by~ : Id)
-  Promise(on~ : Date, id~ : PromiseId, from~ : Id, to~ : Id, due~ : Date?)
+  Promise(on~ : Date, id~ : PromiseId, from~ : Id, to~ : Id, due~ : Due?)
   Done(on~ : Date, id~ : PromiseId)
   Drop(on~ : Date, id~ : PromiseId)
   Stage(on~ : Date, deal~ : Id, stage~ : String, by~ : Id)
+  Set(on~ : Date, about~ : Id, field~ : String, by~ : Id)
   Reviewed(on~ : Date, chat~ : Chat, seq~ : Int32, by~ : Id)
 }
 pub fn Head::kind(Self) -> Kind
@@ -104,6 +119,7 @@ pub impl Show for Id
 #derive(Eq, @debug.Debug)
 pub(all) enum Kind {
   Ledger
+  Field
   Store
   Member
   Person
@@ -116,6 +132,7 @@ pub(all) enum Kind {
   Done
   Drop
   Stage
+  Set
   Reviewed
 }
 pub fn Kind::all() -> Array[Self]
@@ -127,6 +144,7 @@ pub fn Kind::word(Self) -> String
 #derive(Eq, @debug.Debug)
 pub enum Line {
   Field(String, String)
+  Value(String)
   Text(String)
   Quote(String)
   From(Source)
@@ -137,6 +155,13 @@ pub fn Line::field(String, String) -> Self
 pub fn Line::quote(StringView) -> Result[Self, Flaw]
 pub fn Line::source(StringView) -> Result[Self, Flaw]
 pub fn Line::text(String) -> Array[Self]
+pub fn Line::value(StringView) -> Result[Self, Flaw]
+
+pub(all) struct Now {
+  second : Int64
+  day : Date
+}
+pub fn Now::at(Int64, zone~ : Int32) -> Self
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub struct PromiseId {

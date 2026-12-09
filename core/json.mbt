@@ -74,6 +74,8 @@ pub impl ToJson for Request with fn to_json(self) {
     Check => { "command": "check" }
     Sync(dry_run~) => { "command": "sync", "dry_run": dry_run }
     Show(id~, limit~) => { "command": "show", "id": id, "limit": limit }
+    List(kind~, stage~, fields~) =>
+      { "command": "list", "kind": kind, "stage": stage, "fields": fields }
     Promises(overdue~, by~, date~) =>
       { "command": "promises", "overdue": overdue, "by": by, "date": date }
     Quiet(days~, date~) => { "command": "quiet", "days": days, "date": date }
@@ -131,7 +133,14 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         ),
         dry_run=read(given, path, "dry_run"),
       )
-    "talk" | "fact" | "promise" | "done" | "drop" | "stage" | "reviewed" =>
+    "talk"
+    | "fact"
+    | "promise"
+    | "done"
+    | "drop"
+    | "stage"
+    | "set"
+    | "reviewed" =>
       Write(
         Journal(
           kind=command,
@@ -151,6 +160,12 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
     "check" => Check
     "sync" => Sync(dry_run=read(given, path, "dry_run"))
     "show" => Show(id=read(given, path, "id"), limit=read(given, path, "limit"))
+    "list" =>
+      List(
+        kind=read(given, path, "kind"),
+        stage=read(given, path, "stage"),
+        fields=read(given, path, "fields"),
+      )
     "promises" =>
       Promises(
         overdue=read(given, path, "overdue"),
@@ -313,6 +328,7 @@ pub impl ToJson for Answer with fn to_json(self) {
         "what was pushed is in every clone that pulls it",
       )
     Shown(shown) => ToJson::to_json(shown)
+    Listed(listed) => { "listed": listed }
     Promises(promises) => { "promises": promises }
     Quiet(quiet) => { "quiet": quiet }
     Found(records~, messages~, total~) =>
@@ -426,6 +442,8 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
     Pending(read(given, path, "pending"), left=read(given, path, "left"))
   } else if has("id") {
     Shown(@json.from_json(json, path~))
+  } else if has("listed") {
+    Listed(read(given, path, "listed"))
   } else if has("promises") {
     Promises(read(given, path, "promises"))
   } else if has("quiet") {

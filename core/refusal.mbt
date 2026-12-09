@@ -29,6 +29,9 @@ pub(all) enum Refusal {
   NotVerbatim
   NotOpen
   NoStage
+  NoField
+  NotAllowed
+  Unquoted
   RawLine
   RawSeq
   RawChanged
@@ -66,6 +69,9 @@ pub fn Refusal::all() -> Array[Refusal] {
     NotVerbatim,
     NotOpen,
     NoStage,
+    NoField,
+    NotAllowed,
+    Unquoted,
     RawLine,
     RawSeq,
     RawChanged,
@@ -104,7 +110,7 @@ fn Refusal::row(self : Refusal) -> (String, String) {
       )
     Unknown =>
       (
-        "unknown", "No person, company, deal, member, chat or message has the id asked for.",
+        "unknown", "No person, company, deal, member, chat or message has the id asked for, or `ledger.kith` has no such stage, field or value.",
       )
     ChangedSince =>
       (
@@ -170,6 +176,18 @@ fn Refusal::row(self : Refusal) -> (String, String) {
     NoStage =>
       (
         "no_stage", "Rule 5: a deal moved to a stage `ledger.kith` does not list.",
+      )
+    NoField =>
+      (
+        "no_field", "Rule 5: a `set` names a field `ledger.kith` does not declare of a person, a company or a deal, whichever it is of.",
+      )
+    NotAllowed =>
+      (
+        "not_allowed", "Rule 5: a `set` gives a value its field may not take, or several where it takes one.",
+      )
+    Unquoted =>
+      (
+        "unquoted", "Rule 5: a `set` of a field that needs a quotation has none.",
       )
     RawLine =>
       ("raw_line", "Rule 6: a line of a raw file is not one the tool writes.")

@@ -31,6 +31,7 @@ enum Command {
   Done
   Drop
   Stage
+  Set
   Reviewed
   Fetch
   Candidates
@@ -41,6 +42,7 @@ enum Command {
   Transcript
   Pending
   Show
+  List
   Promises
   Quiet
   Search
@@ -66,6 +68,7 @@ let commands : Array[Command] = [
   Done,
   Drop,
   Stage,
+  Set,
   Reviewed,
   Fetch,
   Candidates,
@@ -76,6 +79,7 @@ let commands : Array[Command] = [
   Transcript,
   Pending,
   Show,
+  List,
   Promises,
   Quiet,
   Search,
@@ -205,7 +209,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Makes a new ledger in `--dir`, or in this directory, with a git repository when it is not the top of one.
           #|
-          #|Run it once for a team; the others clone the repository. It writes `ledger.kith`, which holds the stages of a deal and may hold a size limit and a store ([format](help:format)): edit it by hand. Next, each member runs `kith-and-kin member`.
+          #|Run it once for a team; the others clone the repository. It writes `ledger.kith`, which holds the stages of a deal and may declare the fields you want known of each person, company or deal, a size limit and a store ([format](help:format)): edit it by hand. Next, each member runs `kith-and-kin member`.
           #|
           #|It answers `{"changed": true, "ledger": "/path", "made": [".git", "ledger.kith"], "undo": null, "irreversible": "…"}`; in a ledger already there, `"changed": false` and nothing made. No command takes it back: delete what it made. It refuses `ledger_there` when `--stage` gives other stages than the ledger there has.
         ),
@@ -315,10 +319,10 @@ impl @help.Command for Command with fn help(self) {
           @help.Arg::option(
             "due",
             value_name="DATE",
-            help="The day it is due by, `YYYY-MM-DD`.",
+            help="The day it is due by, `YYYY-MM-DD`, or the time, with its offset, `2026-12-15T14:00+08:00`.",
           ),
         ],
-        "Records a promise, by a member or to one. The tool makes its id, the word after `promise` in `record`.",
+        "Records a promise, by a member or to one. The tool makes its id, the word after `promise` in `record`. Two reminders of one thing are two promises, each with its time.",
       )
     Done =>
       journal(
@@ -343,6 +347,27 @@ impl @help.Command for Command with fn help(self) {
           ),
         ],
         "Records that a deal moved to a stage.",
+      )
+    Set =>
+      journal(
+        Set,
+        [
+          @help.Arg::positional(
+            "id",
+            help="The person, the company or the deal, its id.",
+          ),
+          @help.Arg::positional(
+            "field",
+            help="The field, one `ledger.kith` declares of its kind ([format](help:format)).",
+          ),
+          @help.Arg::option(
+            "value",
+            value_name="VALUE",
+            repeatable=true,
+            help="Its value, on one line; one for each where the field takes several. They replace all it had. Required.",
+          ),
+        ],
+        "Records the value of a field this ledger declares, as `missing` in `kith-and-kin show` asks for it. It refuses `no_field` for a field not declared, `not_allowed` for a value the field may not take, and `unquoted` where the field needs a `--quote`.",
       )
     Reviewed =>
       journal(
@@ -534,8 +559,10 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|A company is shown with what is said of its people and its deals, a deal with what is said of its people and its company. It reads the ledger on this machine, as it is, and changes nothing.
           #|
-          #|It answers `{"kind": "deal", "id", "fields": [{"field": "name", "value": "…"}], "stage", "last_contact", "promises", "chats", "records"}`:
+          #|It answers `{"kind": "deal", "id", "fields": [{"field": "name", "value": "…"}], "known", "missing", "stage", "last_contact", "promises", "chats", "records"}`:
           #|
+          #|- `known`: `[{"field", "values": ["…"], "date"}]`, each field `ledger.kith` declares of its kind that has a value, the last one `kith-and-kin set` gave it, and that day.
+          #|- `missing`: `[{"field", "purpose", "allowed": ["…"], "quoted"}]`, those that have none: what to ask for next, in the order the ledger declares them; `allowed`, the values one may take, empty for any; `quoted`, whether it needs a `--quote`.
           #|- `stage`: a deal's, the last it moved to; `null` for none.
           #|- `last_contact`: the last day of a `talk` or a raw message with them; `null` for never.
           #|- `promises`: the open ones, as `kith-and-kin promises` answers them.
@@ -546,6 +573,38 @@ impl @help.Command for Command with fn help(self) {
         ),
         args=[@help.Arg::positional("id", help="Its id."), limit("records")],
       )
+    List =>
+      @help.CommandHelp::new(
+        "list",
+        group=to_ask,
+        text=(
+          #|Lists every person, company or deal, or those at a stage or with a field's value.
+          #|
+          #|Run it to find who stands where, and to count: how many deals reached a stage, how long they took. It reads the ledger on this machine and changes nothing.
+          #|
+          #|It answers `{"listed": [{"id", "name", "known": [{"field", "values": ["…"], "date"}], "deals": [{"deal", "stage", "reached": [{"stage", "date"}]}]}]}`: `known`, as `kith-and-kin show` answers it; `deals`, those a person or a company is in, and of a deal itself alone; `stage`, where it stands now, `null` before its first; `reached`, each stage it was ever at and the first day it was, in that order.
+          #|
+          #|It refuses `unknown` for a stage, a field or a value `ledger.kith` does not have, naming those it has.
+        ),
+        args=[
+          @help.Arg::positional("kind", help="What to list.", values=[
+            ("person", "People."),
+            ("company", "Companies."),
+            ("deal", "Deals."),
+          ]),
+          @help.Arg::option(
+            "stage",
+            value_name="STAGE",
+            help="Only deals now at this stage, or whoever has one there.",
+          ),
+          @help.Arg::option(
+            "field",
+            value_name="NAME=VALUE",
+            repeatable=true,
+            help="Only those whose declared field has this value; of several given, all must hold.",
+          ),
+        ],
+      )
     Promises =>
       @help.CommandHelp::new(
         "promises",
@@ -553,7 +612,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Lists the open promises, the soonest due first, those with no day last.
           #|
-          #|A promise is open until a `done` or a `drop` settles it, and overdue from the day after it is due. It reads the ledger on this machine and changes nothing.
+          #|A promise is open until a `done` or a `drop` settles it, and overdue from the day after it is due, or once its time is past; with `--date`, as that day begins. It reads the ledger on this machine and changes nothing.
           #|
           #|It answers `{"promises": [{"promise": "P12ab", "date": "2026-12-09", "from": "felix", "to": "zhang-wei", "due": "2026-12-15", "overdue": false, "text": "发报价单"}]}`, `due` `null` for none. It refuses `unknown` for a `--member` there is not.
         ),
@@ -617,7 +676,7 @@ impl @help.Command for Command with fn help(self) {
           #|2. Every member, person, company and deal named has a profile; no id or `wechat` id is held twice.
           #|3. A `source` is a message of the raw files, and a quotation is verbatim in the text or a transcript of a source of its record.
           #|4. `done` and `drop` settle a promise that is open, not before its day.
-          #|5. A `stage` is one `ledger.kith` lists.
+          #|5. A `stage` is one `ledger.kith` lists; a `set` names a field it declares, with values the field may take, and quotes where the field needs it.
           #|6. A raw file only grew since what was pushed or pulled, its `seq` has no gap or repeat, its chat has a `collect`, and a group is collected by one member.
           #|
           #|It answers `{"checked": {"records": 12, "messages": 340}}`. With a fault it exits {const:rule_exit} and answers as a refusal does, each fault with its `file`, from the ledger's root, and `line`, and with `also`, the other file it is about, where there is one.

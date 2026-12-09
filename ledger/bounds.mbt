@@ -27,17 +27,6 @@ fn settles(
 }
 
 ///|
-/// Whether a promise due `left` days from now is overdue: its day is past,
-/// not today.
-fn overdue(
-  left : Int32,
-) -> Bool where {
-  proof_ensure: result => result == (left <= -1),
-} {
-  left < 0
-}
-
-///|
 /// Whether someone last talked with `since` days ago is quiet, when `days`
 /// without a word is what quiet means.
 fn quiet(

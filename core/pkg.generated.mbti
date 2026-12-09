@@ -25,6 +25,7 @@ pub(all) enum Answer {
   Checked(records~ : Int32, messages~ : Int32)
   Synced(files~ : FixedArray[String], pulled~ : Int32, pushed~ : Int32, left~ : FixedArray[Left])
   Shown(Shown)
+  Listed(FixedArray[Listed])
   Promises(FixedArray[Promised])
   Quiet(FixedArray[Silent])
   Found(records~ : FixedArray[Cited], messages~ : FixedArray[Heard], total~ : Int32)
@@ -143,6 +144,13 @@ pub(all) struct Kept {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Known {
+  field : String
+  values : FixedArray[String]
+  date : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Lacking {
   messages : FixedArray[Heard]
   fix : String
@@ -152,6 +160,21 @@ pub(all) struct Lacking {
 pub(all) struct Left {
   file : String
   size : Double
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Listed {
+  id : String
+  name : String
+  known : FixedArray[Known]
+  deals : FixedArray[Moved]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Moved {
+  deal : String
+  stage : Optional[String]
+  reached : FixedArray[Reached]
 }
 
 #derive(Eq, @debug.Debug)
@@ -178,6 +201,12 @@ pub(all) struct Promised {
   due : Optional[String]
   overdue : Bool
   text : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Reached {
+  stage : String
+  date : String
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -215,6 +244,9 @@ pub(all) enum Refusal {
   NotVerbatim
   NotOpen
   NoStage
+  NoField
+  NotAllowed
+  Unquoted
   RawLine
   RawSeq
   RawChanged
@@ -237,6 +269,7 @@ pub(all) enum Request {
   Check
   Sync(dry_run~ : Bool)
   Show(id~ : String, limit~ : Int32)
+  List(kind~ : String, stage~ : Optional[String], fields~ : FixedArray[Given])
   Promises(overdue~ : Bool, by~ : Optional[String], date~ : Optional[String])
   Quiet(days~ : Int32, date~ : Optional[String])
   Search(text~ : String, limit~ : Int32)
@@ -265,6 +298,8 @@ pub(all) struct Shown {
   kind : String
   id : String
   fields : FixedArray[Given]
+  known : FixedArray[Known]
+  missing : FixedArray[Wanted]
   stage : Optional[String]
   last_contact : Optional[String]
   promises : FixedArray[Promised]
@@ -278,6 +313,14 @@ pub(all) struct Silent {
   name : String
   last_contact : Optional[String]
   days : Optional[Int32]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Wanted {
+  field : String
+  purpose : String
+  allowed : FixedArray[String]
+  quoted : Bool
 }
 
 // Type aliases

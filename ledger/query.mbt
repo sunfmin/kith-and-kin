@@ -36,15 +36,15 @@ fn Ledger::contacts(self : Ledger) -> Map[@kith.Id, @kith.Date] {
 }
 
 ///|
-/// The open promises that `wanted` takes, the soonest due first, those with
-/// no day last.
+/// The open promises that `wanted` takes, each with when it is due, the
+/// soonest due first, those with no day last.
 fn Ledger::open(
   self : Ledger,
-  today : @kith.Date,
+  now : @kith.Now,
   wanted : (@core.Promised) -> Bool,
-) -> FixedArray[@core.Promised] {
+) -> Array[(@core.Promised, @kith.Due?)] {
   let (made, settled) = self.settle()
-  let open : Array[@core.Promised] = []
+  let open : Array[(@core.Promised, @kith.Due?)] = []
   for id, entry in made {
     guard !settled.contains(id) &&
       entry.record.head is Promise(on~, from~, to~, due~, ..) else {
@@ -55,22 +55,37 @@ fn Ledger::open(
       date: "\{on}",
       from: "\{from}",
       to: "\{to}",
-      due: { value: due.map(day => "\{day}"), },
-      overdue: due is Some(day) && overdue(day.since(today)),
+      due: { value: due.map(due => "\{due}"), },
+      overdue: due is Some(due) && due.past(now),
       text: entry.record.text(),
     }
     if wanted(promised) {
-      open.push(promised)
+      open.push((promised, due))
     }
   }
-  open.sort_by_key(promised => {
+  // Of one day, what is due at a time comes before what its end is for.
+  open.sort_by_key(one => {
+    let (promised, due) = one
     (
-      promised.due.value.unwrap_or("9999-99-99"),
+      due.map_or("9999-99-99", due => "\{due.day}"),
+      due.bind(due => due.second).unwrap_or(no_time),
       promised.date,
       promised.promise,
     )
   })
-  FixedArray::from_array(open)
+  open
+}
+
+///|
+/// Sorts after every time.
+let no_time : Int64 = 0x7fffffffffffffffL
+
+///|
+/// The promises alone, as an answer lists them.
+fn promised(
+  open : Array[(@core.Promised, @kith.Due?)],
+) -> FixedArray[@core.Promised] {
+  FixedArray::from_iter(open.iter().map(one => one.0))
 }
 
 ///|
@@ -78,7 +93,7 @@ fn Ledger::open(
 /// made or received.
 pub fn Ledger::promises(
   self : Ledger,
-  today : @kith.Date,
+  now : @kith.Now,
   overdue~ : Bool,
   by~ : String?,
 ) -> @core.Answer {
@@ -87,10 +102,12 @@ pub fn Ledger::promises(
     return unknown(by, "member")
   }
   Promises(
-    self.open(today, promised => {
-      (!overdue || promised.overdue) &&
-      (by is None || by == Some(promised.from) || by == Some(promised.to))
-    }),
+    promised(
+      self.open(now, promised => {
+        (!overdue || promised.overdue) &&
+        (by is None || by == Some(promised.from) || by == Some(promised.to))
+      }),
+    ),
   )
 }
 
@@ -167,7 +184,7 @@ fn Ledger::newest(
 /// company.
 pub fn Ledger::show(
   self : Ledger,
-  today : @kith.Date,
+  now : @kith.Now,
   id : String,
   limit : Int32,
 ) -> @core.Answer {
@@ -196,7 +213,7 @@ pub fn Ledger::show(
   let mentions = (record : @kith.Record) => {
     match record.head {
       Talk(person~, ..) => has(person)
-      Fact(about~, ..) => has(about)
+      Fact(about~, ..) | Set(about~, ..) => has(about)
       Promise(from~, to~, ..) => has(from) || has(to)
       Done(id~, ..) | Drop(id~, ..) =>
         made.get(id) is Some(promise) &&
@@ -206,15 +223,13 @@ pub fn Ledger::show(
       _ => false
     }
   }
-  let mut stage : Entry? = None
+  let standing = self.standing(record.head.kind())
+  let (known, missing) = standing.known(asked)
   let chats : Array[@core.Read] = []
   let mut last : @kith.Date? = None
   let contacts = self.contacts()
   for entry in self.entries {
     match entry.record.head {
-      Stage(deal~, ..) if deal == asked &&
-        !(stage is Some(later) && later.when() > entry.when()) =>
-        stage = Some(entry)
       Person(person) if has(person) => {
         if contacts.get(person) is Some(day) &&
           !(last is Some(later) && later > day) {
@@ -245,17 +260,15 @@ pub fn Ledger::show(
         }
       ],
     ),
-    stage: {
-      value: if stage is Some(entry) && entry.record.head is Stage(stage~, ..) {
-        Some(stage)
-      } else {
-        None
-      },
-    },
+    known,
+    missing,
+    stage: standing.moved(asked).stage,
     last_contact: { value: last.map(day => "\{day}"), },
-    promises: self.open(today, promised => {
-      about.contains(promised.from) || about.contains(promised.to)
-    }),
+    promises: promised(
+      self.open(now, promised => {
+        about.contains(promised.from) || about.contains(promised.to)
+      }),
+    ),
     chats: FixedArray::from_array(chats),
     records,
   })

@@ -77,14 +77,15 @@ pub fn Ledger::faults(Self) -> Array[@core.Fault]
 pub fn Ledger::git_limit(Self) -> Int64
 pub fn Ledger::has_stages(Self, FixedArray[String]) -> Bool
 pub fn Ledger::held(Self, @kith.Chat) -> Collected
+pub fn Ledger::list(Self, String, String?, FixedArray[@core.Given]) -> @core.Answer
 pub fn Ledger::missing(Self, @kith.Id, here~ : Array[String]) -> @core.Answer
 pub fn Ledger::pending(Self, @kith.Chat?, Int32) -> @core.Answer
-pub fn Ledger::promises(Self, @kith.Date, overdue~ : Bool, by~ : String?) -> @core.Answer
+pub fn Ledger::promises(Self, @kith.Now, overdue~ : Bool, by~ : String?) -> @core.Answer
 pub fn Ledger::quiet(Self, @kith.Date, Int32) -> @core.Answer
 pub fn Ledger::read(Array[(String, String)], pushed? : Array[(String, String)]) -> Self
 pub fn Ledger::registered(Self) -> Array[Registered]
 pub fn Ledger::search(Self, String, Int32) -> @core.Answer
-pub fn Ledger::show(Self, @kith.Date, String, Int32) -> @core.Answer
+pub fn Ledger::show(Self, @kith.Now, String, Int32) -> @core.Answer
 pub fn Ledger::store(Self) -> Store?
 pub fn Ledger::untranscribed(Self, @kith.Id) -> @core.Answer
 pub fn Ledger::who(Self, String) -> @kith.Id?

@@ -37,10 +37,11 @@ async fn answer(request : @core.Request, dir : String?) -> @core.Answer {
       let (records, messages) = ledger.counts()
       Checked(records~, messages~)
     }
-    Show(id~, limit~) => whole(dir).show(today(), id, limit)
+    Show(id~, limit~) => whole(dir).show(now(), id, limit)
+    List(kind~, stage~, fields~) => whole(dir).list(kind, stage.value, fields)
     Promises(overdue~, by~, date~) =>
       whole(dir).promises(asked(date), overdue~, by=by.value)
-    Quiet(days~, date~) => whole(dir).quiet(asked(date), days)
+    Quiet(days~, date~) => whole(dir).quiet(asked(date).day, days)
     Search(text~, limit~) => whole(dir).search(text, limit)
     Fetch(again~, whole~, dry_run~) =>
       fetch(dir, if whole { None } else { Some(again) }, dry_run)
@@ -180,20 +181,37 @@ async fn checked(git : Git, base : String?) -> @ledger.Ledger {
 }
 
 ///|
-/// Today, where this machine is: core's clock knows UTC alone.
-async fn today() -> @kith.Date {
-  let ran = @process.run("date", ["+%Y-%m-%d"], stdin=Empty, stdout=Collect)
-  @kith.Date::parse(ran.stdout_text().trim()).unwrap()
+/// How many seconds the clocks here are ahead of UTC: core's knows UTC alone.
+async fn zone() -> Int32 {
+  // `+0800`, as the offset of a time is written without its colon.
+  let text = date(["+%z"])
+  let (_, second) = @kith.instant("1970-01-01T00:00\{text[:3]}:\{text[3:]}").unwrap()
+  -second.to_int()
 }
 
 ///|
-/// The day a command was given, else today.
-async fn asked(date : @core.Optional[String]) -> @kith.Date {
+/// This moment, where clocks are `zone` ahead of UTC.
+fn clock(zone : Int32) -> @kith.Now {
+  @kith.Now::at((@env.now() / 1000UL).reinterpret_as_int64(), zone~)
+}
+
+///|
+/// This moment, here.
+async fn now() -> @kith.Now {
+  clock(zone())
+}
+
+///|
+/// The moment the day a command was given begins here, else this one.
+async fn asked(date : @core.Optional[String]) -> @kith.Now {
   match date.value {
-    None => today()
+    None => now()
     Some(text) =>
       match @kith.Date::parse(text) {
-        Some(day) => day
+        Some(day) => {
+          let (_, second) = @kith.instant(midnight(day)).unwrap()
+          { second, day, }
+        }
         None =>
           raise Stop(
             @core.Answer::usage("`--date` takes `YYYY-MM-DD`, not `\{text}`"),
@@ -313,7 +331,7 @@ async fn save(path : String, text : String) -> Unit {
 async fn write(git : Git, draft : @core.Draft, dry_run : Bool) -> @core.Answer {
   let chats = @ledger.chats(draft).map(chat => @ledger.raw_path(chat))
   let files = files(git.root, dir => chats.contains(dir))
-  match @ledger.write(files, draft, email=git.email(), today=today()) {
+  match @ledger.write(files, draft, email=git.email(), today=now().day) {
     Err(faults) => @core.Answer::faults(faults)
     Ok(written) => {
       let readers = if draft is Collect(..) {

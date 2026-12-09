@@ -47,7 +47,8 @@ pub(all) enum Draft {
     until~ : Optional[String],
   )
   /// A journal's record: its kind's word, and the words of its header after
-  /// it, up to `by`. A promise's id is made from what it says.
+  /// it, up to `by`, then for a `set` its values. A promise's id is made from
+  /// what it says.
   Journal(kind~ : String, words~ : FixedArray[String], said~ : Said)
 }
 
@@ -65,6 +66,9 @@ pub(all) enum Request {
   Check
   Sync(dry_run~ : Bool)
   Show(id~ : String, limit~ : Int32)
+  /// The profiles of `kind`, its word, with a deal at `stage` and each of
+  /// `fields`.
+  List(kind~ : String, stage~ : Optional[String], fields~ : FixedArray[Given])
   Promises(overdue~ : Bool, by~ : Optional[String], date~ : Optional[String])
   Quiet(days~ : Int32, date~ : Optional[String])
   Search(text~ : String, limit~ : Int32)
@@ -147,12 +151,61 @@ pub(all) struct Read {
 }
 
 ///|
+/// A declared field that has a value, or several, and the day it was set.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Known {
+  field : String
+  values : FixedArray[String]
+  date : String
+}
+
+///|
+/// A declared field with no value: what it is for, the values it may take, any
+/// for none, and whether one needs a quotation.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Wanted {
+  field : String
+  purpose : String
+  allowed : FixedArray[String]
+  quoted : Bool
+}
+
+///|
+/// A stage and the first day a deal was at it.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Reached {
+  stage : String
+  date : String
+}
+
+///|
+/// Where a deal stands, none before its first stage, and each stage it reached.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Moved {
+  deal : String
+  stage : Optional[String]
+  reached : FixedArray[Reached]
+}
+
+///|
+/// A person, a company or a deal as `list` answers it.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Listed {
+  id : String
+  name : String
+  known : FixedArray[Known]
+  deals : FixedArray[Moved]
+}
+
+///|
 /// What `show` answers of a person, a company or a deal.
 #derive(Eq, Debug, ToJson, @json.FromJson)
 pub(all) struct Shown {
   kind : String
   id : String
   fields : FixedArray[Given]
+  known : FixedArray[Known]
+  missing : FixedArray[Wanted]
   stage : Optional[String]
   last_contact : Optional[String]
   promises : FixedArray[Promised]
@@ -294,6 +347,7 @@ pub(all) enum Answer {
     left~ : FixedArray[Left],
   )
   Shown(Shown)
+  Listed(FixedArray[Listed])
   Promises(FixedArray[Promised])
   Quiet(FixedArray[Silent])
   /// What `search` found, newest first, and how many there are in all.

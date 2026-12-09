@@ -79,6 +79,8 @@ let format_topic : @help.Topic = @help.Topic::new(
     #|- `; <comment>`.
     #|- Anything else: a line of the record's text. One that would read as one of the above, that is blank, or that begins with a space or a `\`, has one `\` written before it.
     #|
+    #|In a `set` there is one more, `= <value>`, and a line of its text that begins with `=` has the `\` too.
+    #|
     #|In the others, an indented line is a field, its name and then its value to the end of the line, or a comment. A field that takes several values is written once for each.
     #|
     #|Blanks at the end of a line, and around a quotation or a value, are not part of it.
@@ -87,9 +89,36 @@ let format_topic : @help.Topic = @help.Topic::new(
     #|
     #|{table:kinds}
     #|
-    #|An `<id>` is lowercase ASCII letters, digits and `-`, and one id names one member, person, company or deal. A `<promise>` is `P`, then lowercase letters and digits. A `<date>` is `YYYY-MM-DD`. `talk`, `fact` and `promise` have at least one line of text.
+    #|An `<id>` is lowercase ASCII letters, digits and `-`, and one id names one member, person, company or deal. A `<promise>` is `P`, then lowercase letters and digits. A `<date>` is `YYYY-MM-DD`, and a `<time>` `YYYY-MM-DDThh:mm` with its offset from UTC, `+08:00` or `Z`. `talk`, `fact` and `promise` have at least one line of text.
     #|
-    #|A deal's stage, the open promises and who is quiet are computed from the records, never written. Of two records of one day, the later is the one whose file, then line, comes later.
+    #|## Fields of your own
+    #|
+    #|A ledger declares what its team wants known, in its own words, and the stages it works by: none are the tool's.
+    #|
+    #|```kith
+    #|ledger
+    #|  stage  first-call
+    #|  stage  成交
+    #|
+    #|field person 来源
+    #|  purpose  How they first heard of us.
+    #|  value    朋友介绍
+    #|  value    other
+    #|  quoted   yes
+    #|```
+    #|
+    #|`kith-and-kin set zhang-wei 来源 --value 朋友介绍 …` then writes:
+    #|
+    #|```kith
+    #|2026-12-09 set zhang-wei 来源 by felix
+    #|  = 朋友介绍
+    #|  > 老陈推荐我来的
+    #|  source wechat:felix/wxid_abc123/7312345
+    #|```
+    #|
+    #|The last `set` of a field is its value, and the earlier ones stay as its history.
+    #|
+    #|A deal's stage, a declared field's value, the open promises and who is quiet are computed from the records, never written. Of two records of one day, the later is the one whose file, then line, comes later.
     #|
     #|## Its layout
     #|

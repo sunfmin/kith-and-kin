@@ -125,8 +125,27 @@ async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
     Done => journal(Done, [one("promise")])
     Drop => journal(Drop, [one("promise")])
     Stage => journal(Stage, [one("deal"), one("stage")])
+    Set => {
+      required(args, "value") |> ignore
+      journal(Set, [one("id"), one("field"), ..all(args, "value")])
+    }
     Reviewed => journal(Reviewed, [one("chat"), one("seq")])
     Show => Show(id=one("id"), limit=number(args, "limit"))
+    List =>
+      List(
+        kind=one("kind"),
+        stage=optional(args, "stage"),
+        fields=FixedArray::from_array(
+          [
+            for text in all(args, "field") => {
+              guard text.split_once("=") is Some((field, value)) && value != "" else {
+                raise Usage("`--field` takes `<name>=<value>`, not `\{text}`")
+              }
+              { field: field.to_owned(), value: value.to_owned(), }
+            }
+          ],
+        ),
+      )
     Promises =>
       Promises(
         overdue=args.flags.get_or_default("overdue", false),

@@ -430,6 +430,13 @@ fn day(text : String) -> @kith.Date {
 }
 
 ///|
+/// The moment `text` writes, in Shanghai; a day, as it begins there.
+fn moment(text : String) -> @kith.Now {
+  let text = if text.contains("T") { text } else { "\{text}T00:00+08:00" }
+  @kith.Now::at(@kith.instant(text).unwrap().1, zone=8 * 3600)
+}
+
+///|
 fn ledger() -> @ledger.Ledger {
   @ledger.Ledger::read(texts(sample()))
 }
@@ -442,12 +449,30 @@ test "promises answers the open ones, the soonest due first" {
       for one in promises => "\{one.promise} \{one.overdue}"
     ]
   }
-  let on = day("2026-12-06")
+  let on = moment("2026-12-06")
   let all = ledger().promises(on, overdue=false, by=None)
   assert_eq(ids(all), ["P12ab true", "P7 false"])
   assert_eq(ids(ledger().promises(on, overdue=true, by=None)), ["P12ab true"])
   // Due today is not overdue.
-  assert_eq(ids(ledger().promises(day("2026-12-05"), overdue=true, by=None)), [])
+  let due = moment("2026-12-05")
+  assert_eq(ids(ledger().promises(due, overdue=true, by=None)), [])
+  // A time of that day comes first, and is past once it is.
+  let files = sample()
+  files[lin] = files[lin].replace(
+    old="due 2026-12-20",
+    new="due 2026-12-05T14:00+08:00",
+  )
+  let timed = at => {
+    ids(
+      @ledger.Ledger::read(texts(files)).promises(
+        moment(at),
+        overdue=false,
+        by=None,
+      ),
+    )
+  }
+  assert_eq(timed("2026-12-05T14:00+08:00"), ["P7 false", "P12ab false"])
+  assert_eq(timed("2026-12-05T14:01+08:00"), ["P7 true", "P12ab false"])
   let lins = ledger().promises(on, overdue=false, by=Some("lin"))
   assert_eq(ids(lins), ["P7 false"])
   assert_true(
@@ -477,7 +502,7 @@ test "quiet reads talks and raw messages, a notice being no contact" {
 ///|
 test "show computes a deal's stage, promises, last contact and records" {
   let shown = (id, limit) => {
-    guard ledger().show(day("2026-12-06"), id, limit) is Shown(shown) else {
+    guard ledger().show(moment("2026-12-06"), id, limit) is Shown(shown) else {
       fail("nothing of \{id}")
     }
     shown
@@ -502,7 +527,7 @@ test "show computes a deal's stage, promises, last contact and records" {
   assert_eq(person.fields[0], { field: "name", value: "张伟", })
   assert_eq(person.records[0].record, "2026-12-04 done P9\n")
   assert_true(
-    ledger().show(day("2026-12-06"), "lin", 1)
+    ledger().show(moment("2026-12-06"), "lin", 1)
     is Refused(faults=[{ code: Unknown, .. }], ..),
   )
 }

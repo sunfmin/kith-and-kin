@@ -3,6 +3,7 @@
 #derive(Eq, Debug)
 pub enum Head {
   Ledger
+  Field(of_~ : Kind, name~ : String)
   Store
   Member(Id)
   Person(Id)
@@ -11,20 +12,22 @@ pub enum Head {
   Collect(chat~ : Chat, from~ : Date, until~ : Date?)
   Talk(on~ : Date, person~ : Id, by~ : Id)
   Fact(on~ : Date, about~ : Id, by~ : Id)
-  Promise(on~ : Date, id~ : PromiseId, from~ : Id, to~ : Id, due~ : Date?)
+  Promise(on~ : Date, id~ : PromiseId, from~ : Id, to~ : Id, due~ : Due?)
   Done(on~ : Date, id~ : PromiseId)
   Drop(on~ : Date, id~ : PromiseId)
   Stage(on~ : Date, deal~ : Id, stage~ : String, by~ : Id)
+  Set(on~ : Date, about~ : Id, field~ : String, by~ : Id)
   Reviewed(on~ : Date, chat~ : Chat, seq~ : Int32, by~ : Id)
 }
 
 ///|
 /// A line of a record, under its header. A `Field` is a profile's or the
-/// configuration's; text, quotations and sources are the journal's; a comment
-/// is anyone's.
+/// configuration's; text, quotations and sources are the journal's, and values
+/// a `set`'s alone; a comment is anyone's.
 #derive(Eq, Debug)
 pub enum Line {
   Field(String, String)
+  Value(String)
   Text(String)
   Quote(String)
   From(Source)
@@ -53,6 +56,7 @@ pub struct Flaw {
 pub fn Head::kind(self : Head) -> Kind {
   match self {
     Ledger => Ledger
+    Field(..) => Field
     Store => Store
     Member(_) => Member
     Person(_) => Person
@@ -65,6 +69,7 @@ pub fn Head::kind(self : Head) -> Kind {
     Done(..) => Done
     Drop(..) => Drop
     Stage(..) => Stage
+    Set(..) => Set
     Reviewed(..) => Reviewed
   }
 }
@@ -79,6 +84,7 @@ pub fn Head::on(self : Head) -> Date? {
     | Done(on~, ..)
     | Drop(on~, ..)
     | Stage(on~, ..)
+    | Set(on~, ..)
     | Reviewed(on~, ..) => Some(on)
     _ => None
   }
@@ -90,6 +96,7 @@ pub impl Show for Head with fn to_string(self) {
   let word = self.kind().word()
   match self {
     Ledger | Store => word
+    Field(of_~, name~) => "\{word} \{of_.word()} \{name}"
     Member(id) | Person(id) | Company(id) | Deal(id) => "\{word} \{id}"
     Collect(chat~, from~, until~) => {
       let last = until.map_or("", day => " until \{day}")
@@ -98,11 +105,13 @@ pub impl Show for Head with fn to_string(self) {
     Talk(on~, person=about, by~) | Fact(on~, about~, by~) =>
       "\{on} \{word} \{about} by \{by}"
     Promise(on~, id~, from~, to~, due~) => {
-      let last = due.map_or("", day => " due \{day}")
+      let last = due.map_or("", due => " due \{due}")
       "\{on} \{word} \{id} \{from} -> \{to}\{last}"
     }
     Done(on~, id~) | Drop(on~, id~) => "\{on} \{word} \{id}"
-    Stage(on~, deal~, stage~, by~) => "\{on} \{word} \{deal} \{stage} by \{by}"
+    Stage(on~, deal=about, stage=what, by~)
+    | Set(on~, about~, field=what, by~) =>
+      "\{on} \{word} \{about} \{what} by \{by}"
     Reviewed(on~, chat~, seq~, by~) =>
       "\{on} \{word} \{chat} to \{seq} by \{by}"
   }
@@ -128,6 +137,16 @@ fn[T] must(
 }
 
 ///|
+/// The name of a declared field `text` is: `list` takes one as `name=value`.
+fn word_of(text : StringView) -> StringView? {
+  if text != "" && !text.any(c => c.is_whitespace() || c == '=') {
+    Some(text)
+  } else {
+    None
+  }
+}
+
+///|
 /// The header whose words these are. Each word is read by itself, so one
 /// given by a caller that holds a space is refused, never read as two.
 pub fn Head::read(words : Array[String]) -> Result[Head, Flaw] {
@@ -147,6 +166,14 @@ pub fn Head::read(words : Array[String]) -> Result[Head, Flaw] {
     let head : Head = match words {
       ["ledger"] => Ledger
       ["store"] => Store
+      ["field", of_, name] =>
+        Field(
+          of_=must(of_, "what has fields: `person`, `company` or `deal`", word => {
+            let has : Array[Kind] = [Person, Company, Deal]
+            has.iter().find_first(kind => word == kind.word())
+          }),
+          name=must(name, "a field's name, one word with no `=`", word_of).to_owned(),
+        )
       ["member", who] => Member(id(who))
       ["person", who] => Person(id(who))
       ["company", who] => Company(id(who))
@@ -170,8 +197,18 @@ pub fn Head::read(words : Array[String]) -> Result[Head, Flaw] {
       [on, "promise", promised, from, "->", to, .. rest] if rest
         is ([] | ["due", _]) => {
         let on = day(on)
-        let due = if rest is [_, due] { Some(day(due)) } else { None }
-        if due is Some(due) && due < on {
+        let due = if rest is [_, due] {
+          Some(
+            must(
+              due,
+              "a day there is, `YYYY-MM-DD`, or a time with its offset, `YYYY-MM-DDThh:mm+hh:mm`",
+              Due::parse,
+            ),
+          )
+        } else {
+          None
+        }
+        if due is Some(due) && due.day < on {
           raise Unread("it is due, \{due}, before it was made, \{on}")
         }
         Promise(on~, id=promise_id(promised), from=id(from), to=id(to), due~)
@@ -184,6 +221,13 @@ pub fn Head::read(words : Array[String]) -> Result[Head, Flaw] {
         }
         Stage(on=day(on), deal=id(deal), stage~, by=id(by))
       }
+      [on, "set", about, field, "by", by] =>
+        Set(
+          on=day(on),
+          about=id(about),
+          field=must(field, "a field's name, one word with no `=`", word_of).to_owned(),
+          by=id(by),
+        )
       [on, "reviewed", chat, "to", seq, "by", by] =>
         Reviewed(
           on=day(on),
@@ -259,21 +303,40 @@ fn comment(text : StringView) -> String {
 ///|
 /// A quotation, its words on one line; a `Flaw` when it holds none or more.
 pub fn Line::quote(text : StringView) -> Result[Line, Flaw] {
+  one_line(
+    text, "a quotation", "quote the message's own words after `>`", "quote each line of the message as a quotation of its own",
+  ).map(words => Quote(words))
+}
+
+///|
+/// A value a `set` gives its field, on one line; a `Flaw` when it is empty or
+/// on more.
+pub fn Line::value(text : StringView) -> Result[Line, Flaw] {
+  one_line(
+    text, "a value", "write the value after `=`", "write it on one line, or each line as a value of its own",
+  ).map(words => Value(words))
+}
+
+///|
+/// The words of `text`, which is `what`, on one line; or its flaw, with the fix
+/// of an empty one or of one with several lines.
+fn one_line(
+  text : StringView,
+  what : String,
+  empty : String,
+  several : String,
+) -> Result[String, Flaw] {
   let words = text.trim(chars=blanks)
   if words == "" {
     Err({
       line: 1,
-      message: "a quotation with no words",
-      fix: "quote the message's own words after `>`, or delete the line",
+      message: "\{what} with no words",
+      fix: "\{empty}, or delete the line",
     })
   } else if words.contains("\n") {
-    Err({
-      line: 1,
-      message: "a quotation of several lines",
-      fix: "quote each line of the message as a quotation of its own",
-    })
+    Err({ line: 1, message: "\{what} of several lines", fix: several, })
   } else {
-    Ok(Quote(words.to_owned()))
+    Ok(words.to_owned())
   }
 }
 
@@ -292,10 +355,11 @@ pub fn Line::source(text : StringView) -> Result[Line, Flaw] {
 }
 
 ///|
-/// A line of text as it is written: one that would read as something else has
-/// a `\` before it.
-fn written(text : String) -> String {
+/// A line of text as it is written in a record of `head`: one that would read
+/// as something else has a `\` before it.
+fn written(text : String, head : Head) -> String {
   if text is ("" | [' ' | '\t' | '\r' | ';' | '\\' | '>', ..]) ||
+    (text is ['=', ..] && head is Set(..)) ||
     first_word(text).0 == "source" {
     "\\\{text}"
   } else {
@@ -356,6 +420,10 @@ pub fn Record::new(
         if !fields.is_empty() || kind is Collect {
           flaw("a `\{word}` has no line of text", takes(kind))
         }
+      Value(_) =>
+        if !(kind is Set) {
+          flaw("a `\{word}` gives no value", takes(kind))
+        }
     }
   }
   for field in fields {
@@ -366,6 +434,13 @@ pub fn Record::new(
         fix: "add the field `\{field.name}`: \{field.help}",
       })
     }
+  }
+  if kind is Set && !lines.any(line => line is Value(_)) {
+    flaws.push({
+      line: 1,
+      message: "the `\{word}` gives no value",
+      fix: "write the value after `=`, on a line of its own",
+    })
   }
   if says && !lines.any(line => line is Text(text) && text != "") {
     flaws.push({
@@ -434,7 +509,8 @@ pub impl Show for Record with fn to_string(self) {
   for line in self.lines {
     let line = match line {
       Field(name, value) => "\{name.pad_end(width, ' ')}  \{value}"
-      Text(text) => written(text)
+      Value(value) => "= \{value}"
+      Text(text) => written(text, self.head)
       Quote(words) => "> \{words}"
       From(source) => "source \{source}"
       Comment(text) => ";\{text}"

@@ -4,6 +4,7 @@
 #derive(Eq, Debug)
 pub(all) enum Kind {
   Ledger
+  Field
   Store
   Member
   Person
@@ -16,6 +17,7 @@ pub(all) enum Kind {
   Done
   Drop
   Stage
+  Set
   Reviewed
 }
 
@@ -24,6 +26,7 @@ pub(all) enum Kind {
 pub fn Kind::all() -> Array[Kind] {
   [
     Ledger,
+    Field,
     Store,
     Member,
     Person,
@@ -36,6 +39,7 @@ pub fn Kind::all() -> Array[Kind] {
     Done,
     Drop,
     Stage,
+    Set,
     Reviewed,
   ]
 }
@@ -45,6 +49,7 @@ pub fn Kind::all() -> Array[Kind] {
 pub fn Kind::form(self : Kind) -> String {
   match self {
     Ledger => "ledger"
+    Field => "field <person, company or deal> <name>"
     Store => "store"
     Member => "member <id>"
     Person => "person <id>"
@@ -53,10 +58,11 @@ pub fn Kind::form(self : Kind) -> String {
     Collect => "collect <channel> <chat> by <member> from <date> [until <date>]"
     Talk => "<date> talk <person> by <member>"
     Fact => "<date> fact <person or company> by <member>"
-    Promise => "<date> promise <promise> <from> -> <to> [due <date>]"
+    Promise => "<date> promise <promise> <from> -> <to> [due <date or time>]"
     Done => "<date> done <promise>"
     Drop => "<date> drop <promise>"
     Stage => "<date> stage <deal> <stage> by <member>"
+    Set => "<date> set <person, company or deal> <field> by <member>"
     Reviewed => "<date> reviewed <channel>:<member>/<chat> to <seq> by <member>"
   }
 }
@@ -66,6 +72,7 @@ pub fn Kind::form(self : Kind) -> String {
 pub fn Kind::word(self : Kind) -> String {
   match self {
     Ledger => "ledger"
+    Field => "field"
     Store => "store"
     Member => "member"
     Person => "person"
@@ -78,6 +85,7 @@ pub fn Kind::word(self : Kind) -> String {
     Done => "done"
     Drop => "drop"
     Stage => "stage"
+    Set => "set"
     Reviewed => "reviewed"
   }
 }
@@ -87,6 +95,8 @@ pub fn Kind::word(self : Kind) -> String {
 pub fn Kind::says(self : Kind) -> String {
   match self {
     Ledger => "How this ledger is kept."
+    Field =>
+      "Something this ledger wants known of every person, company or deal, by a name of one word with no `=`. The order they are declared in is the order `show` asks for them."
     Store =>
       "The S3-compatible store that keeps every message's file, in place of git. Never a credential."
     Member => "One of the team, who writes the ledger."
@@ -102,6 +112,8 @@ pub fn Kind::says(self : Kind) -> String {
     Done => "The promise was kept."
     Drop => "The promise no longer holds."
     Stage => "The deal moved to the stage."
+    Set =>
+      "The declared field has the value, or the values, on lines `= <value>`, in place of those it had."
     Reviewed =>
       "The chat was read up to the line `seq` of its raw files, whether or not anything was worth a record."
   }
@@ -119,6 +131,7 @@ priv enum Value {
   Endpoint
   Key
   Word
+  Yes
 }
 
 ///|
@@ -150,6 +163,27 @@ pub fn Kind::fields(self : Kind) -> Array[Field] {
           "git-limit",
           MiB,
           "The size over which a message's file does not go into git, such as `50 MiB`.",
+        ),
+      ]
+    Field =>
+      [
+        field(
+          "purpose",
+          Words,
+          "What it is for, as whoever asks for it should know.",
+          required=true,
+        ),
+        field(
+          "value",
+          Words,
+          "A value it may take, each a line; any value unless given.",
+          many=true,
+        ),
+        field("many", Yes, "`yes` when it may have several values at once."),
+        field(
+          "quoted",
+          Yes,
+          "`yes` when a value needs a quotation of the message that gave it.",
         ),
       ]
     Store =>
@@ -242,6 +276,7 @@ fn Field::refuses(self : Field, value : String) -> String? {
         "letters, digits, `_`, `-` and `.`, in parts joined by `/`",
       )
     Word => (word, "one word")
+    Yes => (value == "yes", "`yes`, or delete the line")
   }
   if fits {
     None

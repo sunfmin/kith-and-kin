@@ -7,6 +7,7 @@ pub fn Ledger::faults(self : Ledger) -> Array[@core.Fault] {
   self.check_sources(faults)
   self.check_promises(faults)
   self.check_stages(faults)
+  self.check_fields(faults)
   self.check_collected(faults)
   faults.sort_by_key(fault => fault.at.map_or(("", 0), at => (at.file, at.line)))
   faults
@@ -57,6 +58,7 @@ fn Ledger::check_names(self : Ledger, faults : Array[@core.Fault]) -> Unit {
         must(to, entry.line, [Person, Member])
       }
       Stage(deal~, ..) => must(deal, entry.line, [Deal])
+      Set(about~, ..) => must(about, entry.line, [Person, Company, Deal])
       _ => ()
     }
     for i, line in entry.record.lines {
@@ -96,6 +98,8 @@ fn Ledger::check_held(self : Ledger, faults : Array[@core.Fault]) -> Unit {
     match head {
       Ledger | Store =>
         hold(head.kind().word(), entry.line, "the `\{head.kind().word()}`")
+      Field(of_~, name~) =>
+        hold("\{head}", entry.line, "the field `\{name}` of a \{of_.word()}")
       Member(id) | Person(id) | Company(id) | Deal(id) =>
         hold("id \{id}", entry.line, "the id `\{id}`")
       Promise(id~, ..) =>
@@ -251,14 +255,13 @@ fn Ledger::check_stages(self : Ledger, faults : Array[@core.Fault]) -> Unit {
   let stages = self.config("stage")
   for entry in self.entries {
     if entry.record.head is Stage(stage~, ..) && !stages.contains(stage) {
-      let listed = stages.map(stage => "`\{stage}`").join(", ")
       faults.push(
         fault(
           NoStage,
           entry.path,
           entry.line,
           "`\{stage}` is no stage of `\{config_path}`",
-          "use one it lists (\{listed}), or add `stage \{stage}` to it",
+          "use one it lists (\{listed(stages)}), or add `stage \{stage}` to it",
           also=config_path,
         ),
       )
