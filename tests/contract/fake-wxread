@@ -38,7 +38,7 @@ if [ "$command" = file ]; then
     [ "$1" = get ] || fail "unrecognized subcommand" 2
     shift
 fi
-id= chat= from= to= cursor= out= account= oldest=false
+id= chat= from= to= cursor= out= account= oldest=false raw=false
 while [ $# -gt 0 ]; do
     case $1 in
     --chat) chat=$2; shift ;;
@@ -48,6 +48,7 @@ while [ $# -gt 0 ]; do
     --out) out=$2; shift ;;
     --account) account=$2; shift ;;
     --oldest-first) oldest=true ;;
+    --raw) raw=true ;;
     -*) fail "unexpected argument '$1' found" 2 ;;
     *) id=$1 ;;
     esac
@@ -105,6 +106,12 @@ file | voice)
             thumbnail: {path: $out, size: 11, sha256: ("0" * 64), content_type: "image/jpeg"},
             fix: "open the message in WeChat, which downloads it, then run this again"}'
     fi
+    if [ "$command" = voice ] && [ "$raw" = false ]; then
+        raw_only=$(printf '%s' "$file" | jq -r '.raw_only? // false')
+        if [ "$raw_only" = true ]; then
+            fail "the sound of voice message $id of chat $chat does not decode as SILK (invalid or empty SILK stream): pass --raw to write it as WeChat keeps it"
+        fi
+    fi
     zeros=$(printf '%s' "$file" | jq -r '.zeros // 0')
     if [ "$zeros" -gt 0 ]; then
         head -c "$zeros" /dev/zero >"$out"
@@ -113,10 +120,10 @@ file | voice)
     fi
     size=$(($(wc -c <"$out")))
     if [ "$command" = voice ]; then
-        exec jq -c --arg account "$account" --arg chat "$chat" --arg id "$id" --arg out "$out" --argjson size "$size" '
+        exec jq -c --arg account "$account" --arg chat "$chat" --arg id "$id" --arg out "$out" --argjson size "$size" --argjson raw "$raw" '
             (.messages[$chat][] | select(.id == $id) | .voice) as $voice
             | {account: $account, chat: (.chats[] | select(.id == $chat) | {id, display_name}), id: $id, path: $out,
-               format: "wav", duration_ms: $voice.length_ms, size: $size, length_ms: $voice.length_ms,
+               format: (if $raw then "silk" else "wav" end), duration_ms: (if $raw then null else $voice.length_ms end), size: $size, length_ms: $voice.length_ms,
                transcription: $voice.transcription}' "$world"
     fi
     sha=$(shasum -a 256 "$out" | cut -d' ' -f1)
