@@ -1,0 +1,99 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kith-and-kin/ledger"
+
+import {
+  "kith-and-kin/core",
+  "kith-and-kin/kith",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn chats(@core.Draft) -> Array[@kith.Chat]
+
+pub fn config(FixedArray[String]) -> Result[String, Array[@core.Fault]]
+
+pub let config_path : String
+
+pub let default_limit : Int32
+
+pub let default_stages : Array[String]
+
+pub let directories : Array[String]
+
+pub fn fits_git(Int64, Int64) -> Bool
+
+pub fn layout(Array[(String, String)]) -> Result[Array[Written], Array[@core.Fault]]
+
+pub fn raw_path(@kith.Chat) -> String
+
+pub fn write(Array[(String, String)], @core.Draft, email~ : String?, today~ : @kith.Date) -> Result[Written, Array[@core.Fault]]
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub struct Collected {
+  chat : @kith.Chat
+  path : String
+  messages : FixedArray[Message]
+  last : Int32
+}
+
+#derive(@debug.Debug)
+pub struct Entry {
+  path : String
+  line : Int32
+  record : @kith.Record
+  writer : @kith.Id?
+}
+
+pub struct Ledger {
+  entries : FixedArray[Entry]
+  chats : FixedArray[Collected]
+  unread : FixedArray[@core.Fault]
+}
+pub fn Ledger::counts(Self) -> (Int32, Int32)
+pub fn Ledger::faults(Self) -> Array[@core.Fault]
+pub fn Ledger::git_limit(Self) -> Int64
+pub fn Ledger::has_stages(Self, FixedArray[String]) -> Bool
+pub fn Ledger::promises(Self, @kith.Date, overdue~ : Bool, by~ : String?) -> @core.Answer
+pub fn Ledger::quiet(Self, @kith.Date, Int32) -> @core.Answer
+pub fn Ledger::read(Array[(String, String)], pushed? : Array[(String, String)]) -> Self
+pub fn Ledger::search(Self, String, Int32) -> @core.Answer
+pub fn Ledger::show(Self, @kith.Date, String, Int32) -> @core.Answer
+pub fn Ledger::who(Self, String) -> @kith.Id?
+
+#derive(@debug.Debug)
+pub struct Message {
+  id : String?
+  seq : Int32
+  at : String
+  sender : String
+  sender_name : String
+  kind : String
+  text : String
+  transcripts : FixedArray[String]
+  recalled : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub enum Place {
+  Config
+  Profile(@kith.Kind, @kith.Id)
+  Journal(String, @kith.Id)
+  Raw(@kith.Chat, String)
+  Media
+}
+pub fn Place::of(String) -> Self?
+
+pub struct Written {
+  path : String
+  before : String?
+  after : String
+  record : String
+}
+
+// Type aliases
+pub type Text = (String, String)
+
+// Traits

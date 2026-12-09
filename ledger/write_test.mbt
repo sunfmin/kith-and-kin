@@ -17,7 +17,7 @@ fn write(
   @ledger.write(
     texts(files),
     draft,
-    who=@kith.Id::parse(who),
+    email=Some("\{who}@example.com"),
     today=day("2026-12-09"),
   )
 }
@@ -245,10 +245,19 @@ test "a chat is registered by the member who collects it, and changed in place" 
 
 ///|
 test "who the git email names writes the record, and no one else" {
+  // A new member is whoever runs the tool, unless an email is given.
+  guard write(
+      Profile(kind="member", id="wu", fields=[{ field: "name", value: "Wu", }]),
+      who="wu",
+    )
+    is Ok(wu) else {
+    fail("refused")
+  }
+  assert_eq(wu.after, "member wu\n  name   Wu\n  email  wu@example.com\n")
   assert_eq(ledger().who("Lin@Example.com"), @kith.Id::parse("lin"))
   assert_eq(ledger().who("x@example.com"), None)
   let draft : @core.Draft = Journal(kind="fact", words=["acme"], said=said("x"))
-  assert_true(refused(draft, who="").has_prefix("no_member "))
+  assert_true(refused(draft, who="wu").has_prefix("no_member "))
 }
 
 ///|

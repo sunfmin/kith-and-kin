@@ -25,14 +25,16 @@ pub fn chats(draft : @core.Draft) -> Array[@kith.Chat] {
 }
 
 ///|
-/// What writing `draft` leaves of the ledger of `files`, `who` running the
-/// tool on the day `today`; or every fault it would add.
+/// What writing `draft` leaves of the ledger of `files`, run on the day `today`
+/// by whoever git calls `email`; or every fault it would add.
 pub fn write(
   files : Array[Text],
   draft : @core.Draft,
-  who~ : @kith.Id?,
+  email~ : String?,
   today~ : @kith.Date,
 ) -> Result[Written, Array[@core.Fault]] {
+  let ledger = Ledger::read(files)
+  let who = email.bind(email => ledger.who(email))
   let refuse = (code, message, fix) => {
     let fault : @core.Fault = { code, message, fix, at: None, }
     Err([fault])
@@ -52,11 +54,20 @@ pub fn write(
       "`\{by}` runs `\{@core.binary} collect` in their own clone: only they can agree to share their chat",
     )
   }
-  let ledger = Ledger::read(files)
   let read = words => @kith.Head::read(words).map_err(flaw => [syntax(flaw)])
   match draft {
     Profile(kind~, id~, fields~) =>
       read([kind, id]).bind(head => {
+        let is_new = !ledger.entries.any(entry => entry.record.head == head)
+        // A new member is whoever runs this, unless they say otherwise.
+        let fields = if is_new &&
+          head is Member(_) &&
+          email is Some(email) &&
+          !fields.any(given => given.field == "email") {
+          FixedArray::from_array([..fields, { field: "email", value: email, }])
+        } else {
+          fields
+        }
         ledger.put(files, head, who, held => held.head == head, held => {
           set(held.map_or([], held => [..held.lines]), fields)
         })
