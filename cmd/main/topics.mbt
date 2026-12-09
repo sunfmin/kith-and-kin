@@ -86,6 +86,7 @@ let format_topic : @help.Topic = @help.Topic::new(
     #|## The kinds
     #|
     #|{table:kinds}
+    #|
     #|An `<id>` is lowercase ASCII letters, digits and `-`, and one id names one member, person, company or deal. A `<promise>` is `P`, then lowercase letters and digits. A `<date>` is `YYYY-MM-DD`. `talk`, `fact` and `promise` have at least one line of text.
     #|
     #|A deal's stage, the open promises and who is quiet are computed from the records, never written. Of two records of one day, the later is the one whose file, then line, comes later.

@@ -129,7 +129,7 @@ fn journal(
     kind.word(),
     group=to_write,
     text=text +
-      "\n\nWrites `\{kind.form()}` at the end of this month's journal of the member who runs it, the one whose email git has here.\n\n{const:wrote}",
+      "\n\nWrites `\{kind.form()}` at the end of the journal of its month, in the file of the member who runs it: the one whose email git has here.\n\n{const:wrote}",
     args=[
       ..args,
       @help.Arg::option(
@@ -470,7 +470,7 @@ impl @help.Command for Command with fn help(self) {
           #|- `unsaved`: a tracked file that is none of the ledger's is changed, or a merge or rebase is not ended. A file git does not track, that is none of the ledger's, is left alone.
           #|- `no_upstream`: the branch has nowhere to send to; the fix gives the lines that set it.
           #|
-          #|Killed at any point, run it again.
+          #|Killed at any point, run it again: it first puts back what the killed run left, with `--dry-run` too.
         ),
         args=[dry_run],
       )

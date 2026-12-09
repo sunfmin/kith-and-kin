@@ -423,6 +423,8 @@ async test "sync commits the ledger's files alone, and no file too large" {
     let large = media("b".repeat(64))
     felix.put(small, "small")
     felix.put(large, "x".repeat(1024 * 1024 + 1))
+    // Staged or not, it stays out.
+    felix.git(["add", large]) |> ignore
     felix.put("notes.txt", "mine")
     let sent = felix.ok(["sync"])
     guard sent is { "committed": committed, "left": left, .. } else {
@@ -430,6 +432,7 @@ async test "sync commits the ledger's files alone, and no file too large" {
     }
     assert_eq(committed, ["ledger.kith", small])
     assert_eq(left, [{ "file": large, "size": 1048577 }])
+    assert_false(felix.git(["ls-tree", "-r", "HEAD"]).contains(large))
     // A tracked file that is not the ledger's is the member's to commit.
     felix.git(["add", "notes.txt"]) |> ignore
     assert_eq(felix.refused(["sync"]).code, Unsaved)
@@ -556,4 +559,49 @@ test "the manual's examples are what the tool reads and writes" {
   let ledger = @ledger.Ledger::read(files)
   assert_true(ledger.faults().is_empty())
   assert_eq(ledger.counts(), (3, 2))
+}
+
+///|
+async test "a pulled file that is no text stops a sync as a fault does" {
+  team((felix, lin) => {
+    let file = "people/wu.kith"
+    felix.spawn("sh", ["-c", "printf 'person wu\\n  name  \\377\\n' > \{file}"])
+    |> ignore
+    around(felix) |> ignore
+    lin.ok(["fact", "li-na", "--text", "lin's"]) |> ignore
+    assert_true(stopped(lin).message.contains(file))
+  })
+}
+
+///|
+async test "a sync killed after it rebased is taken back by the next" {
+  team((felix, lin) => {
+    felix.put(
+      raw_file,
+      raw.replace(old="报价单带上", new="报价单别带"),
+    )
+    let commit = around(felix)
+    lin.ok(["fact", "li-na", "--text", "lin's"]) |> ignore
+    // What the binary had done when it was killed: git, as it runs it, then
+    // nothing. The hook stands for the kill.
+    lin.put(
+      ".git/hooks/post-rewrite", "#!/bin/sh\nkill -9 $(ps -o ppid= -p $PPID)\n",
+    )
+    lin.git(["config", "core.hooksPath", "\{lin.dir}/.git/hooks"]) |> ignore
+    lin.spawn("chmod", ["+x", ".git/hooks/post-rewrite"]) |> ignore
+    let (_, out) = lin.spawn(lin.exe, ["sync"])
+    assert_eq(out, "")
+    // git outlives the binary: wait for it to end its rebase.
+    for tries = 0
+        tries < 200 && @fs.exists("\{lin.dir}/.git/rebase-merge")
+        tries = tries + 1 {
+      @async.sleep(50)
+    }
+    lin.spawn("rm", [".git/hooks/post-rewrite"]) |> ignore
+    assert_eq(lin.git(["log", "-1", "--format=%s", "HEAD~1"]), "a later one")
+    let fault = lin.refused(["sync"])
+    assert_eq(fault.code, RawChanged)
+    assert_eq(fault.at.bind(at => at.commit), Some(commit))
+    assert_eq(lin.read(raw_file), raw)
+  })
 }

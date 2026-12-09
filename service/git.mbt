@@ -34,7 +34,7 @@ priv struct Ran {
 
 ///|
 /// Runs git in `root`, `input` on its stdin. It never asks: no prompt, no
-/// editor.
+/// editor. The reflog names what it did as the tool's.
 async fn git_in(
   root : String,
   args : Array[String],
@@ -58,6 +58,7 @@ async fn git_in(
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_EDITOR": "true",
         "LC_ALL": "C",
+        "GIT_REFLOG_ACTION": @core.binary,
       },
       accepted_exit_code=_ => true,
     ) catch {

@@ -1,7 +1,6 @@
 ///|
-/// Where a sync keeps the commit it started from while it rebases, so that
-/// the next one takes back a rebase that was killed, and never one a person
-/// began.
+/// Where a sync keeps the commit it started from until what it pulled is
+/// checked, so that the next one takes back what a killed one left.
 let before_ref : String = "refs/kith-and-kin/before-sync"
 
 ///|
@@ -9,8 +8,8 @@ let before_ref : String = "refs/kith-and-kin/before-sync"
 let tries : Int32 = 5
 
 ///|
-/// Check, commit, pull with rebase, check again, push. What fails after the
-/// commit leaves the branch and the files as the commit left them.
+/// Check, commit, pull with rebase, check again, push. A conflict or
+/// a fault that is pulled leaves the branch and the files as the commit left them.
 async fn sync(git : Git, dry_run : Bool) -> @core.Answer {
   settle(git)
   guard git.line(["symbolic-ref", "--short", "-q", "HEAD"]) is Some(branch) else {
@@ -31,6 +30,8 @@ async fn sync(git : Git, dry_run : Bool) -> @core.Answer {
       (if files.is_empty() { 0 } else { 1 })
     return synced(files, 0, ahead, left)
   }
+  // A file too large may have been staged by hand.
+  git.run(["reset", "-q"]) |> ignore
   if !files.is_empty() {
     git.run(
       [
@@ -45,7 +46,7 @@ async fn sync(git : Git, dry_run : Bool) -> @core.Answer {
   let start = git.run(["rev-parse", "HEAD"]).trim().to_owned()
   let mut base = None
   let mut pulled = 0
-  for attempt in 1..<=tries {
+  for attempt = 1; ; attempt = attempt + 1 {
     git.run(["fetch", "-q", remote]) |> ignore
     let theirs = upstream(git)
     if attempt == 1 {
@@ -76,7 +77,6 @@ async fn sync(git : Git, dry_run : Bool) -> @core.Answer {
       )
     }
   }
-  synced(files, pulled, 0, left)
 }
 
 ///|
@@ -119,15 +119,21 @@ async fn ahead(git : Git, theirs : String?) -> Int32 {
 }
 
 ///|
-/// Takes back the rebase of a sync that was killed, and stops at one, or a
-/// merge, that a person began.
+/// Takes back the pull of a sync that was killed before it was checked, and
+/// stops at a rebase or a merge that a person began.
 async fn settle(git : Git) -> Unit {
   let there = async fn(name) { @fs.exists("\{git.dir}/\{name}") }
-  if there("rebase-merge/orig-head") {
-    let began = @fs.read_text("\{git.dir}/rebase-merge/orig-head").trim()
-    let ours = git.line(["rev-parse", "--verify", "-q", before_ref])
-    if ours is Some(ours) && began == ours {
-      git.run(["rebase", "--abort"]) |> ignore
+  let before = git.line(["rev-parse", "--verify", "-q", before_ref])
+  if before is Some(before) {
+    if there("rebase-merge/orig-head") {
+      let began = @fs.read_text("\{git.dir}/rebase-merge/orig-head").trim()
+      if began == before {
+        git.run(["rebase", "--abort"]) |> ignore
+      }
+    } else if git.line(["reflog", "-1", "--format=%gs"]) is Some(last) &&
+      last.has_prefix(@core.binary) {
+      // Nobody but a sync moved the branch last.
+      git.run(["reset", "-q", "--keep", before]) |> ignore
     }
   }
   for
@@ -146,6 +152,9 @@ async fn settle(git : Git) -> Unit {
         "end it, `git \{what} --continue`, or take it back, `git \{what} --abort`",
       )
     }
+  }
+  if before is Some(_) {
+    git.run(["update-ref", "-d", before_ref]) |> ignore
   }
 }
 
@@ -218,19 +227,20 @@ async fn pull(
       "run `git pull --rebase`, settle the conflict in the files, `git add` them and `git rebase --continue`, then run `\{@core.binary} sync`",
     )
   }
-  let ledger = @ledger.Ledger::read(
-    files(git.root, _ => true),
-    pushed=git.raw_at(base),
-  )
-  let faults = ledger.faults()
-  if !faults.is_empty() {
-    let range = match base {
-      Some(base) => "\{base}..\{theirs}"
-      None => theirs
+  (checked(git, base) |> ignore) catch {
+    Stop(Refused(faults~, ..)) => {
+      let range = match base {
+        Some(base) => "\{base}..\{theirs}"
+        None => theirs
+      }
+      let brought = [ for fault in faults => brought(git, fault, range) ]
+      back()
+      raise Stop(@core.Answer::faults(brought))
     }
-    let brought = [ for fault in faults => brought(git, fault, range) ]
-    back()
-    raise Stop(@core.Answer::faults(brought))
+    error => {
+      back()
+      raise error
+    }
   }
   git.run(["update-ref", "-d", before_ref]) |> ignore
 }
