@@ -118,7 +118,7 @@ fn Refusal::row(self : Refusal) -> (String, String) {
       )
     Unsaved =>
       (
-        "unsaved", "`sync` found a tracked file changed that is none of the ledger's, or a merge or rebase begun and not ended.",
+        "unsaved", "`sync` found a merge or rebase begun and not ended, or its pull changes a file that is changed here and is none of the ledger's.",
       )
     NoUpstream => ("no_upstream", "The branch has no upstream to send to.")
     Conflict =>

@@ -698,7 +698,9 @@ impl @help.Command for Command with fn help(self) {
         "sync",
         group=to_keep,
         text=(
-          #|Shares this member's work and takes in the others': checks, commits the ledger's files, pulls with rebase, checks again, and pushes to the branch's upstream.
+          #|Shares this member's work and takes in the others': checks, commits the ledger's files, takes in the upstream's commits under yours, checks again, and pushes to the branch's upstream.
+          #|
+          #|The repository may hold other files beside the ledger's. It commits none of them, and leaves one that is changed, staged or not, as it is.
           #|
           #|Run it when a piece of work is recorded, and before you read what others wrote. **What it pushes cannot be taken back**: every clone that pulls has it. It runs git as you would, with your git's own credentials, and no service's API.
           #|
@@ -711,7 +713,7 @@ impl @help.Command for Command with fn help(self) {
           #|- A fault here: nothing is committed.
           #|- `conflict`: someone changed the same lines. The message names the files. Your commit and your files are as they were before the pull.
           #|- A fault that came with the pull, one pushed without the tool: your commit and files are as before the pull too, and the fault's `commit` is the one that brought it.
-          #|- `unsaved`: a tracked file that is none of the ledger's is changed, or a merge or rebase is not ended. A file git does not track, that is none of the ledger's, is left alone.
+          #|- `unsaved`: a merge or rebase is not ended, or the pull changes a file that is changed here and is none of the ledger's: the message names it, and nothing is pulled.
           #|- `no_upstream`: the branch has nowhere to send to; the fix gives the lines that set it.
           #|
           #|Killed at any point, run it again: it first puts back what the killed run left, with `--dry-run` too.

@@ -1,15 +1,16 @@
 ///|
-/// Where a sync keeps the commit it started from until what it pulled is
-/// checked, so that the next one takes back what a killed one left.
-let before_ref : String = "refs/kith-and-kin/before-sync"
+/// Where a sync keeps the commit it is checking out until it has: the next one
+/// takes back what git wrote of it, when both were killed.
+let pulled_ref : String = "refs/kith-and-kin/pulled"
 
 ///|
 /// How many times a push may be overtaken by another member's.
 let tries : Int32 = 5
 
 ///|
-/// Check, commit, pull with rebase, check again, push. A conflict or
-/// a fault that is pulled leaves the branch and the files as the commit left them.
+/// Check, commit the ledger's files, take in the upstream's commits under this
+/// branch's, check again, push. What is none of the ledger's is never touched,
+/// unless a pulled commit changes it.
 async fn sync(git : Git, dry_run : Bool) -> @core.Answer {
   settle(git)
   guard git.line(["symbolic-ref", "--short", "-q", "HEAD"]) is Some(branch) else {
@@ -30,20 +31,9 @@ async fn sync(git : Git, dry_run : Bool) -> @core.Answer {
       (if files.is_empty() { 0 } else { 1 })
     return synced(files, 0, ahead, left)
   }
-  // A file too large may have been staged by hand.
-  git.run(["reset", "-q"]) |> ignore
   if !files.is_empty() {
-    git.run(
-      [
-        "--literal-pathspecs", "add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul",
-      ],
-      input=files.join("\u0000"),
-    )
-    |> ignore
-    let what = if files is [file] { file } else { "\{files.length()} files" }
-    git.run(["commit", "-q", "-m", "Ledger: \{what}"]) |> ignore
+    commit(git, files)
   }
-  let start = git.run(["rev-parse", "HEAD"]).trim().to_owned()
   let mut base = None
   let mut pulled = 0
   for attempt = 1; ; attempt = attempt + 1 {
@@ -55,7 +45,7 @@ async fn sync(git : Git, dry_run : Bool) -> @core.Answer {
     if theirs is Some(theirs) {
       let behind = count(git, "HEAD..\{theirs}")
       if behind > 0 {
-        pull(git, theirs, start, base)
+        pull(git, branch, theirs, base)
         pulled += behind
       }
     }
@@ -119,23 +109,9 @@ async fn ahead(git : Git, theirs : String?) -> Int32 {
 }
 
 ///|
-/// Takes back the pull of a sync that was killed before it was checked, and
-/// stops at a rebase or a merge that a person began.
+/// Takes back a checkout that was killed with its sync, and stops at a rebase
+/// or a merge that a person began.
 async fn settle(git : Git) -> Unit {
-  let there = async fn(name) { @fs.exists("\{git.dir}/\{name}") }
-  let before = git.line(["rev-parse", "--verify", "-q", before_ref])
-  if before is Some(before) {
-    if there("rebase-merge/orig-head") {
-      let began = @fs.read_text("\{git.dir}/rebase-merge/orig-head").trim()
-      if began == before {
-        git.run(["rebase", "--abort"]) |> ignore
-      }
-    } else if git.line(["reflog", "-1", "--format=%gs"]) is Some(last) &&
-      last.has_prefix(@core.binary) {
-      // Nobody but a sync moved the branch last.
-      git.run(["reset", "-q", "--keep", before]) |> ignore
-    }
-  }
   for
     begun in [
       ("rebase-merge", "rebase"),
@@ -145,7 +121,7 @@ async fn settle(git : Git) -> Unit {
       ("REVERT_HEAD", "revert"),
     ] {
     let (name, what) = begun
-    if there(name) {
+    if @fs.exists("\{git.dir}/\{name}") {
       stop(
         Unsaved,
         "a \{what} is begun here and not ended",
@@ -153,24 +129,42 @@ async fn settle(git : Git) -> Unit {
       )
     }
   }
-  if before is Some(_) {
-    git.run(["update-ref", "-d", before_ref]) |> ignore
+  guard git.line(["rev-parse", "--verify", "-q", pulled_ref]) is Some(pulled) else {
+    return
   }
+  // No file the checkout writes was changed here when it began: one that is
+  // gone, or holds what was pulled, is git's doing and not the member's.
+  for
+    path in git.paths([
+      "diff", "--name-only", "--no-renames", "-z", "HEAD", pulled,
+    ]) {
+    let here = "\{git.root}/\{path}"
+    let there = @fs.exists(here)
+    let held = git.line(["rev-parse", "--verify", "-q", "HEAD:\{path}"])
+    let written = there &&
+      git.line(["hash-object", "--", path]) ==
+      git.line(["rev-parse", "--verify", "-q", "\{pulled}:\{path}"])
+    if held is Some(_) && (written || !there) {
+      git.run(["--literal-pathspecs", "checkout", "-q", "HEAD", "--", path])
+      |> ignore
+    } else if written {
+      @fs.remove(here)
+    }
+  }
+  git.run(["update-ref", "-d", pulled_ref]) |> ignore
 }
 
 ///|
 /// The ledger's files that are not committed as they are, and those too large
-/// for git; stops when a tracked file that is not the ledger's is changed,
-/// which a rebase would refuse.
+/// for git.
 async fn unsent(git : Git, limit : Int64) -> (Array[String], Array[@core.Left]) {
   let files = []
   let left : Array[@core.Left] = []
-  let others = []
   for
     entry in git.paths(["status", "--porcelain", "-uall", "--no-renames", "-z"]) {
     let path = entry[3:].to_owned()
     match @ledger.Place::of(path) {
-      None => if !entry.has_prefix("??") { others.push(path) }
+      None => ()
       Some(Media) if @fs.exists("\{git.root}/\{path}") => {
         let size = @fs.file_size("\{git.root}/\{path}")
         if @ledger.fits_git(size, limit) {
@@ -179,85 +173,174 @@ async fn unsent(git : Git, limit : Int64) -> (Array[String], Array[@core.Left]) 
           left.push({ file: path, size: size.to_double(), })
         }
       }
-      Some(_) => files.push(path)
+      // Staged by hand, then deleted: there is nothing to send.
+      Some(_) => if !entry.has_prefix("AD") { files.push(path) }
     }
-  }
-  if !others.is_empty() {
-    let names = others.map(path => "`\{path}`").join(", ")
-    stop(
-      Unsaved,
-      "\{names} changed, and the ledger keeps no such file",
-      "commit it yourself, `git commit`, or put it back, `git restore --staged --worktree <file>`",
-    )
   }
   (files, left)
 }
 
 ///|
-/// Rebases this branch onto `theirs` and checks the whole ledger again, its
-/// raw files held to `base`, what the two shared before. Stops at a conflict
-/// or a fault with the branch and the files back at `start`.
+/// Commits `files` as they are, and nothing else, staged or not.
+async fn commit(git : Git, files : Array[String]) -> Unit {
+  let named = async fn(args : Array[String]) {
+    git.run(
+      [
+        "--literal-pathspecs", ..args, "--pathspec-from-file=-", "--pathspec-file-nul",
+      ],
+      input=files.join("\u0000"),
+    )
+    |> ignore
+  }
+  let what = if files is [file] { file } else { "\{files.length()} files" }
+  named(["add", "-A"])
+  named(["commit", "-q", "--only", "-m", "Ledger: \{what}"])
+}
+
+///|
+/// This branch's commits that `theirs` lacks, made again on top of it, as a
+/// rebase would but touching neither the branch, the index nor a file: the last
+/// of them. Stops at a conflict.
+async fn replay(git : Git, theirs : String) -> String {
+  let mut onto = theirs
+  let ours = git.run([
+    "rev-list",
+    "--reverse",
+    "--topo-order",
+    "--no-merges",
+    "--cherry-pick",
+    "--right-only",
+    "\{theirs}...HEAD",
+  ])
+  let sign = if git.line(["config", "--type=bool", "commit.gpgsign"]) ==
+    Some("true") {
+    ["-S"]
+  } else {
+    []
+  }
+  for commit in ours.split("\n") {
+    guard commit != "" else { continue }
+    // What `onto` holds, as if made from the commit's own parent: merged with
+    // the commit, only what the commit changed is added.
+    let parent = git.line(["rev-parse", "--verify", "-q", "\{commit}^"])
+    let beside = git.run(
+      ["commit-tree", "\{onto}^{tree}", ..option("-p", parent), "-m", "x"],
+    )
+    let merged = git.ask([
+      "merge-tree",
+      "--write-tree",
+      "--allow-unrelated-histories",
+      "--name-only",
+      "--no-messages",
+      "-z",
+      beside.trim().to_owned(),
+      commit.to_owned(),
+    ])
+    guard merged.out.split("\u0000").to_array() is [tree, .. files] &&
+      merged.code is (0 | 1) else {
+      stop(
+        GitFailed,
+        "`git merge-tree` failed: \{merged.err.trim()}",
+        "use git 2.38 or later, then run this again",
+      )
+    }
+    if merged.code == 1 {
+      let files = [ for file in files if file != "" => "`\{file}`" ].join(", ")
+      stop(
+        Conflict,
+        "the pull stopped: \{files} changed there and here",
+        "run `git pull --rebase --autostash`, settle the conflict in the files, `git add` them and `git rebase --continue`, then run `\{@core.binary} sync`",
+      )
+    }
+    // Someone sent the same already.
+    guard git.run(["rev-parse", "\{onto}^{tree}"]).trim() != tree else {
+      continue
+    }
+    let said = git.run([
+      "log",
+      "-1",
+      "--format=%an%x00%ae%x00%ad%x00%B",
+      "--date=raw",
+      commit.to_owned(),
+    ])
+    guard said.split("\u0000").to_array() is [name, email, date, message] else {
+      stop(GitFailed, "`git log` answered `\{said}`", "run `git fsck`")
+    }
+    onto = git
+      .run(
+        ["commit-tree", tree.to_owned(), "-p", onto, ..sign, "-F", "-"],
+        input=message.trim_end(chars="\n").to_owned() + "\n",
+        env={
+          "GIT_AUTHOR_NAME": name.to_owned(),
+          "GIT_AUTHOR_EMAIL": email.to_owned(),
+          "GIT_AUTHOR_DATE": date.to_owned(),
+        },
+      )
+      .trim()
+      .to_owned()
+  }
+  onto
+}
+
+///|
+/// Takes `theirs` in under this branch's commits: checks the whole ledger as
+/// that leaves it, its raw files held to `base`, what the two shared before,
+/// and only then checks it out. Stopped by a conflict, a fault or a file changed
+/// here that it would write, it leaves the branch and every file as they were.
 async fn pull(
   git : Git,
+  branch : String,
   theirs : String,
-  start : String,
   base : String?,
 ) -> Unit {
-  git.run(["update-ref", before_ref, start]) |> ignore
-  let back = async fn() {
-    git.run(["reset", "-q", "--keep", start]) |> ignore
-    git.run(["update-ref", "-d", before_ref]) |> ignore
-  }
-  let rebase = git.ask([
-    "-c", "rebase.autoStash=false", "-c", "rebase.updateRefs=false", "rebase", "-q",
-    theirs,
-  ])
-  if rebase.code != 0 {
-    let files = git.paths(["diff", "--name-only", "--diff-filter=U", "-z"])
-    git.ask(["rebase", "--abort"]) |> ignore
-    back()
-    let what = if files.is_empty() {
-      rebase.err.trim().to_owned()
-    } else {
-      files.map(file => "`\{file}`").join(", ") + " changed there and here"
-    }
-    stop(
-      Conflict,
-      "the pull stopped: \{what}",
-      "run `git pull --rebase`, settle the conflict in the files, `git add` them and `git rebase --continue`, then run `\{@core.binary} sync`",
-    )
-  }
-  (checked(git, base) |> ignore) catch {
+  let pulled = replay(git, theirs)
+  (checked(git, base, at=pulled) |> ignore) catch {
     Stop(Refused(faults~, ..)) => {
       let range = match base {
         Some(base) => "\{base}..\{theirs}"
         None => theirs
       }
-      let brought = [ for fault in faults => brought(git, fault, range) ]
-      back()
-      raise Stop(@core.Answer::faults(brought))
+      raise Stop(
+        @core.Answer::faults(
+          [
+            for fault in faults => brought(git, fault, pulled, range)
+          ],
+        ),
+      )
     }
-    error => {
-      back()
-      raise error
-    }
+    error => raise error
   }
-  git.run(["update-ref", "-d", before_ref]) |> ignore
+  git.run(["update-ref", pulled_ref, pulled]) |> ignore
+  // What is changed here and not by the pull, staged or not, git carries over.
+  let moved = git.ask(["checkout", "-q", "--no-track", "-B", branch, pulled])
+  git.run(["update-ref", "-d", pulled_ref]) |> ignore
+  if moved.code != 0 {
+    stop(
+      Unsaved,
+      "the pull changes a file that is changed here: \{moved.err.trim()}",
+      "commit each file it names yourself, `git commit <file>`, or put it back, `git restore --staged --worktree <file>`, then run `\{@core.binary} sync`",
+    )
+  }
 }
 
 ///|
 /// The fault with the pulled commit that brought it: the one its line is
 /// from, or else the last of `range` that changed its file or the other file
 /// it is about.
-async fn brought(git : Git, fault : @core.Fault, range : String) -> @core.Fault {
+async fn brought(
+  git : Git,
+  fault : @core.Fault,
+  pulled : String,
+  range : String,
+) -> @core.Fault {
   guard fault.at is Some(at) else { fault }
   let line = "\{at.line},\{at.line}"
   let blamed = git
-    .line(["blame", "--porcelain", "-L", line, "HEAD", "--", at.file])
+    .line(["blame", "--porcelain", "-L", line, pulled, "--", at.file])
     .map(text => text.split(" ").next().unwrap().to_owned())
-  let pulled = git.run(["rev-list", range]).split("\n")
+  let commits = git.run(["rev-list", range]).split("\n")
   let commit = match blamed {
-    Some(commit) if pulled.any(one => one == commit) => Some(commit)
+    Some(commit) if commits.any(one => one == commit) => Some(commit)
     _ => {
       let last = async fn(path) {
         git.line(["log", "-1", "--format=%H", range, "--", path])
@@ -275,9 +358,9 @@ async fn brought(git : Git, fault : @core.Fault, range : String) -> @core.Fault 
   guard commit is Some(commit) else { fault }
   // A raw file only grows, so `sync` would refuse what mends one.
   let fix = if @ledger.Place::of(at.file) is Some(Raw(_, _)) {
-    "take the commit back for everyone, `git pull --rebase && git revert \{commit} && git push`, or ask its author to; then run `\{@core.binary} sync`"
+    "take the commit back for everyone, `git pull --rebase --autostash && git revert \{commit} && git push`, or ask its author to; then run `\{@core.binary} sync`"
   } else {
-    "run `git pull --rebase`, then \{fault.fix}, or take the commit back, `git revert \{commit}`; then run `\{@core.binary} sync`"
+    "run `git pull --rebase --autostash`, then \{fault.fix}, or take the commit back, `git revert \{commit}`; then run `\{@core.binary} sync`"
   }
   { ..fault, fix, at: Some({ ..at, commit: Some(commit), }), }
 }
