@@ -12,6 +12,16 @@
   },
   "loosened": [],
   "kept": [],
+  "kept_files": [
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/commands.mbt",
+      "prod_lines": 858,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "it is the manual as data: the Command enum and one help entry per command (its text, arguments and group), read by main's argparse and by --help; its size is the commands' help text, not logic, its churn is a command added or reworded, and splitting it would scatter one table across files with no seam a test or second implementation needs"
+    }
+  ],
   "kept_spans": [
     {
       "suite": "moonbit",
