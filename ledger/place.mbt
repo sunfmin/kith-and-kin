@@ -21,7 +21,10 @@ pub let config_path : String = "ledger.kith"
 ///|
 /// The directories a ledger's files are in, its root aside.
 pub let directories : Array[String] = [
-  "members", "people", "companies", "deals", "journal", "raw", "media",
+  ..profiles.map(directory),
+  "journal",
+  "raw",
+  "media",
 ]
 
 ///|

@@ -20,32 +20,22 @@ async fn answer(request : @core.Request, dir : String?) -> @core.Answer {
   match request {
     Doctor => doctor(dir)
     Init(stages~, dry_run~) => init_(dir.unwrap_or("."), stages, dry_run)
-    Write(draft, dry_run~) => {
-      let git = Git::at(root(dir))
-      git.alone(() => write(git, draft, dry_run))
-    }
-    Fmt(dry_run~) => {
-      let git = Git::at(root(dir))
-      git.alone(() => {
+    Write(draft, dry_run~) => alone(dir, git => write(git, draft, dry_run))
+    Fmt(dry_run~) =>
+      alone(dir, git => {
         match @ledger.layout(files(git.root, _ => false)) {
           Ok(written) => leave(git, written, dry_run)
           Err(faults) => @core.Answer::faults(faults)
         }
       })
-    }
-    Restore(file~, from~, to~, dry_run~) => {
-      let git = Git::at(root(dir))
-      git.alone(() => restore(git, file, from, to, dry_run))
-    }
+    Restore(file~, from~, to~, dry_run~) =>
+      alone(dir, git => restore(git, file, from, to, dry_run))
+    Sync(dry_run~) => alone(dir, git => sync(git, dry_run))
     Check => {
       let git = Git::at(root(dir))
       let ledger = checked(git, git.shared())
       let (records, messages) = ledger.counts()
       Checked(records~, messages~)
-    }
-    Sync(dry_run~) => {
-      let git = Git::at(root(dir))
-      git.alone(() => sync(git, dry_run))
     }
     Show(id~, limit~) => whole(dir).show(today(), id, limit)
     Promises(overdue~, by~, date~) =>
@@ -87,19 +77,20 @@ async fn root(dir : String?) -> String {
 }
 
 ///|
-/// Runs `body` while no other write or sync of this ledger runs.
-async fn Git::alone(
-  self : Git,
-  body : async () -> @core.Answer,
+/// Runs `body` on the ledger while no other write or sync of it runs.
+async fn alone(
+  dir : String?,
+  body : async (Git) -> @core.Answer,
 ) -> @core.Answer {
+  let git = Git::at(root(dir))
   let lock = @fs.open(
-    "\{self.dir}/\{@core.binary}.lock",
+    "\{git.dir}/\{@core.binary}.lock",
     mode=ReadWrite,
     create_mode=OpenOrCreate,
   )
   defer lock.close()
   lock.lock(Exclusive)
-  body()
+  body(git)
 }
 
 ///|

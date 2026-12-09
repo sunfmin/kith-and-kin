@@ -115,7 +115,6 @@ priv enum Value {
   Email
   IdOf
   ChatId
-  StageName
   MiB
   Endpoint
   Word
@@ -141,7 +140,7 @@ pub fn Kind::fields(self : Kind) -> Array[Field] {
       [
         field(
           "stage",
-          StageName,
+          Word,
           "A stage of a deal, one word; each stage a field, in their order.",
           required=true,
           many=true,
@@ -226,7 +225,6 @@ fn Field::refuses(self : Field, value : String) -> String? {
     Email => (word && value.contains("@"), "an email address")
     IdOf => (Id::parse(value) is Some(_), id_is)
     ChatId => (foreign(value), chat_is)
-    StageName => (word, "one word")
     MiB => (mib(value) is Some(_), "a whole number of MiB, such as `50 MiB`")
     Endpoint =>
       (

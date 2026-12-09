@@ -2,14 +2,7 @@
 /// What a line of a raw file says: a message, or something of an earlier one,
 /// named by its id.
 priv enum Event {
-  Message(
-    id~ : String?,
-    at~ : String,
-    sender~ : String,
-    name~ : String,
-    kind~ : String,
-    text~ : String,
-  )
+  Message(Message)
   File(of_~ : String)
   Transcript(of_~ : String, text~ : String)
   Recalled(of_~ : String)
@@ -89,7 +82,7 @@ fn read_raw(line : String) -> (Int32, Event) raise NotRaw {
   let event : Event = match object.get("line") {
     Some(String("message")) => {
       only(["id", "at", "sender", "kind", "text", "fields"])
-      let (sender, name) = match object.get("sender") {
+      let (sender, sender_name) = match object.get("sender") {
         Some(Null) => ("", "")
         sender => {
           let sender = object_of(sender.unwrap_or(Json::null()), "`sender`", [
@@ -104,20 +97,23 @@ fn read_raw(line : String) -> (Int32, Event) raise NotRaw {
       guard object.get("fields") is (None | Some(Object(_))) else {
         raise NotRaw("`fields` is not an object")
       }
-      Message(
-        id=take(object, "id", "a string or null", json => {
+      Message({
+        id: take(object, "id", "a string or null", json => {
           if json is Null {
             Some(None)
           } else {
             text_of(json).map(text => Some(text))
           }
         }),
-        at=take(object, "at", "a time in UTC, `YYYY-MM-DDThh:mm:ssZ`", time),
-        sender~,
-        name~,
-        kind=take(object, "kind", "a string", text_of),
-        text=take(object, "text", "a string", text_of),
-      )
+        seq,
+        at: take(object, "at", "a time in UTC, `YYYY-MM-DDThh:mm:ssZ`", time),
+        sender,
+        sender_name,
+        kind: take(object, "kind", "a string", text_of),
+        text: take(object, "text", "a string", text_of),
+        transcripts: [],
+        recalled: false,
+      })
     }
     Some(String("file")) => {
       only(["of", "sha256", "size", "content_type", "name"])
@@ -245,7 +241,7 @@ fn collect(
           continue
         }
       }
-      if event is Message(at~, ..) && at[:7] != file.month {
+      if event is Message({ at, .. }) && at[:7] != file.month {
         bad(number, "a message of \{at[:7]} in the file of \{file.month}")
       }
       if seq <= last {
@@ -311,19 +307,9 @@ fn collect(
       }
     }
     match event {
-      Message(id~, at~, sender~, name~, kind~, text~) => {
-        messages.push({
-          id,
-          seq,
-          at,
-          sender,
-          sender_name: name,
-          kind,
-          text,
-          transcripts: [],
-          recalled: false,
-        })
-        if id is Some(id) {
+      Message(message) => {
+        messages.push(message)
+        if message.id is Some(id) {
           months_of[id] = file.month
         }
       }

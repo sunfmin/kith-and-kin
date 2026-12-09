@@ -65,82 +65,108 @@ pub fn Refusal::all() -> Array[Refusal] {
 }
 
 ///|
-pub impl @help.Table for Refusal with fn code(self) {
+/// The code a refusal is printed as, and what it means.
+fn Refusal::row(self : Refusal) -> (String, String) {
   match self {
-    Usage => "usage"
-    NoLedger => "no_ledger"
-    LedgerThere => "ledger_there"
-    NoGit => "no_git"
-    NoMember => "no_member"
-    NotYours => "not_yours"
-    Unknown => "unknown"
-    ChangedSince => "changed_since"
-    Unsaved => "unsaved"
-    NoUpstream => "no_upstream"
-    Conflict => "conflict"
-    GitFailed => "git_failed"
-    Syntax => "syntax"
-    Layout => "layout"
-    Misplaced => "misplaced"
-    NoProfile => "no_profile"
-    HeldTwice => "held_twice"
-    NoSource => "no_source"
-    NotVerbatim => "not_verbatim"
-    NotOpen => "not_open"
-    NoStage => "no_stage"
-    RawLine => "raw_line"
-    RawSeq => "raw_seq"
-    RawChanged => "raw_changed"
-    NotCollected => "not_collected"
-    GroupTwice => "group_twice"
+    Usage =>
+      (
+        "usage", "The arguments do not parse: the message names what is wrong, and the command's `--help` says what it takes.",
+      )
+    NoLedger =>
+      (
+        "no_ledger", "No ledger: neither `--dir`, `KITH_DIR` nor a directory from this one upward holds `ledger.kith`.",
+      )
+    LedgerThere =>
+      (
+        "ledger_there", "`init` was given stages for a ledger that is there with others.",
+      )
+    NoGit =>
+      (
+        "no_git", "git is not installed, or the ledger is not in a git repository.",
+      )
+    NoMember =>
+      (
+        "no_member", "The git email of this repository is no member's, so a record would have no writer.",
+      )
+    NotYours =>
+      (
+        "not_yours", "A member registers only the chats they collect themselves.",
+      )
+    Unknown =>
+      ("unknown", "No person, company, deal or member has the id asked for.")
+    ChangedSince =>
+      (
+        "changed_since", "`restore` found the file changed since the write it takes back: putting it back would lose that change.",
+      )
+    Unsaved =>
+      (
+        "unsaved", "`sync` found a tracked file changed that is none of the ledger's, or a merge or rebase begun and not ended.",
+      )
+    NoUpstream => ("no_upstream", "The branch has no upstream to send to.")
+    Conflict =>
+      (
+        "conflict", "The pull changes the same lines as this member's commits. Nothing was sent, and the commits and files are as before the pull.",
+      )
+    GitFailed =>
+      (
+        "git_failed", "git, or the disk, failed: the message holds what it said.",
+      )
+    Syntax => ("syntax", "Rule 1: a line of a `.kith` file does not read.")
+    Layout =>
+      ("layout", "Rule 1: a `.kith` file is not laid out as `fmt` would.")
+    Misplaced =>
+      (
+        "misplaced", "Rule 1: a record or a file is not where the ledger keeps its kind, or a journal's record is not `by` the member whose file it is in.",
+      )
+    NoProfile =>
+      (
+        "no_profile", "Rule 2: a member, person, company or deal is named that has no profile.",
+      )
+    HeldTwice =>
+      (
+        "held_twice", "Rule 2: two records hold one id, one `wechat` id, one email or one chat to collect.",
+      )
+    NoSource =>
+      (
+        "no_source", "Rule 3: a `source` is no message of the raw files, a `reviewed` names a line they do not have, or a record quotes with no source.",
+      )
+    NotVerbatim =>
+      (
+        "not_verbatim", "Rule 3: a quotation is not, character for character, in the text or a transcript of a source of its record.",
+      )
+    NotOpen =>
+      (
+        "not_open", "Rule 4: a `done` or `drop` settles a promise there is not, one settled already, or one made later.",
+      )
+    NoStage =>
+      (
+        "no_stage", "Rule 5: a deal moved to a stage `ledger.kith` does not list.",
+      )
+    RawLine =>
+      ("raw_line", "Rule 6: a line of a raw file is not one the tool writes.")
+    RawSeq =>
+      (
+        "raw_seq", "Rule 6: a chat's `seq` has a gap, a repeat or a line out of order.",
+      )
+    RawChanged =>
+      (
+        "raw_changed", "Rule 6: a raw file lost or changed a line that was pushed: it may only grow.",
+      )
+    NotCollected =>
+      ("not_collected", "Rule 6: a chat has raw files and no `collect`.")
+    GroupTwice =>
+      ("group_twice", "Rule 6: a group is collected by two members.")
   }
 }
 
 ///|
+pub impl @help.Table for Refusal with fn code(self) {
+  self.row().0
+}
+
+///|
 pub impl @help.Table for Refusal with fn help(self) {
-  match self {
-    Usage =>
-      "The arguments do not parse: the message names what is wrong, and the command's `--help` says what it takes."
-    NoLedger =>
-      "No ledger: neither `--dir`, `KITH_DIR` nor a directory from this one upward holds `ledger.kith`."
-    LedgerThere =>
-      "`init` was given stages for a ledger that is there with others."
-    NoGit => "git is not installed, or the ledger is not in a git repository."
-    NoMember =>
-      "The git email of this repository is no member's, so a record would have no writer."
-    NotYours => "A member registers only the chats they collect themselves."
-    Unknown => "No person, company, deal or member has the id asked for."
-    ChangedSince =>
-      "`restore` found the file changed since the write it takes back: putting it back would lose that change."
-    Unsaved =>
-      "`sync` found a tracked file changed that is none of the ledger's, or a merge or rebase begun and not ended."
-    NoUpstream => "The branch has no upstream to send to."
-    Conflict =>
-      "The pull changes the same lines as this member's commits. Nothing was sent, and the commits and files are as before the pull."
-    GitFailed => "git, or the disk, failed: the message holds what it said."
-    Syntax => "Rule 1: a line of a `.kith` file does not read."
-    Layout => "Rule 1: a `.kith` file is not laid out as `fmt` would."
-    Misplaced =>
-      "Rule 1: a record or a file is not where the ledger keeps its kind, or a journal's record is not `by` the member whose file it is in."
-    NoProfile =>
-      "Rule 2: a member, person, company or deal is named that has no profile."
-    HeldTwice =>
-      "Rule 2: two records hold one id, one `wechat` id, one email or one chat to collect."
-    NoSource =>
-      "Rule 3: a `source` is no message of the raw files, a `reviewed` names a line they do not have, or a record quotes with no source."
-    NotVerbatim =>
-      "Rule 3: a quotation is not, character for character, in the text or a transcript of a source of its record."
-    NotOpen =>
-      "Rule 4: a `done` or `drop` settles a promise there is not, one settled already, or one made later."
-    NoStage => "Rule 5: a deal moved to a stage `ledger.kith` does not list."
-    RawLine => "Rule 6: a line of a raw file is not one the tool writes."
-    RawSeq =>
-      "Rule 6: a chat's `seq` has a gap, a repeat or a line out of order."
-    RawChanged =>
-      "Rule 6: a raw file lost or changed a line that was pushed: it may only grow."
-    NotCollected => "Rule 6: a chat has raw files and no `collect`."
-    GroupTwice => "Rule 6: a group is collected by two members."
-  }
+  self.row().1
 }
 
 ///|
