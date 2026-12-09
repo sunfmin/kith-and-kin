@@ -448,7 +448,7 @@ impl @help.Command for Command with fn help(self) {
             "timeout",
             value_name="SECONDS",
             default="540",
-            help="How long to wait at most; at least 1. Give less than your shell lets a command run.",
+            help="How long to wait at most; at least 1. A read of WeChat under way at the end may take some 30 seconds more: give a minute less than your shell lets a command run.",
           ),
           @help.Arg::option(
             "next",
