@@ -17,6 +17,8 @@ async fn wechat(body : async (World) -> Unit) -> Unit {
   let contract = @fs.realpath("tests/contract")
   @fs.mkdir("\{top}/bin")
   @fs.symlink(target="\{contract}/fake-wxread", "\{top}/bin/wxread")
+  // WeChat is running.
+  @fs.symlink(target="/usr/bin/true", "\{top}/bin/pgrep")
   let env = apart.copy()
   env["PATH"] = "\{top}/bin:\{@env.get_env_var("PATH").unwrap()}"
   env["FAKE_WXREAD"] = "\{top}/wechat.json"
@@ -41,7 +43,9 @@ async fn World::change(self : World, filter : String) -> Unit {
   let state = "\{self.top}/wechat.json"
   let (code, out) = self.felix.spawn("jq", [filter, state])
   assert_eq(code, 0, msg=filter)
-  @fs.write_text(state, out, create_mode=CreateOrTruncate)
+  // Whole at every moment, for a `wait` that reads it meanwhile.
+  @fs.write_text("\{state}.new", out, create_mode=CreateOrTruncate)
+  @fs.rename("\{state}.new", state, replace=true)
 }
 
 ///|

@@ -8,6 +8,7 @@ let sample : String =
   #|  stage      谈判
   #|  ; tens of photos a day
   #|  git-limit  50 MiB
+  #|  suggest    yes
   #|
   #|field person 预算
   #|  purpose  How much they can spend.
@@ -43,6 +44,10 @@ let sample : String =
   #|collect wechat wxid_abc123 by felix from 2026-12-01
   #|
   #|collect wechat 123@chatroom by felix from 2026-12-01 until 2026-12-31
+  #|
+  #|aside wechat wxid_family by felix
+  #|
+  #|aside wechat 77@chatroom by felix until 2026-12-31
   #|
   #|2026-12-09 talk zhang-wei by felix
   #|  谈了年度合同，预算要等一月批
@@ -173,7 +178,7 @@ test "every flaw of a file is named at once, with its line and fix" {
       #|14: a quotation with no words -> quote the message's own words after `>`, or delete the line
       #|15: `code` names no message -> write it as `source <channel>:<member>/<chat>/<message id>`; for a line of text that begins with `source`, write `\` before it
       #|17: the `fact` says nothing -> write what it came to under its header, in a line of text
-      #|20: `hello` is no record's header -> start a record with one of `ledger`, `field`, `store`, `member`, `person`, `company`, `deal`, `collect`, `talk`, `fact`, `promise`, `done`, `drop`, `stage`, `set`, `reviewed`, those of the journal after their date; indent the lines of a record
+      #|20: `hello` is no record's header -> start a record with one of `ledger`, `field`, `store`, `member`, `person`, `company`, `deal`, `collect`, `aside`, `talk`, `fact`, `promise`, `done`, `drop`, `stage`, `set`, `reviewed`, those of the journal after their date; indent the lines of a record
     ),
   )
 }
@@ -346,6 +351,8 @@ fn any_record(size : Int32, state : @splitmix.RandomState) -> @kith.Record {
       "until",
       day(),
     ],
+    ["aside", "wechat", "wx_1", "by", id()],
+    ["aside", "wechat", "wx_1", "by", id(), "until", day()],
     [day(), "talk", id(), "by", id()],
     [day(), "fact", id(), "by", id()],
     [day(), "promise", promise_id(), id(), "->", id()],
@@ -373,7 +380,7 @@ fn any_record(size : Int32, state : @splitmix.RandomState) -> @kith.Record {
     let values = match field.name {
       "name" | "purpose" | "value" =>
         ["张伟", "; x", "> y", "\\", "source a", "a  b"]
-      "many" | "quoted" => ["yes"]
+      "many" | "quoted" | "suggest" => ["yes"]
       "email" => ["a@b"]
       "git-limit" => ["1 MiB"]
       "endpoint" => ["https://x"]
@@ -391,7 +398,7 @@ fn any_record(size : Int32, state : @splitmix.RandomState) -> @kith.Record {
       @kith.Line::value("x" + words(size, state).replace_all(old="\n", new="")).unwrap(),
     )
   }
-  if kind.fields().is_empty() && !(kind is Collect) {
+  if kind.fields().is_empty() && !(kind is (Collect | Aside)) {
     lines.push_iter(@kith.Line::text("x" + words(size, state)).iter())
     for _ in 0..<(state.next_positive_int() % 4) {
       lines.push_iter(@kith.Line::text(words(size, state)).iter())

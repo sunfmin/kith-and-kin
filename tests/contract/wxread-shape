@@ -18,6 +18,15 @@ told() { # <exit code> <answer>: a failure, by its form alone
 }
 chats() { ask chats | jq -r '[.chats[] | select(.kind != "folder") | .id][:20][]'; }
 messages() { ask messages --chat "$1" --oldest-first --from 2000-01-01T00:00:00Z; }
+pages() { # <chat>: its latest messages, five pages at most
+    next=
+    for _ in 1 2 3 4 5; do
+        page=$(ask messages --chat "$1" ${next:+--cursor "$next"}) || return
+        printf '%s\n' "$page"
+        next=$(printf '%s' "$page" | jq -r '.next // empty')
+        [ -n "$next" ] || return
+    done
+}
 find_file() { # <jq condition on a message>: "<chat> <id>" of the first
     for chat in $(chats); do
         id=$(messages "$chat" | jq -r "[.messages[] | select(.id != null and ($1)) | .id][0] // empty")
@@ -33,12 +42,23 @@ doctor)
 chats)
     answer=$(ask chats) || { told $? "$answer"; exit; }
     printf '%s' "$answer" | jq -c '{next: (.next | type | . == "string" or . == "null"),
-        chats: all(.chats[]; all(.id, .display_name, .kind; type == "string"))}'
+        account: (.account | type), chats: all(.chats[]; all(.id, .display_name, .kind; type == "string")
+            and (.last_message_at | . == null or test("^[-0-9]{10}T[:0-9]{8}Z$"))),
+        newest_first: ([.chats[].last_message_at // ""] | . == (sort | reverse))}'
     ;;
 messages)
     for chat in $(chats); do messages "$chat"; done | jq -sc '{next: all(.[]; .next | type | . == "string" or . == "null"),
         messages: all(.[].messages[]; (.id | type | . == "string" or . == "null") and (.at | test("^[-0-9]{10}T[:0-9]{8}Z$"))
             and (.sender | . == null or (.display_name | type) == "string") and (.[.kind] | type) == "object")}'
+    ;;
+latest)
+    for chat in $(chats); do ask messages --chat "$chat" --limit 2; done |
+        jq -sc '{few: all(.[]; .messages | length <= 2), newest_first: all(.[]; [.messages[].at] | . == (sort | reverse))}'
+    ;;
+own) # in a chat with one person, whoever they are not is the account: <its id>_<4 characters>, or its id
+    for chat in $(chats | grep -v '@chatroom$'); do pages "$chat"; done | jq -sc '[.[] | .account as $account | .chat.id as $chat
+        | .messages[].sender.id // $chat | select(. != $chat) | . as $own | $account == $own or ($account | startswith($own + "_")
+            and length == ($own | length) + 5)] | {own: (length > 0 and all)}'
     ;;
 no-chat)
     answer=$(messages wxid_kith_and_kin_contract_none)

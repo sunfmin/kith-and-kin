@@ -46,6 +46,8 @@ pub(all) enum Draft {
     from~ : String,
     until~ : Optional[String],
   )
+  /// Not to be read or suggested: through the day `until`, or for good.
+  Aside(channel~ : String, chat~ : String, until~ : Optional[String])
   /// A journal's record: its kind's word, and the words of its header after
   /// it, up to `by`, then for a `set` its values. A promise's id is made from
   /// what it says.
@@ -76,6 +78,11 @@ pub(all) enum Request {
   /// or `whole`.
   Fetch(again~ : Int32, whole~ : Bool, dry_run~ : Bool)
   Candidates(limit~ : Int32)
+  /// The latest messages of a chat that is not registered.
+  Glance(chat~ : String)
+  /// Waits for what the member is to act on: `timeout` seconds at most, for a
+  /// chat until it is still for `still`; `next` is what the last one answered.
+  Wait(still~ : Int32, timeout~ : Int32, next~ : String)
   Missing
   Offload(dry_run~ : Bool)
   /// Writes the file `file` that a message carries, its only one for none, at
@@ -305,6 +312,28 @@ pub(all) struct Candidate {
 }
 
 ///|
+/// A message of a chat that is not registered: answered to be judged, and kept
+/// nowhere.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Glimpse {
+  at : String
+  sender : String
+  kind : String
+  text : String
+}
+
+///|
+/// What `wait` found to act on: what is not reviewed of one chat, and how many
+/// lines are left after it; a promise come due; a chat to judge; nothing.
+#derive(Eq, Debug)
+pub(all) enum Woke {
+  Chat(Pending, left~ : Int32)
+  Reminder(Promised)
+  Candidate(Candidate)
+  Nothing
+}
+
+///|
 /// A file too large for git, which `sync` leaves on this machine.
 #derive(Eq, Debug, ToJson, @json.FromJson)
 pub(all) struct Left {
@@ -359,6 +388,9 @@ pub(all) enum Answer {
   /// What `fetch` added to each chat, and what it could not read.
   Fetched(chats~ : FixedArray[Grown], failed~ : FixedArray[Failed])
   Candidates(FixedArray[Candidate])
+  Glanced(chat~ : String, FixedArray[Glimpse])
+  /// What `wait` found, and what to give the next one.
+  Woke(Woke, next~ : String)
   Missing(missing~ : Lacking, waiting~ : Lacking)
   /// The files `offload` moved to the store.
   Offloaded(FixedArray[String])

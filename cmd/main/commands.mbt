@@ -25,6 +25,7 @@ enum Command {
   Company
   Deal
   Collect
+  Aside
   Talk
   Fact
   Promise
@@ -33,8 +34,10 @@ enum Command {
   Stage
   Set
   Reviewed
+  Wait
   Fetch
   Candidates
+  Glance
   Missing
   File
   Offload
@@ -62,6 +65,7 @@ let commands : Array[Command] = [
   Company,
   Deal,
   Collect,
+  Aside,
   Talk,
   Fact,
   Promise,
@@ -70,8 +74,10 @@ let commands : Array[Command] = [
   Stage,
   Set,
   Reviewed,
+  Wait,
   Fetch,
   Candidates,
+  Glance,
   Missing,
   File,
   Offload,
@@ -262,7 +268,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|**{const:readers}** Ask the member before you run it.
           #|
-          #|Only the member who runs it registers a chat, in their own file: another's is refused `not_yours`. A group is collected by one member only, `group_twice`. A chat registered already is changed to what is given here: run it again with `--until` to stop. It reads nothing itself: `kith-and-kin fetch` does. After you move `--from` back, run `kith-and-kin fetch --whole` once.
+          #|Only the member who runs it registers a chat, in their own file: another's is refused `not_yours`. A group is collected by one member only, `group_twice`. A chat registered already is changed to what is given here: run it again with `--until` to stop. One that was set aside no longer is. It reads nothing itself: `kith-and-kin fetch` does. After you move `--from` back, run `kith-and-kin fetch --whole` once.
           #|
           #|{const:wrote} Beside these, `readers` says again who will read the chat.
         ),
@@ -288,6 +294,35 @@ impl @help.Command for Command with fn help(self) {
             "by",
             value_name="MEMBER",
             help="Who collects it: the member who runs this, the only one it takes.",
+          ),
+          dry_run,
+        ],
+      )
+    Aside =>
+      @help.CommandHelp::new(
+        "aside",
+        group=to_write,
+        text=(
+          #|Sets a chat of yours aside: one that is not registered is no longer read or suggested.
+          #|
+          #|Run it when `kith-and-kin wait` or `kith-and-kin candidates` suggested a chat and it is not one for the ledger. When the member said so, for good, with no `--until`. When you judged so yourself, with `--until` a day some weeks away: what is said in it after that day has it suggested again.
+          #|
+          #|It is written in your own file, where the team reads the chat's id and no word of it. Run again, it changes the day. `kith-and-kin collect` takes it away by registering the chat; a chat registered already is refused, `held_twice`.
+          #|
+          #|{const:wrote}
+        ),
+        args=[
+          @help.Arg::positional("channel", help="Where the chat is.", values=[
+            ("wechat", "WeChat."),
+          ]),
+          @help.Arg::positional(
+            "chat",
+            help="The channel's own id of the chat, as `kith-and-kin wait` answers it.",
+          ),
+          @help.Arg::option(
+            "until",
+            value_name="DATE",
+            help="The last day it is set aside, `YYYY-MM-DD`; for good unless given.",
           ),
           dry_run,
         ],
@@ -384,6 +419,64 @@ impl @help.Command for Command with fn help(self) {
         ],
         "Records that a chat was read up to a line of its raw files, whether or not anything was worth a record.",
       )
+    Wait =>
+      @help.CommandHelp::new(
+        "wait",
+        group=to_collect,
+        text=(
+          #|Blocks until there is something for you to act on, answers that one thing, and ends.
+          #|
+          #|Run it to work beside a member who answers people on WeChat, on their Mac: act on what it answers, then run it again with the `next` it gave ([round](help:round)). It sends nothing. It answers the first there is of:
+          #|
+          #|- `{"woke": "chat", "pending": [{"chat", "reviewed", "seq", "messages"}], "left": 0, "next": "…"}`: in a chat you registered, others spoke last, nobody reviewed it, and it has been still for `--still` seconds, or went on for {const:longest}. It is collected first, as `kith-and-kin fetch` does, and `pending` and `left` are as `kith-and-kin pending` answers them. Of several chats, the one that waited longest. Until you run `kith-and-kin reviewed`, or the member writes in the chat, the next run answers it again.
+          #|- `{"woke": "reminder", "promises": [<promise>], "next": "…"}`: an open promise you made came due, its day begun or its time reached; as `kith-and-kin promises` answers it.
+          #|- `{"woke": "candidate", "candidates": [{"chat", "name"}], "next": "…"}`: only where `ledger.kith` has `suggest yes` ([format](help:format)): a chat active in the last three days that is neither registered nor set aside. Judge it with `kith-and-kin glance`.
+          #|- `{"woke": "nothing", "next": "…"}`: `--timeout` passed.
+          #|
+          #|`next` names the reminders and candidates told already, so that a run given it tells none twice. Nothing else keeps that: a run without `--next` starts from everything open.
+          #|
+          #|It refuses `wxread_failed` when `wxread` fails, or does not list the chats in 30 seconds, and `no_wechat` when nothing is ready and WeChat is not running: do the fix, then run it again with the same `--next`. It asks `wxread` which chats have something new every 10 seconds at most, and reads the messages of registered chats alone. Stopped or killed, it leaves no process, and what it collected stays.
+        ),
+        args=[
+          @help.Arg::option(
+            "still",
+            value_name="SECONDS",
+            default="20",
+            help="How long a chat must be still before it is answered, since people send one sentence as several messages; at least 1.",
+          ),
+          @help.Arg::option(
+            "timeout",
+            value_name="SECONDS",
+            default="540",
+            help="How long to wait at most; at least 1. Give less than your shell lets a command run.",
+          ),
+          @help.Arg::option(
+            "next",
+            value_name="NEXT",
+            help="The `next` the last run answered; without it, everything open is told again.",
+          ),
+        ],
+      )
+    Glance =>
+      @help.CommandHelp::new(
+        "glance",
+        group=to_collect,
+        text=(
+          #|Shows the latest {const:glimpses} messages of one WeChat chat that is not registered, with a person or a group, for you to judge whether to suggest it.
+          #|
+          #|**The messages go to whatever model you run on**, and the tool writes them nowhere: write none of them down yourself. It reads them only where `ledger.kith` has `suggest yes` ([format](help:format)), which the team decides; else it refuses `no_suggest`.
+          #|
+          #|If the chat belongs in the ledger, suggest it to the member, saying why: only they agree to `kith-and-kin collect`. If not, run `kith-and-kin aside`, so that it is not read again.
+          #|
+          #|It answers `{"chat": "wxid_abc123", "glance": [{"at", "sender", "kind", "text"}]}`, the oldest first, `sender` a name, `""` for a notice. It refuses `claimed` for a chat that is registered, set aside or an official account's.
+        ),
+        args=[
+          @help.Arg::positional(
+            "chat",
+            help="WeChat's id of the chat, as `kith-and-kin wait` and `candidates` answer it.",
+          ),
+        ],
+      )
     Fetch =>
       @help.CommandHelp::new(
         "fetch",
@@ -420,9 +513,9 @@ impl @help.Command for Command with fn help(self) {
         "candidates",
         group=to_collect,
         text=(
-          #|Lists the WeChat chats active last that are not registered, by name and id alone, for a person to choose from.
+          #|Lists the WeChat chats active last that are neither registered nor set aside, by name and id alone, for a person to choose from.
           #|
-          #|Show them to the member; only they say which to `kith-and-kin collect`. It reads WeChat's list of chats and no message, and stores nothing. A group another member collects is left out.
+          #|Show them to the member; only they say which to `kith-and-kin collect`. It reads WeChat's list of chats and no message, and stores nothing. A group another member collects is left out, and so are official accounts.
           #|
           #|It answers `{"candidates": [{"chat": "wxid_abc123", "name": "张伟"}]}`, the latest active first; `chat` is what `collect` takes.
         ),
@@ -763,7 +856,7 @@ fn manual() -> @help.Help[Command] {
       #|
       #|The files are the only store, as hledger's journal is: the ledger. You read the chats and write what they came to as records; the tool holds no model. It checks what you write: a quotation must be, character for character, in the message it names.
       #|
-      #|Run `kith-and-kin doctor` first, then `kith-and-kin <command> --help` before a command's first run. To begin a ledger: `kith-and-kin init`, then `kith-and-kin member`. To collect WeChat and distil it into records, follow [round](help:round).
+      #|Run `kith-and-kin doctor` first, then `kith-and-kin <command> --help` before a command's first run. To begin a ledger: `kith-and-kin init`, then `kith-and-kin member`. To collect WeChat and distil it into records, or to work beside someone who answers people there, follow [round](help:round).
       #|
       #|Every command answers one JSON object on stdout; help is Markdown. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, every fault at once, with `file` and `line` for a fault in a file. It exits with the first fault's code: 2 for `usage`, {const:rule_exit} for a rule of the ledger broken, by a file `kith-and-kin check` read or by what a write would leave, and 1 for the rest. Each code is one of:
       #|
@@ -786,6 +879,8 @@ fn manual() -> @help.Help[Command] {
   .constant("store_key", @service.store_key)
   .constant("store_secret", @service.store_secret)
   .constant("readers", @core.readers)
+  .constant("longest", @ledger.longest)
+  .constant("glimpses", @service.glimpses)
   .constant("wrote", wrote)
   .constant(
     "stages",

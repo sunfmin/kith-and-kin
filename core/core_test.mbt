@@ -53,6 +53,12 @@ test "a request is its command under `command`, and reads back" {
     Search(text="x", limit=5),
     Fetch(again=7, whole=true, dry_run=false),
     Candidates(limit=2),
+    Glance(chat="wx"),
+    Wait(still=20, timeout=60, next="P1"),
+    Write(
+      Aside(channel="wechat", chat="wx", until=some("2026-12-02")),
+      dry_run=false,
+    ),
     Missing,
     Offload(dry_run=true),
     File(source="s", file=some("f"), out="o"),
@@ -139,6 +145,14 @@ test "an answer is its fields alone, and reads back" {
       { what: "c", error: "e", },
     ]),
     Candidates([{ chat: "c", name: "n", }]),
+    Glanced(chat="c", [{ at: "a", sender: "s", kind: "text", text: "t", }]),
+    Woke(
+      Chat({ chat: "c", reviewed: 0, seq: 1, messages: [heard], }, left=3),
+      next="",
+    ),
+    Woke(Reminder(promised), next="P1"),
+    Woke(Candidate({ chat: "c", name: "n", }), next="wechat:a/c"),
+    Woke(Nothing, next="P1"),
     Missing(missing={ messages: [heard], fix: "x", }, waiting={
       messages: [],
       fix: "y",

@@ -1,5 +1,6 @@
 // WeChat as `wxread` answers it, pure: what its answers say, as raw lines.
 import {
   "kith-and-kin/core",
+  "kith-and-kin/kith",
   "kith-and-kin/ledger",
 }

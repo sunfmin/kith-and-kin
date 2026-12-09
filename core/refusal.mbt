@@ -17,6 +17,9 @@ pub(all) enum Refusal {
   GitFailed
   NoWxread
   WxreadFailed
+  NoWechat
+  NoSuggest
+  Claimed
   NoStore
   StoreFailed
   NoFile
@@ -57,6 +60,9 @@ pub fn Refusal::all() -> Array[Refusal] {
     GitFailed,
     NoWxread,
     WxreadFailed,
+    NoWechat,
+    NoSuggest,
+    Claimed,
     NoStore,
     StoreFailed,
     NoFile,
@@ -133,6 +139,18 @@ fn Refusal::row(self : Refusal) -> (String, String) {
     WxreadFailed =>
       (
         "wxread_failed", "`wxread` failed, or answered what this version does not read: the message holds what it said.",
+      )
+    NoWechat =>
+      (
+        "no_wechat", "WeChat is not running on this Mac, so no message would come.",
+      )
+    NoSuggest =>
+      (
+        "no_suggest", "`ledger.kith` does not ask for suggestions, so no chat that is not registered is read.",
+      )
+    Claimed =>
+      (
+        "claimed", "The chat is not one to look at: it is registered, set aside, or an official account's.",
       )
     NoStore =>
       (
@@ -264,6 +282,9 @@ pub fn Refusal::exit_code(
     | GitFailed
     | NoWxread
     | WxreadFailed
+    | NoWechat
+    | NoSuggest
+    | Claimed
     | NoStore
     | StoreFailed
     | NoFile => ExitCode::new(1)

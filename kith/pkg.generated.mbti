@@ -95,6 +95,7 @@ pub enum Head {
   Company(Id)
   Deal(Id)
   Collect(chat~ : Chat, from~ : Date, until~ : Date?)
+  Aside(chat~ : Chat, until~ : Date?)
   Talk(on~ : Date, person~ : Id, by~ : Id)
   Fact(on~ : Date, about~ : Id, by~ : Id)
   Promise(on~ : Date, id~ : PromiseId, from~ : Id, to~ : Id, due~ : Due?)
@@ -126,6 +127,7 @@ pub(all) enum Kind {
   Company
   Deal
   Collect
+  Aside
   Talk
   Fact
   Promise

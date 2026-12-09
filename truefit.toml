@@ -98,7 +98,7 @@ standins = ["tests/contract/fake-*"]
 name = "wxread"
 run = ["tests/contract/wxread-shape", "tests/contract/fake-wxread"]
 real = ["tests/contract/wxread-shape", "wxread"]
-needs = "wxread and jq on PATH, WeChat logged in, `wxread doctor` ok, and among the first twenty chats an image WeChat holds, one it does not, and a voice message"
+needs = "wxread and jq on PATH, WeChat logged in, `wxread doctor` ok, and among the first twenty chats an image WeChat holds, one it does not, a voice message, and a chat with one person the account wrote in"
 ready = ["sh", "-c", "wxread doctor | jq -e .ok"]
 version = ["wxread", "--version"]
 faults = ["keys"]
@@ -107,6 +107,8 @@ case = [
   { name = "doctor", args = ["doctor"] },
   { name = "chats", args = ["chats"] },
   { name = "messages", args = ["messages"] },
+  { name = "latest-messages", args = ["latest"] },
+  { name = "the-account's-own", args = ["own"] },
   { name = "no-chat-of-the-id", args = ["no-chat"] },
   { name = "file", args = ["file"] },
   { name = "missing-file", args = ["missing"] },

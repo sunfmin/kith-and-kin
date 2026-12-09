@@ -46,6 +46,8 @@ async fn answer(request : @core.Request, dir : String?) -> @core.Answer {
     Fetch(again~, whole~, dry_run~) =>
       fetch(dir, if whole { None } else { Some(again) }, dry_run)
     Candidates(limit~) => candidates(dir, limit)
+    Glance(chat~) => glance(dir, chat)
+    Wait(still~, timeout~, next~) => wait(dir, still, timeout, next)
     Missing => {
       let git = Git::at(root(dir))
       let ledger = whole(dir)

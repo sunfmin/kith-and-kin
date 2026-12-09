@@ -11,6 +11,7 @@ pub(all) enum Kind {
   Company
   Deal
   Collect
+  Aside
   Talk
   Fact
   Promise
@@ -33,6 +34,7 @@ pub fn Kind::all() -> Array[Kind] {
     Company,
     Deal,
     Collect,
+    Aside,
     Talk,
     Fact,
     Promise,
@@ -56,6 +58,7 @@ pub fn Kind::form(self : Kind) -> String {
     Company => "company <id>"
     Deal => "deal <id>"
     Collect => "collect <channel> <chat> by <member> from <date> [until <date>]"
+    Aside => "aside <channel> <chat> by <member> [until <date>]"
     Talk => "<date> talk <person> by <member>"
     Fact => "<date> fact <person or company> by <member>"
     Promise => "<date> promise <promise> <from> -> <to> [due <date or time>]"
@@ -79,6 +82,7 @@ pub fn Kind::word(self : Kind) -> String {
     Company => "company"
     Deal => "deal"
     Collect => "collect"
+    Aside => "aside"
     Talk => "talk"
     Fact => "fact"
     Promise => "promise"
@@ -105,6 +109,8 @@ pub fn Kind::says(self : Kind) -> String {
     Deal => "Business the team hopes to do, which moves through the stages."
     Collect =>
       "A chat whose messages go into the raw files, whole, from a day on and, with `until`, to a last day."
+    Aside =>
+      "A chat that is not registered, not to be read or suggested: for good or, with `until`, through that day."
     Talk => "What a conversation with a person came to."
     Fact => "A thing worth remembering of a person or a company."
     Promise =>
@@ -163,6 +169,11 @@ pub fn Kind::fields(self : Kind) -> Array[Field] {
           "git-limit",
           MiB,
           "The size over which a message's file does not go into git, such as `50 MiB`.",
+        ),
+        field(
+          "suggest",
+          Yes,
+          "`yes` to have the agent suggest chats to register: the latest messages of a member's other chats are then read, by `kith-and-kin glance`, to judge, and never stored. Without it, none is.",
         ),
       ]
     Field =>

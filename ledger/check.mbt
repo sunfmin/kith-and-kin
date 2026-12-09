@@ -50,7 +50,8 @@ fn Ledger::check_names(self : Ledger, faults : Array[@core.Fault]) -> Unit {
       must(by, entry.line, [Member])
     }
     match entry.record.head {
-      Collect(chat~, ..) => must(chat.by, entry.line, [Member])
+      Collect(chat~, ..) | Aside(chat~, ..) =>
+        must(chat.by, entry.line, [Member])
       Talk(person~, ..) => must(person, entry.line, [Person])
       Fact(about~, ..) => must(about, entry.line, [Person, Company])
       Promise(from~, to~, ..) => {
@@ -104,7 +105,7 @@ fn Ledger::check_held(self : Ledger, faults : Array[@core.Fault]) -> Unit {
         hold("id \{id}", entry.line, "the id `\{id}`")
       Promise(id~, ..) =>
         hold("promise \{id}", entry.line, "the promise `\{id}`")
-      Collect(chat~, ..) =>
+      Collect(chat~, ..) | Aside(chat~, ..) =>
         hold("chat \{chat}", entry.line, "the chat `\{chat}`")
       _ => ()
     }

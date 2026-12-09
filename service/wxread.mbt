@@ -1,6 +1,7 @@
 // The one place that builds `wxread`'s command lines. It reads its keys and
 // WeChat's directory from the environment, which is passed on as it is; no
-// command that answers every chat's messages (`watch`, `search`) is run.
+// command that answers every chat's messages (`watch`, `search`) is run. What
+// reads a chat that is not registered is `glance` alone.
 
 ///|
 /// The variable that names the member's account, where several are logged in.
@@ -104,28 +105,28 @@ async fn wechat_file(
 }
 
 ///|
-/// `candidates`: the `limit` chats active last that nobody need register
-/// again, read from WeChat's list alone.
+/// Whether `claim` keeps `chat` from being suggested for its last message, where
+/// clocks are `zone` ahead of UTC.
+fn claimed(claim : @ledger.Claim?, chat : @wechat.Chat, zone : Int32) -> Bool {
+  let last = @kith.instant(chat.last).map_or(0L, at => at.1)
+  claim is Some(claim) && claim.holds(@kith.Now::at(last, zone~).day)
+}
+
+///|
+/// `candidates`: the `limit` chats active last that nobody registered or set
+/// aside, read from WeChat's list alone.
 async fn candidates(dir : String?, limit : Int32) -> @core.Answer {
   let git = Git::at(root(dir))
   let ledger = @ledger.Ledger::read(files(git.root, _ => false))
-  let who = writer(git, ledger)
-  let registered = ledger.registered().map(one => one.chat)
-  // A group is collected by one member, whoever it is.
-  let taken = (id : String) => {
-    registered.any(chat => {
-      chat.channel == "wechat" &&
-      chat.id == id &&
-      (chat.by == who || chat.group())
-    })
-  }
+  let claims = ledger.claims(writer(git, ledger))
+  let zone = zone()
   let found : Array[@core.Candidate] = []
   let mut cursor = None
   while true {
     let answer = wxread(["chats", ..option("--cursor", cursor)])
     let page = reading(() => @wechat.chats(answer))
     for chat in page.items {
-      if !chat.folder && !taken(chat.id) && found.length() < limit {
+      if !claimed(claims.get(chat.id), chat, zone) && found.length() < limit {
         found.push({ chat: chat.id, name: chat.name, })
       }
     }
@@ -135,6 +136,56 @@ async fn candidates(dir : String?, limit : Int32) -> @core.Answer {
     }
   }
   Candidates(FixedArray::from_array(found))
+}
+
+///|
+/// How many messages of a chat that is not registered are read to judge it.
+pub let glimpses : Int32 = 10
+
+///|
+/// `glance`: the latest messages of one chat that is not registered, the oldest
+/// first. They go into the answer and nowhere else.
+async fn glance(dir : String?, chat : String) -> @core.Answer {
+  let git = Git::at(root(dir))
+  let ledger = @ledger.Ledger::read(files(git.root, _ => false))
+  let who = writer(git, ledger)
+  if !ledger.suggests() {
+    stop(
+      NoSuggest,
+      "`\{@ledger.config_path}` does not ask for suggestions",
+      "ask the member whether their other chats may be read to judge them; if so, add `suggest yes` to its `ledger`",
+    )
+  }
+  match ledger.claims(who).get(chat) {
+    Some(Registered(by)) =>
+      stop(
+        Claimed,
+        "`\{chat}` is registered, by `\{by}`",
+        "read it with `\{@core.binary} pending --chat wechat:\{by}/\{chat}`",
+      )
+    Some(Aside(until) as claim) if claim.holds(now().day) =>
+      stop(
+        Claimed,
+        "`\{chat}` is set aside\{until.map_or("", day => " until \{day}")}",
+        "leave it, unless the member asks for it: `\{@core.binary} collect` registers it",
+      )
+    _ => ()
+  }
+  if @wechat.official(chat) {
+    stop(
+      Claimed,
+      "`\{chat}` is an official account's",
+      "leave it: only a chat with a person or a group is suggested",
+    )
+  }
+  let answer = wxread(["messages", "--chat", chat, "--limit", "\{glimpses}"])
+  let page = reading(() => @wechat.messages(answer))
+  let latest = page.items
+    .iter()
+    .take(glimpses)
+    .map(message => message.glimpse())
+    .to_array()
+  Glanced(chat~, FixedArray::from_array(latest.rev()))
 }
 
 ///|

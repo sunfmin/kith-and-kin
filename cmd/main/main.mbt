@@ -119,6 +119,15 @@ async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
         ),
         dry_run~,
       )
+    Aside =>
+      Write(
+        Aside(
+          channel=one("channel"),
+          chat=one("chat"),
+          until=optional(args, "until"),
+        ),
+        dry_run~,
+      )
     Talk => journal(Talk, [one("person")])
     Fact => journal(Fact, [one("about")])
     Promise => journal(Promise, [one("from"), one("to"), ..all(args, "due")])
@@ -166,6 +175,13 @@ async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
         dry_run~,
       )
     Candidates => Candidates(limit=number(args, "limit"))
+    Glance => Glance(chat=one("chat"))
+    Wait =>
+      Wait(
+        still=number(args, "still"),
+        timeout=number(args, "timeout"),
+        next=one("next"),
+      )
     Missing => Missing
     File =>
       File(

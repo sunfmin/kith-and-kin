@@ -1,0 +1,24 @@
+; A yard that repairs boats: from the first call to the launch.
+ledger
+  stage    called
+  stage    surveyed
+  stage    hauled-out
+  stage    launched
+  suggest  yes
+
+field deal hull
+  purpose  What it is made of decides who surveys it.
+  value    steel
+  value    glass fibre
+  value    wood
+
+field deal length
+  purpose  Whether the crane can lift it, in metres.
+  quoted   yes
+
+field company berth
+  purpose  Where their boats lie.
+
+field person speaks
+  purpose  Which of us calls them.
+  many     yes

@@ -91,9 +91,33 @@ pub fn write(
           files,
           head,
           who,
+          // In the place of the record that set the chat aside, too.
           held => {
-            held.head is Collect(chat=held, ..) &&
+            held.head is (Collect(chat=held, ..) | Aside(chat=held, ..)) &&
             head is Collect(chat~, ..) &&
+            held == chat
+          },
+          held => held.map_or([], held => [..held.lines]),
+        )
+      })
+    Aside(channel~, chat~, until~) =>
+      read(
+        [
+          "aside",
+          channel,
+          chat,
+          "by",
+          "\{who}",
+          ..until.value.map_or([], day => ["until", day]),
+        ],
+      ).bind(head => {
+        ledger.put(
+          files,
+          head,
+          who,
+          held => {
+            held.head is Aside(chat=held, ..) &&
+            head is Aside(chat~, ..) &&
             held == chat
           },
           held => held.map_or([], held => [..held.lines]),

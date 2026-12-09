@@ -5,7 +5,7 @@
 #
 #   accounts  the accounts logged in; more than one needs --account
 #   findings  what doctor finds wrong
-#   page      how many items a page holds, whatever --limit
+#   page      how many items a page holds, or --limit when that is fewer
 #   chats     as `chats` answers them, the newest first
 #   messages  each chat's, as `messages` answers them, in no order
 #   files     a file's bytes by its id: {text} or {zeros: <how many>}, with its
@@ -38,13 +38,14 @@ if [ "$command" = file ]; then
     [ "$1" = get ] || fail "unrecognized subcommand" 2
     shift
 fi
-id= chat= from= to= cursor= out= account= oldest=false
+id= chat= from= to= cursor= out= account= limit=1000 oldest=false
 while [ $# -gt 0 ]; do
     case $1 in
     --chat) chat=$2; shift ;;
     --from) from=$2; shift ;;
     --to) to=$2; shift ;;
     --cursor) cursor=$2; shift ;;
+    --limit) limit=$2; shift ;;
     --out) out=$2; shift ;;
     --account) account=$2; shift ;;
     --oldest-first) oldest=true ;;
@@ -84,8 +85,8 @@ messages)
     jq -e --arg chat "$chat" '.messages | has($chat)' "$world" >/dev/null ||
         fail "no message database holds the chat $chat: \`wxread chats\` lists the chats"
     exec jq -c --arg account "$account" --arg chat "$chat" --arg from "$from" --arg to "$to" \
-        --arg cursor "$cursor" --argjson oldest "$oldest" '
-        (.page // 100) as $page | ($cursor | if . == "" then 0 else tonumber end) as $at
+        --arg cursor "$cursor" --argjson limit "$limit" --argjson oldest "$oldest" '
+        ([.page // 100, $limit] | min) as $page | ($cursor | if . == "" then 0 else tonumber end) as $at
         | (.chats[] | select(.id == $chat) | {id, display_name}) as $named
         | [.messages[$chat][] | select(.at >= $from and ($to == "" or .at < $to))]
         | sort_by(.at) | if $oldest then . else reverse end

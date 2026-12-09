@@ -10,6 +10,7 @@ pub enum Head {
   Company(Id)
   Deal(Id)
   Collect(chat~ : Chat, from~ : Date, until~ : Date?)
+  Aside(chat~ : Chat, until~ : Date?)
   Talk(on~ : Date, person~ : Id, by~ : Id)
   Fact(on~ : Date, about~ : Id, by~ : Id)
   Promise(on~ : Date, id~ : PromiseId, from~ : Id, to~ : Id, due~ : Due?)
@@ -63,6 +64,7 @@ pub fn Head::kind(self : Head) -> Kind {
     Company(_) => Company
     Deal(_) => Deal
     Collect(..) => Collect
+    Aside(..) => Aside
     Talk(..) => Talk
     Fact(..) => Fact
     Promise(..) => Promise
@@ -102,6 +104,10 @@ pub impl Show for Head with fn to_string(self) {
       let last = until.map_or("", day => " until \{day}")
       "\{word} \{chat.channel} \{chat.id} by \{chat.by} from \{from}\{last}"
     }
+    Aside(chat~, until~) => {
+      let last = until.map_or("", day => " until \{day}")
+      "\{word} \{chat.channel} \{chat.id} by \{chat.by}\{last}"
+    }
     Talk(on~, person=about, by~) | Fact(on~, about~, by~) =>
       "\{on} \{word} \{about} by \{by}"
     Promise(on~, id~, from~, to~, due~) => {
@@ -134,6 +140,14 @@ fn[T] must(
     Some(value) => value
     None => raise Unread("`\{word}` is not \{what}")
   }
+}
+
+///|
+/// The chat of `channel` that its member `by` names `chat`.
+fn chat_of(channel : String, chat : String, by : Id) -> Chat raise Unread {
+  must(chat, "a chat of `\{channel}`: \{chat_is}", chat => {
+    Chat::new(channel, by.text, chat)
+  })
 }
 
 ///|
@@ -180,10 +194,7 @@ pub fn Head::read(words : Array[String]) -> Result[Head, Flaw] {
       ["deal", what] => Deal(id(what))
       ["collect", channel, chat, "by", by, "from", from, .. rest] if rest
         is ([] | ["until", _]) => {
-        let by = id(by)
-        let chat = must(chat, "a chat of `\{channel}`: \{chat_is}", chat => {
-          Chat::new(channel, by.text, chat)
-        })
+        let chat = chat_of(channel, chat, id(by))
         let from = day(from)
         let until = if rest is [_, until] { Some(day(until)) } else { None }
         if until is Some(until) && until < from {
@@ -191,6 +202,11 @@ pub fn Head::read(words : Array[String]) -> Result[Head, Flaw] {
         }
         Collect(chat~, from~, until~)
       }
+      ["aside", channel, chat, "by", by, .. rest] if rest is ([] | ["until", _]) =>
+        Aside(
+          chat=chat_of(channel, chat, id(by)),
+          until=if rest is [_, until] { Some(day(until)) } else { None },
+        )
       [on, "talk", who, "by", by] => Talk(on=day(on), person=id(who), by=id(by))
       [on, "fact", about, "by", by] =>
         Fact(on=day(on), about=id(about), by=id(by))
@@ -417,7 +433,7 @@ pub fn Record::new(
           }
         }
       Text(_) | Quote(_) | From(_) =>
-        if !fields.is_empty() || kind is Collect {
+        if !fields.is_empty() || kind is (Collect | Aside) {
           flaw("a `\{word}` has no line of text", takes(kind))
         }
       Value(_) =>

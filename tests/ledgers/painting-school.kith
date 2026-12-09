@@ -1,0 +1,29 @@
+; 一间儿童画室：从咨询、试听到报名。
+ledger
+  stage    咨询
+  stage    约试听
+  stage    已试听
+  stage    报名
+  stage    流失
+  suggest  yes
+
+field person 孩子年龄
+  purpose  分班要用，按周岁问。
+  quoted   yes
+
+field person 兴趣
+  purpose  推荐哪门课。
+  value    国画
+  value    油画 丙烯
+  value    素描
+  many     yes
+
+field company 合作方式
+  purpose  学校或机构怎么和我们合作。
+  value    进校课
+  value    场地
+
+field deal 班型
+  purpose  报哪一种班。
+  value    小班
+  value    一对一
