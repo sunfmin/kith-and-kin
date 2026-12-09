@@ -1,0 +1,17 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kith-and-kin/service"
+
+import {
+  "kith-and-kin/core",
+}
+
+// Values
+pub fn handle(@core.Request) -> @core.Answer
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
