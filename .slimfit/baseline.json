@@ -28,6 +28,14 @@
       "end": 390,
       "hash": "d6bfbd7e1b7dbadd",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('fetch copies the registered chats alone, and again changes nothing', 'a fetch killed anywhere is ended by the next as if never killed', 'with a store and without, the lines are the same and the files move', the voice-message tests), which spawn main.exe against the wxread and S3 stand-ins"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/sync.mbt",
+      "start": 15,
+      "end": 332,
+      "hash": "209b04796ba4fec6",
+      "reason": "run through the built program by cmd/main/ledger_wbtest.mbt ('two members write in the same month and both sync', 'a sync killed anywhere in its pull leaves the others as they were', 'a rebase that fails with no conflict is named as git's failure', 'sync with no upstream says how to set one'), which spawn main.exe and real git"
     }
   ],
   "measured": {
