@@ -1,0 +1,64 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kith-and-kin/kith"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn days_in_month(Int32, Int32) -> Int32
+
+pub fn leap(Int32) -> Bool
+
+pub let name_limit : Int32
+
+// Errors
+
+// Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Chat {
+  channel : String
+  member : Id
+  id : String
+}
+pub fn Chat::group(Self) -> Bool
+pub fn Chat::new(StringView, StringView, StringView) -> Self?
+pub fn Chat::parse(StringView) -> Self?
+pub impl Show for Chat
+
+#derive(Compare, Eq, @debug.Debug)
+pub struct Date {
+  year : Int32
+  month : Int32
+  day : Int32
+}
+pub fn Date::month_text(Self) -> String
+pub fn Date::parse(StringView) -> Self?
+pub fn Date::since(Self, Self) -> Int32
+pub impl Show for Date
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Id {
+  text : String
+}
+pub fn Id::parse(StringView) -> Self?
+pub impl Show for Id
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct PromiseId {
+  text : String
+}
+pub fn PromiseId::parse(StringView) -> Self?
+pub impl Show for PromiseId
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Source {
+  chat : Chat
+  message : String
+}
+pub fn Source::parse(StringView) -> Self?
+pub impl Show for Source
+
+// Type aliases
+
+// Traits
