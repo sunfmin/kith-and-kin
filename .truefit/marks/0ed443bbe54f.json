@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "So the `wxread` commands that answer for every chat at once, `watch` and `search`, are not used, though following new messages with them would be simpler.",
+  "source": "docs/adr/0007-wechat-through-wxread-registered-chats-alone.md:5",
+  "why": "a fact of git's, a rule of the code's own source, or a decision not built yet"
+}

@@ -10,10 +10,12 @@ Its first reader is an AI agent. The files are the only store, as hledger's jour
 
 `kith-and-kin --help` is the manual, and its only copy: it lists every command, and `kith-and-kin <command> --help` says what one reads, writes and answers. Every command answers one JSON object on stdout; `kith-and-kin doctor` says whether this machine can run it.
 
+Collecting WeChat needs `wxread` (`brew install sunfmin/tap/wxread`) on the Mac where the member is logged in.
+
 An agent that works with the tool is sent to its help by [the skill](skills/kith-and-kin/SKILL.md).
 
 ## Develop
 
-[The glossary](GLOSSARY.md) has the project's words, and `docs/adr` why it is as it is. `kith` reads and prints the `.kith` syntax, `ledger` holds the rules, the writes and the queries, both pure; `service` is all that touches files and git.
+[The glossary](GLOSSARY.md) has the project's words, and `docs/adr` why it is as it is. `kith` reads and prints the `.kith` syntax, `ledger` holds the rules, the writes and the queries, and `wechat` reads what `wxread` answers, all three pure; `service` is all that touches files and runs git, `wxread` and curl. `tests/contract` has the stand-ins the tests run in place of `wxread` and an S3 store.
 
 `./gate.sh` is the definition of "may land": the same for a person and for factorium. How the tool is built is `tide-cli help all`.

@@ -1,0 +1,47 @@
+#!/bin/sh
+# s3-shape <fake-s3 or real-s3> <what>: starts the store in this directory, and
+# asks it with curl as service/store.mbt does: the HTTP status, and what is
+# read of the answer.
+export FAKE_S3_KEY=AKID FAKE_S3_SECRET='s3cr3t/+x'
+secret=$FAKE_S3_SECRET bucket=bucket
+mkfifo hold
+"$1" "$PWD" bucket <hold &
+server=$!
+exec 3>hold
+until [ -f port ]; do
+    kill -0 $server || exit 1
+    sleep 0.1
+done
+export CURL_CA_BUNDLE="$PWD/cert.pem"
+
+ask() { # <key> <curl's arguments...>
+    key=$1
+    shift
+    printf 'user = "AKID:%s"\n' "$secret" | curl -q --silent --show-error --config - --aws-sigv4 aws:amz:r1:s3 \
+        --write-out '\n%{http_code}\n' "$@" "https://127.0.0.1:$(cat port)/$bucket/$key"
+}
+code() { sed -n 's/.*<Code>\(.*\)<\/Code>.*/\1/p; $p'; }
+put() {
+    printf 'the bytes' >sent
+    ask media/ab/abc --upload-file sent --output /dev/null \
+        --header "x-amz-content-sha256: $(shasum -a 256 sent | cut -d' ' -f1)"
+}
+
+case $2 in
+kept)
+    put
+    ask media/ab/abc --head --output /dev/null --write-out '%header{content-length}\n%{http_code}\n'
+    ask media/ab/abc
+    ;;
+none) ask media/ab/none | code ;;
+no-bucket) bucket=other; ask media/ab/none | code ;;
+secret) secret=wrong; ask media/ab/none | code ;;
+corrupt)
+    # What a store keeps can change under it, and it still answers 200.
+    put
+    cmp -s sent bucket/media/ab/abc && printf 'setyb eht' >bucket/media/ab/abc
+    ask media/ab/abc
+    ;;
+esac
+exec 3>&-
+wait
