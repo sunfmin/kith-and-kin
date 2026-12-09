@@ -9,8 +9,8 @@ pub let account_variable : String = "KITH_WECHAT_ACCOUNT"
 
 ///|
 /// The first release of `wxread` that knows every option passed to it here:
-/// `chats --no-recent` is the newest.
-pub let wxread_release : String = "0.1.20"
+/// `voice --format mp3` is the newest.
+pub let wxread_release : String = "0.1.21"
 
 ///|
 /// What `wxread` answers `args`; stops with what it said when it fails, or when
@@ -60,7 +60,7 @@ async fn wxread(
     { "error": String(error), .. } if error.has_prefix("unexpected argument") =>
       stop(
         WxreadFailed,
-        "the `wxread` here is older than \{wxread_release}, which `\{@core.binary}` needs: \{error}",
+        "the `wxread` here is older than \{wxread_release}, which `\{@core.binary}` needs (run `brew upgrade sunfmin/tap/wxread`): \{error}",
         "run `brew upgrade sunfmin/tap/wxread`, then run this again",
       )
     { "error": String(error), .. } => failed(error)
@@ -122,9 +122,9 @@ fn option(name : String, value : String?) -> Array[String] {
 }
 
 ///|
-/// Writes a file of a message of `chat` at `out`, a voice message's as a WAV
-/// (or as WeChat keeps it when `wxread` cannot decode it as SILK), and answers
-/// its content type; none when WeChat does not hold it.
+/// Writes a file of a message of `chat` at `out`, a voice message's as an MP3
+/// (or as WeChat keeps it when `wxread` cannot decode it), and answers its
+/// content type; none when WeChat does not hold it.
 async fn wechat_file(
   chat : String,
   file : @wechat.File,
@@ -132,7 +132,8 @@ async fn wechat_file(
 ) -> String? {
   if file.voice {
     let decoded = try {
-      wxread(["voice", file.id, "--chat", chat, "--out", out]) |> ignore
+      wxread(["voice", file.id, "--chat", chat, "--format", "mp3", "--out", out])
+      |> ignore
       true
     } catch {
       Stop(Refused(error~, faults~)) if faults[0].code is WxreadFailed &&
@@ -140,7 +141,7 @@ async fn wechat_file(
       error => raise error
     }
     if decoded {
-      return Some("audio/wav")
+      return Some("audio/mpeg")
     }
     wxread(["voice", file.id, "--chat", chat, "--raw", "--out", out]) |> ignore
     return Some(raw_voice_type(out))

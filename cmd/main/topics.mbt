@@ -137,7 +137,7 @@ let raw_topic : @help.Topic = @help.Topic::new(
     #|```jsonl
     #|{"seq":1,"line":"message","id":"7312345","at":"2026-12-09T02:00:00Z","sender":{"id":"wxid_abc123","name":"张伟"},"kind":"text","text":"一月预算下来我们就签"}
     #|{"seq":2,"line":"message","id":"7312346","at":"2026-12-09T02:01:00Z","sender":{"id":"wxid_abc123","name":"张伟"},"kind":"voice","text":"","fields":{"length_ms":2100},"files":["7312346"]}
-    #|{"seq":3,"line":"file","of":"7312346","file":"7312346","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","size":0,"content_type":"audio/wav","name":""}
+    #|{"seq":3,"line":"file","of":"7312346","file":"7312346","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","size":0,"content_type":"audio/mpeg","name":""}
     #|{"seq":4,"line":"transcript","of":"7312346","text":"报价单发我","by":"whisper"}
     #|{"seq":5,"line":"recalled","of":"7312345"}
     #|```
@@ -151,14 +151,14 @@ let raw_topic : @help.Topic = @help.Topic::new(
     #|
     #|## WeChat's
     #|
-    #|`kind` and `fields` are what `wxread messages --help` says of each kind, without the message's XML. `text` is a text, a quote's reply, a link's title and summary, a file's name, what WeChat heard in a voice message, what each message of a forward says, or a notice as WeChat shows it. A message taken back before it was fetched is there only as the notice WeChat left, of kind `recall`. A voice message's file is a WAV.
+    #|`kind` and `fields` are what `wxread messages --help` says of each kind, without the message's XML. `text` is a text, a quote's reply, a link's title and summary, a file's name, what WeChat heard in a voice message, what each message of a forward says, or a notice as WeChat shows it. A message taken back before it was fetched is there only as the notice WeChat left, of kind `recall`. A voice message's file is an MP3 (`audio/mpeg`), or, kept before MP3, a WAV (`audio/wav`); one `wxread` cannot decode is as WeChat keeps it (`audio/silk`, `audio/opus`).
     #|
     #|## A message in an answer
     #|
     #|`kith-and-kin pending`, `search`, `missing` and `untranscribed` answer a message with all that its lines say:
     #|
     #|```json
-    #|{"source": "wechat:felix/wxid_abc123/7312346", "chat": "wechat:felix/wxid_abc123", "seq": 2, "at": "2026-12-09T02:01:00Z", "sender": "张伟", "kind": "voice", "text": "", "files": [{"file": "7312346", "kept": {"sha256": "e3b0…", "size": 0, "content_type": "audio/wav", "name": ""}}], "transcripts": ["报价单发我"], "recalled": false}
+    #|{"source": "wechat:felix/wxid_abc123/7312346", "chat": "wechat:felix/wxid_abc123", "seq": 2, "at": "2026-12-09T02:01:00Z", "sender": "张伟", "kind": "voice", "text": "", "files": [{"file": "7312346", "kept": {"sha256": "e3b0…", "size": 0, "content_type": "audio/mpeg", "name": ""}}], "transcripts": ["报价单发我"], "recalled": false}
     #|```
     #|
     #|`source` is what `--source` takes; `kept` is `null` for a file that is not kept yet. Its `fields` are in the raw file alone.
@@ -175,7 +175,7 @@ let round_topic : @help.Topic = @help.Topic::new(
     #|
     #|1. `kith-and-kin sync`, to have what the others wrote.
     #|2. `kith-and-kin fetch`. Tell the member each `failed`, with its fix.
-    #|3. `kith-and-kin untranscribed`. For each message whose file is kept: `kith-and-kin file <source> --out <path>`, transcribe it with what you have, then `kith-and-kin transcript <source> --text <words> --by <what wrote them>`. Done when each one left has no file, or no words in it.
+    #|3. `kith-and-kin untranscribed`. For each message whose file is kept: `kith-and-kin file <source> --out <path>`, transcribe it with what you have (one that takes only WAV needs the MP3 converted first), then `kith-and-kin transcript <source> --text <words> --by <what wrote them>`. Done when each one left has no file, or no words in it.
     #|4. `kith-and-kin pending`. Read the page; look at an image or a file that matters with `kith-and-kin file`.
     #|5. Write what the page came to: a `talk`, `fact`, `promise`, `done` or `stage`, each with a `--source` for every message it comes from, and a `--quote` for words that matter as they were said. A person with no profile gets one first, `kith-and-kin person`. Small talk needs no record.
     #|6. `kith-and-kin reviewed <chat> <seq>` for each chat of the page, with the page's `seq`. Back to 4 until `pending` is empty.

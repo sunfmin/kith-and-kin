@@ -138,7 +138,7 @@ async test "fetch copies the registered chats alone, and again changes nothing" 
       content=(
         #|{"seq":1,"line":"message","id":"81","at":"2026-11-30T16:00:00Z","sender":{"id":"wxid_lina","name":"李娜"},"kind":"text","text":"下周见，报价单带上"}
         #|{"seq":2,"line":"message","id":"82","at":"2026-12-01T02:00:00Z","sender":{"id":"wxid_lina","name":"李娜"},"kind":"voice","text":"","fields":{"length_ms":2100,"transcription":null},"files":["82"]}
-        #|{"seq":3,"line":"file","of":"82","file":"82","sha256":"6a1d7006594a573bd2fcc1466698e2005e692df509fa5fd0872450d05f33f265","size":13,"content_type":"audio/wav","name":""}
+        #|{"seq":3,"line":"file","of":"82","file":"82","sha256":"2f0c357c21e737b0d165498494aed9a7439640afc67ae60eb6f0de62bbf4e28f","size":12,"content_type":"audio/mpeg","name":""}
         #|{"seq":4,"line":"message","id":"83","at":"2026-12-01T02:01:00Z","sender":{"id":"wxid_lina","name":"李娜"},"kind":"image","text":"","fields":{"name":"img1","md5":"m1"},"files":["83"]}
         #|{"seq":5,"line":"file","of":"83","file":"83","sha256":"df8169a280d94770ec2c5ddd5d16842aaa8fab5ed9d3a515de6cbe99a6288736","size":8,"content_type":"image/jpeg","name":""}
         #|{"seq":6,"line":"message","id":"84","at":"2026-12-01T02:02:00Z","sender":{"id":"wxid_lina","name":"李娜"},"kind":"image","text":"","fields":{"name":"img2","md5":"m2"},"files":["84"]}
@@ -151,7 +151,7 @@ async test "fetch copies the registered chats alone, and again changes nothing" 
         #|{"seq":13,"line":"file","of":"88","file":"note:88:0","sha256":"b0ce1a82db7de32dcb040d8b810b05752736534cac3341ce0ee526480b0ed5c3","size":4,"content_type":"text/html","name":""}
         #|{"seq":14,"line":"file","of":"88","file":"note:88:2","sha256":"f537e704b8e83b343f943dd01b0d0c84f2ecf7279967f8495f25438ccbd86ab5","size":8,"content_type":"image/png","name":""}
         #|{"seq":15,"line":"message","id":"89","at":"2026-12-04T01:00:00Z","sender":{"id":"wxid_lina","name":"李娜"},"kind":"voice","text":"收到","fields":{"length_ms":900,"transcription":"收到"},"files":["89"]}
-        #|{"seq":16,"line":"file","of":"89","file":"89","sha256":"e40de79122490b9ea2375f2cb01877dda01f83bfedfade502722900b3ba59901","size":13,"content_type":"audio/wav","name":""}
+        #|{"seq":16,"line":"file","of":"89","file":"89","sha256":"a7d6933610ce8364256e864384fc9d6bd1b70ba92fe982fe66c419d2376b9d88","size":12,"content_type":"audio/mpeg","name":""}
         #|{"seq":17,"line":"message","id":"90","at":"2026-12-04T01:01:00Z","sender":{"id":"wxid_lina","name":"李娜"},"kind":"sticker","text":"","fields":{"md5":"m3","url":"https://example.com/s"},"files":["90"]}
         #|{"seq":18,"line":"file","of":"90","file":"90","sha256":"610f5ae4d76e332636a17bd357fd6ce99029316a99d320280d4d77a746bf29e8","size":6,"content_type":"image/gif","name":""}
         #|{"seq":19,"line":"message","id":"91","at":"2026-12-04T01:02:00Z","sender":{"id":"wxid_lina","name":"李娜"},"kind":"video","text":"","fields":{"name":"vid1","seconds":3,"md5":"m4"},"files":["91"]}
@@ -452,7 +452,7 @@ async fn World::read_back(self : World) -> Array[String] {
 
 ///|
 let bytes : Array[String] = [
-  "RIFF sound 82", "image 83", "%PDF-1.7", "RIFF sound 89", "GIF89a", "video 91",
+  "mp3 sound 82", "image 83", "%PDF-1.7", "mp3 sound 89", "GIF89a", "video 91",
 ]
 
 ///|
@@ -771,12 +771,12 @@ async test "what keeps wxread from answering is passed on, with its fix" {
 ///|
 async test "a wxread too old to list chats alone is answered with the upgrade" {
   wechat(world => {
-    world.change(".old = true")
+    world.change(".release = \"0.1.19\"")
     for args in [["wait", "--timeout", "1"], ["candidates"]] {
       let fault = world.felix.refused(args)
       assert_eq(fault.code, WxreadFailed)
       assert_true(
-        fault.message.contains("older than 0.1.20"),
+        fault.message.contains("older than \{@service.wxread_release}"),
         msg=fault.message,
       )
       assert_true(
@@ -784,6 +784,92 @@ async test "a wxread too old to list chats alone is answered with the upgrade" {
         msg=fault.fix,
       )
     }
+  })
+}
+
+///|
+async test "a wxread too old to write an MP3 is named with its upgrade" {
+  wechat(world => {
+    world.change(".release = \"0.1.20\"")
+    let fetched = world.felix.ok(["fetch"])
+    guard fetched
+      is {
+        "failed": [
+          { "what": "wechat:felix/wxid_lina/82", "error": String(error), .. },
+          { "what": "wechat:felix/wxid_lina/89", .. },
+        ],
+        ..
+      } else {
+      fail(fetched.stringify())
+    }
+    assert_true(
+      error.contains("older than \{@service.wxread_release}"),
+      msg=error,
+    )
+    assert_true(error.contains("brew upgrade sunfmin/tap/wxread"), msg=error)
+  })
+}
+
+///|
+async test "a voice message WeChat keeps as Opus or SILK is kept as an MP3" {
+  for head in ["#!OPUS_RAW_V1", "#!SILK_V3"] {
+    wechat(world => {
+      let { felix, .. } = world
+      world.change(".files[\"82\"].text = \"\{head}bytes\"")
+      let fetched = felix.ok(["fetch"])
+      guard fetched is { "failed": [], .. } else { fail(fetched.stringify()) }
+      let calls = world.calls().filter(call => call.has_prefix("voice 82 "))
+      assert_true(
+        calls.length() == 1 && calls[0].contains(" --format mp3 "),
+        msg=calls.join("\n"),
+      )
+      let out = "\{world.top}/voice.mp3"
+      let got = felix.ok(["file", "\{lina}/82", "--out", out])
+      guard got is { "content_type": String(got), .. } else {
+        fail(got.stringify())
+      }
+      assert_eq(got, "audio/mpeg", msg=head)
+      assert_eq(@fs.read_text(out), "\{head}bytes")
+      let files = world.collected()
+      assert_true(felix.ok(["fetch"]) is { "changed": false, .. })
+      assert_eq(world.collected(), files)
+      felix.ok(["check"]) |> ignore
+    })
+  }
+}
+
+///|
+async test "a voice message kept as a WAV before stays, and is not fetched again" {
+  wechat(world => {
+    let { felix, .. } = world
+    felix.ok(["fetch"]) |> ignore
+    // What a fetch before MP3 kept of voice message 82: a WAV.
+    let wav = "RIFF sound 82"
+    let sha = "6a1d7006594a573bd2fcc1466698e2005e692df509fa5fd0872450d05f33f265"
+    let mp3 = "2f0c357c21e737b0d165498494aed9a7439640afc67ae60eb6f0de62bbf4e28f"
+    felix.put(
+      lina_raw,
+      felix
+      .read(lina_raw)
+      .replace(
+        old="\"sha256\":\"\{mp3}\",\"size\":12,\"content_type\":\"audio/mpeg\"",
+        new="\"sha256\":\"\{sha}\",\"size\":13,\"content_type\":\"audio/wav\"",
+      ),
+    )
+    @fs.remove("\{felix.dir}/media/2f/\{mp3}")
+    felix.put("media/6a/\{sha}", wav)
+    felix.ok(["check"]) |> ignore
+    let files = world.collected()
+    world.calls() |> ignore
+    assert_true(felix.ok(["fetch"]) is { "changed": false, .. })
+    assert_eq(world.collected(), files)
+    assert_false(world.calls().any(call => call.has_prefix("voice ")))
+    let out = "\{world.top}/voice.wav"
+    assert_true(
+      felix.ok(["file", "\{lina}/82", "--out", out])
+      is { "content_type": "audio/wav", .. },
+    )
+    assert_eq(@fs.read_text(out), wav)
   })
 }
 
