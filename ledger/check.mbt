@@ -122,9 +122,7 @@ fn Ledger::check_sources(self : Ledger, faults : Array[@core.Fault]) -> Unit {
   for chat in self.chats {
     last[chat.chat] = chat.last
     for message in chat.messages {
-      if message.id is Some(id) {
-        messages["\{chat.chat}/\{id}"] = message
-      }
+      messages["\{chat.chat}/\{message.id}"] = message
     }
   }
   for entry in self.entries {
@@ -185,7 +183,7 @@ fn Ledger::check_sources(self : Ledger, faults : Array[@core.Fault]) -> Unit {
 /// or in a transcript of it.
 fn Message::holds(self : Message, words : String) -> Bool {
   self.text.contains(words) ||
-  self.transcripts.any(text => text.contains(words))
+  self.transcripts.any(transcript => transcript.text.contains(words))
 }
 
 ///|

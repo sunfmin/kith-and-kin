@@ -1,0 +1,127 @@
+#!/bin/sh
+# The stand-in of wxread, as `wxread --help` (0.1.18) and wxread's own tests
+# say it answers: doctor, chats, messages, file get and voice, no other. Its
+# WeChat is the JSON file $FAKE_WXREAD, else wechat.json beside this script:
+#
+#   accounts  the accounts logged in; more than one needs --account
+#   findings  what doctor finds wrong
+#   page      how many items a page holds, whatever --limit
+#   chats     as `chats` answers them, the newest first
+#   messages  each chat's, as `messages` answers them, in no order
+#   files     a file's bytes by its id: {text} or {zeros: <how many>}, with its
+#             content_type; {broken: <error>} for one that fails. None for a
+#             file WeChat does not hold.
+#
+# It adds each command line to $FAKE_WXREAD.calls, a JSON array a line. A call
+# whose arguments hold $FAKE_WXREAD_KILL kills the program that ran it.
+# $FAKE_WXREAD_FAULT: `keys`, every read fails as when a key opens nothing.
+here=$(cd "$(dirname "$0")" && pwd)
+world=${FAKE_WXREAD:-$here/wechat.json}
+
+fail() {
+    jq -nc --arg error "$1" '{error: $error}'
+    exit "${2:-1}"
+}
+
+if [ -n "${FAKE_WXREAD:-}" ]; then
+    jq -nc '$ARGS.positional' --args -- "$@" >>"$FAKE_WXREAD.calls"
+fi
+if [ -n "${FAKE_WXREAD_KILL:-}" ]; then
+    case " $* " in
+    *"$FAKE_WXREAD_KILL"*) kill -9 "$PPID"; exit 1 ;;
+    esac
+fi
+
+command=$1
+shift
+if [ "$command" = file ]; then
+    [ "$1" = get ] || fail "unrecognized subcommand" 2
+    shift
+fi
+id= chat= from= to= cursor= out= account= oldest=false
+while [ $# -gt 0 ]; do
+    case $1 in
+    --chat) chat=$2; shift ;;
+    --from) from=$2; shift ;;
+    --to) to=$2; shift ;;
+    --cursor) cursor=$2; shift ;;
+    --out) out=$2; shift ;;
+    --account) account=$2; shift ;;
+    --oldest-first) oldest=true ;;
+    -*) fail "unexpected argument '$1' found" 2 ;;
+    *) id=$1 ;;
+    esac
+    shift
+done
+
+if [ "$command" = doctor ]; then
+    exec jq -c '{ok: (.findings == []), data_dir: {path: "/wechat", from: "default"},
+        accounts: [.accounts[] | {id: ., db_storage: "/wechat/\(.)/db_storage", databases: 3, keyed: 3, unkeyed: []}],
+        keys: {supplied: true, from: "variable", looked: ["WXREAD_KEYS"], databases: 3}, findings: .findings}' "$world"
+fi
+[ "${FAKE_WXREAD_FAULT:-}" != keys ] ||
+    fail "contact/contact.db: no key supplied opens it: run \`sudo wxread keys\`, then supply the keys again"
+if [ -z "$account" ]; then
+    account=$(jq -r 'if (.accounts | length) == 1 then .accounts[0] else "" end' "$world")
+    [ -n "$account" ] || fail "several accounts are logged in: pass --account"
+fi
+
+case $command in
+chats)
+    exec jq -c --arg account "$account" --arg cursor "$cursor" '
+        (.page // 100) as $page | ($cursor | if . == "" then 0 else tonumber end) as $at
+        | {account: $account, chats: .chats[$at:$at + $page],
+           next: (if $at + $page < (.chats | length) then "\($at + $page)" else null end)}' "$world"
+    ;;
+messages)
+    # A date is its midnight in UTC; a time is compared as UTC text.
+    for time in "$from" "$to"; do
+        case $time in
+        "" | ????-??-?? | *Z) ;;
+        *) fail "the stand-in reads times in UTC alone, not $time" 2 ;;
+        esac
+    done
+    jq -e --arg chat "$chat" '.messages | has($chat)' "$world" >/dev/null ||
+        fail "no message database holds the chat $chat: \`wxread chats\` lists the chats"
+    exec jq -c --arg account "$account" --arg chat "$chat" --arg from "$from" --arg to "$to" \
+        --arg cursor "$cursor" --argjson oldest "$oldest" '
+        (.page // 100) as $page | ($cursor | if . == "" then 0 else tonumber end) as $at
+        | (.chats[] | select(.id == $chat) | {id, display_name}) as $named
+        | [.messages[$chat][] | select(.at >= $from and ($to == "" or .at < $to))]
+        | sort_by(.at) | if $oldest then . else reverse end
+        | {account: $account, chat: $named, messages: .[$at:$at + $page],
+           next: (if $at + $page < length then "\($at + $page)" else null end)}' "$world"
+    ;;
+file | voice)
+    [ -n "$out" ] || fail "the following required arguments were not provided: --out <PATH>" 2
+    file=$(jq -c --arg id "$id" '.files[$id]' "$world")
+    broken=$(printf '%s' "$file" | jq -r '.broken? // ""')
+    [ -z "$broken" ] || fail "$broken"
+    if [ "$file" = null ]; then
+        [ "$command" = file ] ||
+            fail "WeChat does not hold the sound of $id: play it once in WeChat on this Mac, then run this again"
+        printf 'a thumbnail' >"$out"
+        exec jq -nc --arg out "$out" '{missing: true,
+            thumbnail: {path: $out, size: 11, sha256: ("0" * 64), content_type: "image/jpeg"},
+            fix: "open the message in WeChat, which downloads it, then run this again"}'
+    fi
+    zeros=$(printf '%s' "$file" | jq -r '.zeros // 0')
+    if [ "$zeros" -gt 0 ]; then
+        head -c "$zeros" /dev/zero >"$out"
+    else
+        printf '%s' "$file" | jq -j .text >"$out"
+    fi
+    size=$(($(wc -c <"$out")))
+    if [ "$command" = voice ]; then
+        exec jq -c --arg account "$account" --arg chat "$chat" --arg id "$id" --arg out "$out" --argjson size "$size" '
+            (.messages[$chat][] | select(.id == $id) | .voice) as $voice
+            | {account: $account, chat: (.chats[] | select(.id == $chat) | {id, display_name}), id: $id, path: $out,
+               format: "wav", duration_ms: $voice.length_ms, size: $size, length_ms: $voice.length_ms,
+               transcription: $voice.transcription}' "$world"
+    fi
+    sha=$(shasum -a 256 "$out" | cut -d' ' -f1)
+    printf '%s' "$file" | jq -c --arg out "$out" --argjson size "$size" --arg sha "$sha" \
+        '{path: $out, size: $size, sha256: $sha, content_type}'
+    ;;
+*) fail "unrecognized subcommand '$command'" 2 ;;
+esac

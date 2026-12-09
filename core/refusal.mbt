@@ -15,6 +15,11 @@ pub(all) enum Refusal {
   NoUpstream
   Conflict
   GitFailed
+  NoWxread
+  WxreadFailed
+  NoStore
+  StoreFailed
+  NoFile
   Syntax
   Layout
   Misplaced
@@ -47,6 +52,11 @@ pub fn Refusal::all() -> Array[Refusal] {
     NoUpstream,
     Conflict,
     GitFailed,
+    NoWxread,
+    WxreadFailed,
+    NoStore,
+    StoreFailed,
+    NoFile,
     Syntax,
     Layout,
     Misplaced,
@@ -90,10 +100,12 @@ fn Refusal::row(self : Refusal) -> (String, String) {
       )
     NotYours =>
       (
-        "not_yours", "A member registers only the chats they collect themselves.",
+        "not_yours", "A member registers, and transcribes, only the chats they collect themselves.",
       )
     Unknown =>
-      ("unknown", "No person, company, deal or member has the id asked for.")
+      (
+        "unknown", "No person, company, deal, member, chat or message has the id asked for.",
+      )
     ChangedSince =>
       (
         "changed_since", "`restore` found the file changed since the write it takes back: putting it back would lose that change.",
@@ -110,6 +122,23 @@ fn Refusal::row(self : Refusal) -> (String, String) {
     GitFailed =>
       (
         "git_failed", "git, or the disk, failed: the message holds what it said.",
+      )
+    NoWxread => ("no_wxread", "`wxread`, which reads WeChat, is not installed.")
+    WxreadFailed =>
+      (
+        "wxread_failed", "`wxread` failed, or answered what this version does not read: the message holds what it said.",
+      )
+    NoStore =>
+      (
+        "no_store", "`ledger.kith` has no `store`, or the environment lacks its credentials.",
+      )
+    StoreFailed =>
+      (
+        "store_failed", "The store refused, did not answer, or gave back other bytes: the message says which.",
+      )
+    NoFile =>
+      (
+        "no_file", "The message has no file, or its file is not kept where this machine can read it.",
       )
     Syntax => ("syntax", "Rule 1: a line of a `.kith` file does not read.")
     Layout =>
@@ -214,7 +243,12 @@ pub fn Refusal::exit_code(
     | Unsaved
     | NoUpstream
     | Conflict
-    | GitFailed => ExitCode::new(1)
+    | GitFailed
+    | NoWxread
+    | WxreadFailed
+    | NoStore
+    | StoreFailed
+    | NoFile => ExitCode::new(1)
     _ => ExitCode::new(3)
   }
 }

@@ -276,6 +276,37 @@ fn Ledger::reviewed(self : Ledger, chat : @kith.Chat) -> Int32 {
 }
 
 ///|
+fn newest_first(messages : Array[@core.Heard]) -> Unit {
+  messages.sort_by((a, b) => {
+    match b.at.lexical_compare(a.at) {
+      0 => (b.chat, b.seq).compare((a.chat, a.seq))
+      order => order
+    }
+  })
+}
+
+///|
+/// The message of `chat` as an answer gives it.
+fn Message::heard(self : Message, chat : @kith.Chat) -> @core.Heard {
+  {
+    source: "\{chat}/\{self.id}",
+    chat: "\{chat}",
+    seq: self.seq,
+    at: self.at,
+    sender: if self.sender_name == "" {
+      self.sender
+    } else {
+      self.sender_name
+    },
+    kind: self.kind,
+    text: self.text,
+    files: self.files,
+    transcripts: self.transcripts.map(transcript => transcript.text),
+    recalled: self.recalled,
+  }
+}
+
+///|
 /// `search`: the journal's records and the raw messages that hold `text`,
 /// whatever its case, the newest first, at most `limit` of each.
 pub fn Ledger::search(
@@ -292,31 +323,13 @@ pub fn Ledger::search(
   let found : Array[@core.Heard] = []
   for chat in self.chats {
     for message in chat.messages {
-      if holds(message.text) || message.transcripts.any(holds) {
-        found.push({
-          source: { value: message.id.map(id => "\{chat.chat}/\{id}"), },
-          chat: "\{chat.chat}",
-          seq: message.seq,
-          at: message.at,
-          sender: if message.sender_name == "" {
-            message.sender
-          } else {
-            message.sender_name
-          },
-          kind: message.kind,
-          text: message.text,
-          transcripts: message.transcripts,
-          recalled: message.recalled,
-        })
+      if holds(message.text) ||
+        message.transcripts.any(transcript => holds(transcript.text)) {
+        found.push(message.heard(chat.chat))
       }
     }
   }
-  found.sort_by((a, b) => {
-    match b.at.lexical_compare(a.at) {
-      0 => (b.chat, b.seq).compare((a.chat, a.seq))
-      order => order
-    }
-  })
+  newest_first(found)
   Found(
     records~,
     messages=FixedArray::from_array(found.iter().take(limit).to_array()),

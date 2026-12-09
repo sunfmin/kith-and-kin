@@ -5,9 +5,12 @@ import {
   "kith-and-kin/core",
   "kith-and-kin/kith",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
+pub fn add(Array[(String, String)], @kith.Chat, Array[Map[String, @json.Json]]) -> Result[Added, Array[@core.Fault]]
+
 pub fn chats(@core.Draft) -> Array[@kith.Chat]
 
 pub fn config(FixedArray[String]) -> Result[String, Array[@core.Fault]]
@@ -18,11 +21,19 @@ pub let default_limit : Int32
 
 pub let default_stages : Array[String]
 
+pub fn digest(String) -> String
+
 pub let directories : Array[String]
 
 pub fn fits_git(Int64, Int64) -> Bool
 
 pub fn layout(Array[(String, String)]) -> Result[Array[Written], Array[@core.Fault]]
+
+pub fn media_path(String) -> String
+
+pub let no_member : @core.Fault
+
+pub fn raw_line(String, String, Map[String, @json.Json]) -> Map[String, @json.Json]
 
 pub fn raw_path(@kith.Chat) -> String
 
@@ -31,13 +42,21 @@ pub fn write(Array[(String, String)], @core.Draft, email~ : String?, today~ : @k
 // Errors
 
 // Types and methods
+pub struct Added {
+  files : Array[(String, String)]
+  lines : Int32
+}
+
 #derive(@debug.Debug)
 pub struct Collected {
   chat : @kith.Chat
   path : String
   messages : FixedArray[Message]
   last : Int32
+  // private fields
 }
+pub fn Collected::by_id(Self) -> Map[String, Message]
+pub fn Collected::spans(Self, Span, Int32?) -> Array[Span]
 
 #derive(@debug.Debug)
 pub struct Entry {
@@ -56,25 +75,34 @@ pub fn Ledger::counts(Self) -> (Int32, Int32)
 pub fn Ledger::faults(Self) -> Array[@core.Fault]
 pub fn Ledger::git_limit(Self) -> Int64
 pub fn Ledger::has_stages(Self, FixedArray[String]) -> Bool
+pub fn Ledger::held(Self, @kith.Chat) -> Collected
+pub fn Ledger::missing(Self, @kith.Id, here~ : Array[String]) -> @core.Answer
+pub fn Ledger::pending(Self, @kith.Chat?, Int32) -> @core.Answer
 pub fn Ledger::promises(Self, @kith.Date, overdue~ : Bool, by~ : String?) -> @core.Answer
 pub fn Ledger::quiet(Self, @kith.Date, Int32) -> @core.Answer
 pub fn Ledger::read(Array[(String, String)], pushed? : Array[(String, String)]) -> Self
+pub fn Ledger::registered(Self) -> Array[Registered]
 pub fn Ledger::search(Self, String, Int32) -> @core.Answer
 pub fn Ledger::show(Self, @kith.Date, String, Int32) -> @core.Answer
+pub fn Ledger::store(Self) -> Store?
+pub fn Ledger::untranscribed(Self, @kith.Id) -> @core.Answer
 pub fn Ledger::who(Self, String) -> @kith.Id?
 
 #derive(@debug.Debug)
 pub struct Message {
-  id : String?
+  id : String
   seq : Int32
   at : String
   sender : String
   sender_name : String
   kind : String
   text : String
-  transcripts : FixedArray[String]
+  files : FixedArray[@core.Carried]
+  transcripts : FixedArray[Transcript]
   recalled : Bool
 }
+pub fn Message::has_words(Self) -> Bool
+pub fn Message::lacks(Self, file? : String) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub enum Place {
@@ -85,6 +113,29 @@ pub enum Place {
   Media
 }
 pub fn Place::of(String) -> Self?
+
+pub struct Registered {
+  chat : @kith.Chat
+  from : @kith.Date
+  until : @kith.Date?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Span {
+  from : String
+  to : String?
+}
+
+pub struct Store {
+  address : String
+  region : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Transcript {
+  text : String
+  by : String
+}
 
 pub struct Written {
   path : String

@@ -45,6 +45,7 @@ pub struct Date {
 }
 pub fn Date::month_text(Self) -> String
 pub fn Date::parse(StringView) -> Self?
+pub fn Date::plus(Self, Int32) -> Self
 pub fn Date::since(Self, Self) -> Int32
 pub impl Show for Date
 

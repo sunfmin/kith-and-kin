@@ -79,6 +79,24 @@ pub impl ToJson for Request with fn to_json(self) {
     Quiet(days~, date~) => { "command": "quiet", "days": days, "date": date }
     Search(text~, limit~) =>
       { "command": "search", "text": text, "limit": limit }
+    Fetch(again~, whole~, dry_run~) =>
+      { "command": "fetch", "again": again, "whole": whole, "dry_run": dry_run }
+    Candidates(limit~) => { "command": "candidates", "limit": limit }
+    Missing => { "command": "missing" }
+    Offload(dry_run~) => { "command": "offload", "dry_run": dry_run }
+    File(source~, file~, out~) =>
+      { "command": "file", "source": source, "file": file, "out": out }
+    Untranscribed => { "command": "untranscribed" }
+    Transcript(source~, text~, by~, dry_run~) =>
+      {
+        "command": "transcript",
+        "source": source,
+        "text": text,
+        "by": by,
+        "dry_run": dry_run,
+      }
+    Pending(chat~, limit~) =>
+      { "command": "pending", "chat": chat, "limit": limit }
   }
 }
 
@@ -143,6 +161,31 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
       Quiet(days=read(given, path, "days"), date=read(given, path, "date"))
     "search" =>
       Search(text=read(given, path, "text"), limit=read(given, path, "limit"))
+    "fetch" =>
+      Fetch(
+        again=read(given, path, "again"),
+        whole=read(given, path, "whole"),
+        dry_run=read(given, path, "dry_run"),
+      )
+    "candidates" => Candidates(limit=read(given, path, "limit"))
+    "missing" => Missing
+    "offload" => Offload(dry_run=read(given, path, "dry_run"))
+    "file" =>
+      File(
+        source=read(given, path, "source"),
+        file=read(given, path, "file"),
+        out=read(given, path, "out"),
+      )
+    "untranscribed" => Untranscribed
+    "transcript" =>
+      Transcript(
+        source=read(given, path, "source"),
+        text=read(given, path, "text"),
+        by=read(given, path, "by"),
+        dry_run=read(given, path, "dry_run"),
+      )
+    "pending" =>
+      Pending(chat=read(given, path, "chat"), limit=read(given, path, "limit"))
     _ => raise path.error("no command `\{command}`")
   }
 }
@@ -222,6 +265,10 @@ fn irreversible(
 }
 
 ///|
+/// Why no command takes a raw line back.
+let only_grows : String = "a raw file only grows: a line added is there for good"
+
+///|
 /// An answer prints its fields alone, with no tag naming it.
 pub impl ToJson for Answer with fn to_json(self) {
   match self {
@@ -270,6 +317,48 @@ pub impl ToJson for Answer with fn to_json(self) {
     Quiet(quiet) => { "quiet": quiet }
     Found(records~, messages~, total~) =>
       { "records": records, "messages": messages, "total": total }
+    Fetched(chats~, failed~) => {
+      let changed = chats.any(chat => chat.lines > 0)
+      irreversible(
+        {
+          "changed": ToJson::to_json(changed),
+          "chats": ToJson::to_json(chats),
+          "failed": ToJson::to_json(failed),
+        },
+        changed,
+        only_grows,
+      )
+    }
+    Candidates(candidates) => { "candidates": candidates }
+    Missing(missing~, waiting~) => { "missing": missing, "waiting": waiting }
+    Offloaded(files) =>
+      irreversible(
+        {
+          "changed": ToJson::to_json(files.length() > 0),
+          "moved": ToJson::to_json(files),
+        },
+        files.length() > 0,
+        "no command moves a file back into git: `\{binary} file` writes one from the store",
+      )
+    File(path~, file) =>
+      {
+        "path": path,
+        "sha256": file.sha256,
+        "size": file.size,
+        "content_type": file.content_type,
+        "name": file.name,
+      }
+    Untranscribed(messages) => { "untranscribed": messages }
+    Transcribed(file) =>
+      irreversible(
+        {
+          "changed": ToJson::to_json(file.value is Some(_)),
+          "added_to": ToJson::to_json(file),
+        },
+        file.value is Some(_),
+        only_grows,
+      )
+    Pending(pending, left~) => { "pending": pending, "left": left }
     Refused(error~, faults~) => { "error": error, "faults": faults }
   }
 }
@@ -313,6 +402,28 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
       pushed=read(given, path, "pushed"),
       left=read(given, path, "left"),
     )
+  } else if has("failed") {
+    Fetched(
+      chats=read(given, path, "chats"),
+      failed=read(given, path, "failed"),
+    )
+  } else if has("candidates") {
+    Candidates(read(given, path, "candidates"))
+  } else if has("waiting") {
+    Missing(
+      missing=read(given, path, "missing"),
+      waiting=read(given, path, "waiting"),
+    )
+  } else if has("moved") {
+    Offloaded(read(given, path, "moved"))
+  } else if has("path") {
+    File(path=read(given, path, "path"), @json.from_json(json, path~))
+  } else if has("untranscribed") {
+    Untranscribed(read(given, path, "untranscribed"))
+  } else if has("added_to") {
+    Transcribed(read(given, path, "added_to"))
+  } else if has("pending") {
+    Pending(read(given, path, "pending"), left=read(given, path, "left"))
   } else if has("id") {
     Shown(@json.from_json(json, path~))
   } else if has("promises") {

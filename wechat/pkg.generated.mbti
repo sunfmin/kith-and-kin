@@ -1,0 +1,50 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kith-and-kin/wechat"
+
+import {
+  "kith-and-kin/core",
+  "kith-and-kin/ledger",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn chats(@json.Json) -> Page[Chat] raise Unread
+
+pub fn doctor(@json.Json) -> (Array[@core.Finding], Array[String]) raise Unread
+
+pub fn messages(@json.Json) -> Page[Message] raise Unread
+
+// Errors
+pub(all) suberror Unread {
+  Unread(String)
+}
+
+// Types and methods
+pub struct Chat {
+  id : String
+  name : String
+  folder : Bool
+}
+
+pub struct File {
+  id : String
+  name : String
+  voice : Bool
+  present : Bool
+}
+
+pub struct Message {
+  id : String
+  files : Array[File]
+  // private fields
+}
+pub fn Message::lines(Self, Map[String, @ledger.Message]) -> Array[Map[String, @json.Json]]
+
+pub struct Page[T] {
+  items : Array[T]
+  next : String?
+}
+
+// Type aliases
+
+// Traits

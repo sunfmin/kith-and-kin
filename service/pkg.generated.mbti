@@ -6,7 +6,13 @@ import {
 }
 
 // Values
+pub let account_variable : String
+
 pub async fn handle(@core.Request, dir~ : String?) -> @core.Answer
+
+pub let store_key : String
+
+pub let store_secret : String
 
 // Errors
 

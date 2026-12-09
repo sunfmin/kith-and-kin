@@ -128,12 +128,12 @@ fn sample() -> Map[String, String] {
       "raw/wechat/felix/wxid_abc123/2026-12.jsonl",
       (
         #|{"seq":1,"line":"message","id":"7312345","at":"2026-12-02T01:00:00Z","sender":{"id":"wxid_abc123","name":"张伟"},"kind":"text","text":"好的，一月预算下来我们就签合同"}
-        #|{"seq":2,"line":"message","id":"7312346","at":"2026-12-02T01:01:00Z","sender":{"id":"wxid_abc123","name":"张伟"},"kind":"voice","text":"","fields":{"length_ms":2100}}
-        #|{"seq":3,"line":"file","of":"7312346","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","size":0,"content_type":"audio/mpeg","name":"a.mp3"}
+        #|{"seq":2,"line":"message","id":"7312346","at":"2026-12-02T01:01:00Z","sender":{"id":"wxid_abc123","name":"张伟"},"kind":"voice","text":"","fields":{"length_ms":2100},"files":["7312346"]}
+        #|{"seq":3,"line":"file","of":"7312346","file":"7312346","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","size":0,"content_type":"audio/mpeg","name":"a.mp3"}
         #|{"seq":4,"line":"transcript","of":"7312346","text":"报价单发我，合同也发","by":"whisper"}
         #|{"seq":5,"line":"message","id":"7312347","at":"2026-12-02T02:00:00.5Z","sender":{"id":"wxid_felix","name":"Felix"},"kind":"text","text":"合同 ABC 发错了"}
         #|{"seq":6,"line":"recalled","of":"7312347"}
-        #|{"seq":8,"line":"message","id":null,"at":"2026-12-06T02:00:00Z","sender":null,"kind":"system","text":"notice"}
+        #|{"seq":8,"line":"message","id":"x1","at":"2026-12-06T02:00:00Z","sender":null,"kind":"system","text":"notice"}
         #|
       ),
     ),
@@ -515,9 +515,7 @@ test "search finds the late, the transcribed and the recalled, newest first" {
   assert_eq([ for one in records => "\{one.file}:\{one.line}" ], ["\{felix}:3"])
   assert_eq(
     [
-      for one in messages => {
-        "\{one.seq} \{one.source.value.unwrap()} \{one.recalled}"
-      }
+      for one in messages => "\{one.seq} \{one.source} \{one.recalled}"
     ],
     [
       "5 wechat:felix/wxid_abc123/7312347 true", "2 wechat:felix/wxid_abc123/7312346 false",
