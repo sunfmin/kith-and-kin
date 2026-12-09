@@ -80,7 +80,10 @@ let nothing : (String, Array[String], String) = ("nothing", [], "")
 ///|
 async test "wait answers a chat once it is still, with all that was said" {
   waiting(world => {
+    // With nothing to answer, it waits its whole timeout.
+    let began = @async.now()
     assert_eq(world.open(), nothing)
+    assert_true(@async.now() - began >= 1000L)
     world.say("wxid_lina", "wxid_lina", "one", ago=5)
     // The last two in one second, the third once the second was seen.
     @async.sleep(1000 - (@async.now() % 1000L).to_int())
@@ -451,6 +454,25 @@ async test "ledgers of two trades, in their own words, pass every command" {
           reached.length() == stages.length(),
           msg=found.stringify(),
         )
+        // Of two given, both must hold, whichever comes last.
+        let other = if allowed.is_empty() {
+          Some("not \{value}")
+        } else {
+          allowed.get(1)
+        }
+        if other is Some(other) {
+          assert_true(
+            ok([
+              "list",
+              kind,
+              "--field",
+              "\{name}=\{other}",
+              "--field",
+              "\{name}=\{value}",
+            ])
+            is { "listed": [], .. },
+          )
+        }
       }
       assert_eq(
         felix.refused(["set", "li-na", "undeclared", "--value", "x"]).code,

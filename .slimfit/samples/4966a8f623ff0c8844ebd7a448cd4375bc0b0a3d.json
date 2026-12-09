@@ -1,0 +1,29 @@
+{
+  "tip": "4966a8f623ff0c8844ebd7a448cd4375bc0b0a3d",
+  "from": "1abcb90ee6f0bd8ea1f6a9eb14171b0588349a5e",
+  "pool": 304,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "ledger/wait.mbt:87:25: replace + with - in Turn::ready [m-945aef22768addf2]",
+        "outcome": "killed"
+      },
+      {
+        "name": "kith/date.mbt:159:51: replace && with || in instant [m-9003d2c40b70d11b]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "service/sync.mbt:250:10: replace files.is_empty() with false in pull [m-b7d6682f4ed6c8e4]",
+        "outcome": "survived"
+      },
+      {
+        "name": "service/wxread.mbt:145:6: replace bytes[:].has_prefix(b\"#!OPUS_RAW_V1\") with false in raw_voice_type [m-c51981ee79ea3966]",
+        "outcome": "killed"
+      },
+      {
+        "name": "ledger/wait.mbt:70:8: replace mine(sender) with true in Ledger::turn [m-848eb747fe64e9fa]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

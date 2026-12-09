@@ -769,22 +769,28 @@ async test "what keeps wxread from answering is passed on, with its fix" {
 }
 
 ///|
-async test "a voice message WeChat keeps as Opus falls back to --raw" {
-  wechat(world => {
-    let { felix, .. } = world
-    world.change(
-      (
-        #|.files["82"] = {text: "#!OPUS_RAW_V1\u0002\u0001\u0000opus-bytes", raw_only: true}
-      ),
-    )
-    let fetched = felix.ok(["fetch"])
-    guard fetched is { "failed": [], .. } else { fail(fetched.stringify()) }
-    let out = "\{world.top}/opus.bin"
-    let got = felix.ok(["file", "\{lina}/82", "--out", out])
-    guard got is { "content_type": "audio/opus", .. } else {
-      fail(got.stringify())
-    }
-    assert_true(@fs.read_binary(out)[:].has_prefix(b"#!OPUS_RAW_V1"))
-    felix.ok(["check"]) |> ignore
-  })
+async test "a voice message WeChat keeps as Opus or SILK falls back to --raw" {
+  for
+    kept in [
+      ("#!OPUS_RAW_V1", "audio/opus"),
+      ("#!SILK_V3", "audio/silk"),
+      ("\\u0002#!SILK_V3", "audio/silk"),
+    ] {
+    let (head, content_type) = kept
+    wechat(world => {
+      let { felix, .. } = world
+      world.change(
+        ".files[\"82\"] = {text: \"\{head}\\u0001bytes\", raw_only: true}",
+      )
+      let fetched = felix.ok(["fetch"])
+      guard fetched is { "failed": [], .. } else { fail(fetched.stringify()) }
+      let out = "\{world.top}/voice.bin"
+      let got = felix.ok(["file", "\{lina}/82", "--out", out])
+      guard got is { "content_type": String(got), .. } else {
+        fail(got.stringify())
+      }
+      assert_eq(got, content_type, msg=head)
+      felix.ok(["check"]) |> ignore
+    })
+  }
 }
