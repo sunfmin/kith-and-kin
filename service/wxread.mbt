@@ -99,16 +99,28 @@ fn option(name : String, value : String?) -> Array[String] {
 }
 
 ///|
-/// Writes a file of a message of `chat` at `out`, a voice message's as a WAV,
-/// and answers its content type; none when WeChat does not hold it.
+/// Writes a file of a message of `chat` at `out`, a voice message's as a WAV
+/// (or as WeChat keeps it when `wxread` cannot decode it as SILK), and answers
+/// its content type; none when WeChat does not hold it.
 async fn wechat_file(
   chat : String,
   file : @wechat.File,
   out : String,
 ) -> String? {
   if file.voice {
-    wxread(["voice", file.id, "--chat", chat, "--out", out]) |> ignore
-    return Some("audio/wav")
+    let decoded = try {
+      wxread(["voice", file.id, "--chat", chat, "--out", out]) |> ignore
+      true
+    } catch {
+      Stop(Refused(error~, faults~)) if faults[0].code is WxreadFailed &&
+        error.contains("--raw") => false
+      error => raise error
+    }
+    if decoded {
+      return Some("audio/wav")
+    }
+    wxread(["voice", file.id, "--chat", chat, "--raw", "--out", out]) |> ignore
+    return Some(raw_voice_type(out))
   }
   match wxread(["file", "get", file.id, "--out", out]) {
     // What is at `out` then is a thumbnail, or nothing.
@@ -120,6 +132,23 @@ async fn wechat_file(
         "`wxread file get` answered `\{answer.stringify()}`",
         "run `brew upgrade sunfmin/tap/\{@core.binary}`, then run this again",
       )
+  }
+}
+
+///|
+/// The content type of a raw voice file written by `wxread voice --raw`, by its
+/// leading bytes.
+async fn raw_voice_type(path : String) -> String {
+  let bytes = @fs.read_binary(path) catch {
+    _ => return "application/octet-stream"
+  }
+  if bytes[:].has_prefix(b"#!OPUS_RAW_V1") {
+    "audio/opus"
+  } else if bytes[:].has_prefix(b"#!SILK_V3") ||
+    bytes[:].has_prefix(b"\x02#!SILK_V3") {
+    "audio/silk"
+  } else {
+    "application/octet-stream"
   }
 }
 

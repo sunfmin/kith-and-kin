@@ -1,0 +1,40 @@
+{
+  "tree": "0292347b651563d56ea04315cb342bd15d5fd246+3e6459dded8c0f2e",
+  "picker": "codex:01a258c3-3b81-7e10-a00b-4b0867a6a6a8:default",
+  "author": "claude-code:bdd17e6e-41ef-536d-bd52-1204ddfe55f6:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "cmd/main/main.mbt:212:6: replace number < 1 with false in number [m-149aa7b5b49bb795]",
+        "why": "Positive limits never exercise the refusal for zero, negative values, or text that fails to parse.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "kith/kind.mbt:230:20: replace && with || in Field::refuses [m-871fc7043857a6cb]",
+        "why": "Valid member emails and duplicate-email checks can pass while a single word without an @ is accepted as an email.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "wechat/wechat.mbt:134:8: replace json is Object(_) with true in Message::read [m-5f3a127e94ee8a28]",
+        "why": "The malformed-response tests cover an absent message payload, leaving room for a present scalar payload to be accepted.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "service/store.mbt:119:25: replace && with || in Store::put [m-ed4a9221bce33f41]",
+        "why": "A HEAD response of 200 with the wrong byte count would skip the upload, a case distinct from same-size corruption detected on readback.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "service/sync.mbt:277:16: replace @ledger.Place::of(at.file) is Some(Raw(_, _)) with false in brought [m-503cec218d1638e1]",
+        "why": "The raw rollback test checks the fault and commit, then runs the recovery commands directly, so it could miss advice to run sync on a revert that sync itself refuses.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 6086
+}

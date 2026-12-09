@@ -494,6 +494,9 @@ async test "with a store and without, the lines are the same and the files move"
       world.configure(store)
       let dry = world.felix.ok(["offload", "--dry-run"])
       assert_eq(world.collected(), files)
+      // An object cut short is there, and is not the file: it is put again.
+      let here : Clone = { ..world.felix, dir: world.top, }
+      here.put("s3/bucket/team/one/\{media[0]}", "cut")
       let moved = world.felix.ok(["offload"])
       assert_eq(moved, dry)
       assert_true(moved is { "changed": true, "undo": Null, .. })
@@ -762,5 +765,26 @@ async test "what keeps wxread from answering is passed on, with its fix" {
     let none = world.with_env({ "PATH": bare })
     assert_eq(none.felix.refused(["fetch"]).code, NoWxread)
     assert_eq(none.felix.refused(["candidates"]).code, NoWxread)
+  })
+}
+
+///|
+async test "a voice message WeChat keeps as Opus falls back to --raw" {
+  wechat(world => {
+    let { felix, .. } = world
+    world.change(
+      (
+        #|.files["82"] = {text: "#!OPUS_RAW_V1\u0002\u0001\u0000opus-bytes", raw_only: true}
+      ),
+    )
+    let fetched = felix.ok(["fetch"])
+    guard fetched is { "failed": [], .. } else { fail(fetched.stringify()) }
+    let out = "\{world.top}/opus.bin"
+    let got = felix.ok(["file", "\{lina}/82", "--out", out])
+    guard got is { "content_type": "audio/opus", .. } else {
+      fail(got.stringify())
+    }
+    assert_true(@fs.read_binary(out)[:].has_prefix(b"#!OPUS_RAW_V1"))
+    felix.ok(["check"]) |> ignore
   })
 }

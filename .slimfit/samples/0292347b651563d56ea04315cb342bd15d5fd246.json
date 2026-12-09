@@ -1,0 +1,29 @@
+{
+  "tip": "0292347b651563d56ea04315cb342bd15d5fd246",
+  "from": "6fd0f1402c14a05638e48e783774da673bb83007",
+  "pool": 946,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "service/fetch.mbt:330:33: replace true with false in file [m-f337458b255b9fc1]",
+        "outcome": "killed"
+      },
+      {
+        "name": "kith/file.mbt:62:22: replace record is Some(_) with false in File::parse [m-35e79003cb16216b]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/service.mbt:63:10: replace only is Some(None) with false in answer [m-8f036ed1140d7284]",
+        "outcome": "survived"
+      },
+      {
+        "name": "ledger/ledger.mbt:101:25: replace place is Journal(_, by) with true in Ledger::read [m-d2e604304926ac55]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "ledger/query.mbt:183:12: replace entry.record.head is (Person(of_) | Deal(of_)) && entry.record.values(\"company\").contains(id) with false in Ledger::show [m-f7f29b7444059c27]",
+        "outcome": "unviable"
+      }
+    ]
+  }
+}
