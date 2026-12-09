@@ -10,23 +10,54 @@ import {
 // Values
 pub let binary : String
 
-pub fn[T : @json.FromJson] optional_from(@json.Json?, @json.DecodeContext) -> T? raise @json.JsonDecodeError
+pub let format_topic : String
 
-pub fn[T : @json.ToJson] optional_json(T?) -> @json.Json
+pub let readers : String
 
 // Errors
 
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub(all) enum Answer {
-  Doctor(findings~ : FixedArray[Finding])
+  Doctor(ledger~ : Optional[String], who~ : Optional[String], findings~ : FixedArray[Finding])
+  Wrote(files~ : FixedArray[String], record~ : Optional[String], undo~ : FixedArray[String], readers~ : Optional[String])
+  Made(ledger~ : String, files~ : FixedArray[String])
+  Checked(records~ : Int32, messages~ : Int32)
+  Synced(files~ : FixedArray[String], pulled~ : Int32, pushed~ : Int32, left~ : FixedArray[Left])
+  Shown(Shown)
+  Promises(FixedArray[Promised])
+  Quiet(FixedArray[Silent])
+  Found(records~ : FixedArray[Cited], messages~ : FixedArray[Heard], total~ : Int32)
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }
 pub fn Answer::exit_code(Self) -> ExitCode
+pub fn Answer::faults(Array[Fault]) -> Self
 pub fn Answer::refuse(Refusal, String, String) -> Self
 pub fn Answer::usage(String) -> Self
 pub impl @json.FromJson for Answer
 pub impl @json.ToJson for Answer
+
+#derive(Eq, @debug.Debug)
+pub(all) struct At {
+  file : String
+  line : Int32
+  also : String?
+  commit : String?
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Cited {
+  file : String
+  line : Int32
+  record : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Draft {
+  Profile(kind~ : String, id~ : String, fields~ : FixedArray[Given])
+  Collect(channel~ : String, chat~ : String, by~ : Optional[String], from~ : String, until~ : Optional[String])
+  Journal(kind~ : String, words~ : FixedArray[String], said~ : Said)
+}
 
 #derive(Eq, @debug.Debug)
 pub struct ExitCode {
@@ -40,21 +71,95 @@ pub(all) struct Fault {
   code : Refusal
   message : String
   fix : String
+  at : At?
 }
 pub impl @json.FromJson for Fault
 pub impl @json.ToJson for Fault
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Finding {
   finding : String
   fix : String
 }
-pub impl @json.FromJson for Finding
-pub impl @json.ToJson for Finding
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Given {
+  field : String
+  value : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Heard {
+  source : Optional[String]
+  chat : String
+  seq : Int32
+  at : String
+  sender : String
+  kind : String
+  text : String
+  transcripts : FixedArray[String]
+  recalled : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Left {
+  file : String
+  size : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Optional[T] {
+  value : T?
+}
+pub impl[T : @json.FromJson] @json.FromJson for Optional[T]
+pub impl[T : @json.ToJson] @json.ToJson for Optional[T]
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Promised {
+  promise : String
+  date : String
+  from : String
+  to : String
+  due : Optional[String]
+  overdue : Bool
+  text : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Read {
+  chat : String
+  seq : Int32
+  reviewed : Int32
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Refusal {
   Usage
+  NoLedger
+  LedgerThere
+  NoGit
+  NoMember
+  NotYours
+  Unknown
+  ChangedSince
+  Unsaved
+  NoUpstream
+  Conflict
+  GitFailed
+  Syntax
+  Layout
+  Misplaced
+  NoProfile
+  HeldTwice
+  NoSource
+  NotVerbatim
+  NotOpen
+  NoStage
+  RawLine
+  RawSeq
+  RawChanged
+  NotCollected
+  GroupTwice
 }
 pub fn Refusal::all() -> Array[Self]
 pub fn Refusal::exit_code(Self) -> ExitCode
@@ -65,9 +170,47 @@ pub impl @json.ToJson for Refusal
 #derive(Eq, @debug.Debug)
 pub(all) enum Request {
   Doctor
+  Init(stages~ : FixedArray[String], dry_run~ : Bool)
+  Write(Draft, dry_run~ : Bool)
+  Fmt(dry_run~ : Bool)
+  Restore(file~ : String, from~ : String, to~ : String, dry_run~ : Bool)
+  Check
+  Sync(dry_run~ : Bool)
+  Show(id~ : String, limit~ : Int32)
+  Promises(overdue~ : Bool, by~ : Optional[String], date~ : Optional[String])
+  Quiet(days~ : Int32, date~ : Optional[String])
+  Search(text~ : String, limit~ : Int32)
 }
 pub impl @json.FromJson for Request
 pub impl @json.ToJson for Request
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Said {
+  date : Optional[String]
+  text : String
+  quote : FixedArray[String]
+  source : FixedArray[String]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Shown {
+  kind : String
+  id : String
+  fields : FixedArray[Given]
+  stage : Optional[String]
+  last_contact : Optional[String]
+  promises : FixedArray[Promised]
+  chats : FixedArray[Read]
+  records : FixedArray[Cited]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Silent {
+  person : String
+  name : String
+  last_contact : Optional[String]
+  days : Optional[Int32]
+}
 
 // Type aliases
 
