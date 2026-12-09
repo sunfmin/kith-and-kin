@@ -76,7 +76,7 @@ missing)
     ;;
 voice)
     set -- $(find_file '.kind == "voice" and .voice.file_present')
-    ask voice "$2" --chat "$1" --out "$out/file" | jq -c '{format}'
-    head -c 4 "$out/file"
+    ask voice "$2" --chat "$1" --format mp3 --out "$out/file" | jq -c '{format}'
+    [ -s "$out/file" ] && echo written
     ;;
 esac

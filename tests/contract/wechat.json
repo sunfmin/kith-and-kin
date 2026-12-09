@@ -33,12 +33,12 @@
     ]
   },
   "files": {
-    "82": {"text": "RIFF sound 82", "content_type": "audio/silk"},
+    "82": {"text": "mp3 sound 82", "content_type": "audio/silk"},
     "83": {"text": "image 83", "content_type": "image/jpeg"},
     "87": {"text": "%PDF-1.7", "content_type": "application/pdf"},
     "note:88:0": {"text": "<p/>", "content_type": "text/html"},
     "note:88:2": {"text": "image 88", "content_type": "image/png"},
-    "89": {"text": "RIFF sound 89", "content_type": "audio/silk"},
+    "89": {"text": "mp3 sound 89", "content_type": "audio/silk"},
     "90": {"text": "GIF89a", "content_type": "image/gif"},
     "91": {"text": "video 91", "content_type": "video/mp4"}
   }

@@ -543,9 +543,9 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Writes a file that a message carries to a path, from this clone or from the store.
           #|
-          #|Run it to look at an image, or to hear or transcribe a voice message, which is a WAV. The store's needs its credentials, as `kith-and-kin fetch` says, and its bytes are checked against their SHA-256.
+          #|Run it to look at an image, or to hear or transcribe a voice message, which is an MP3: a transcriber that takes only WAV needs it converted first. The store's needs its credentials, as `kith-and-kin fetch` says, and its bytes are checked against their SHA-256.
           #|
-          #|It answers `{"path": "/tmp/a.wav", "sha256": "…", "size": 100844, "content_type": "audio/wav", "name": ""}`, `name` the one it was sent under, `""` for none. A file already at `--out` is replaced. It refuses `no_file` when the message carries none, or it is not kept where this machine can read it.
+          #|It answers `{"path": "/tmp/a.mp3", "sha256": "…", "size": 12636, "content_type": "audio/mpeg", "name": ""}`, `name` the one it was sent under, `""` for none. A file already at `--out` is replaced. It refuses `no_file` when the message carries none, or it is not kept where this machine can read it.
         ),
         args=[
           @help.Arg::positional(
