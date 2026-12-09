@@ -709,7 +709,7 @@ async test "candidates are the chats not registered, by name and id alone" {
     assert_true(
       felix.ok(["candidates", "--limit", "1"]) is { "candidates": [_], .. },
     )
-    assert_true(world.calls().all(call => call.has_prefix("chats")))
+    assert_true(world.calls().all(call => call.has_prefix("chats --no-recent")))
     assert_eq(world.collected(), Map([]))
   })
 }
@@ -765,6 +765,25 @@ async test "what keeps wxread from answering is passed on, with its fix" {
     let none = world.with_env({ "PATH": bare })
     assert_eq(none.felix.refused(["fetch"]).code, NoWxread)
     assert_eq(none.felix.refused(["candidates"]).code, NoWxread)
+  })
+}
+
+///|
+async test "a wxread too old to list chats alone is answered with the upgrade" {
+  wechat(world => {
+    world.change(".old = true")
+    for args in [["wait", "--timeout", "1"], ["candidates"]] {
+      let fault = world.felix.refused(args)
+      assert_eq(fault.code, WxreadFailed)
+      assert_true(
+        fault.message.contains("older than 0.1.20"),
+        msg=fault.message,
+      )
+      assert_true(
+        fault.fix.contains("brew upgrade sunfmin/tap/wxread"),
+        msg=fault.fix,
+      )
+    }
   })
 }
 

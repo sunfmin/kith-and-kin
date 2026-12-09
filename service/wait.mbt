@@ -141,11 +141,7 @@ async fn listening() -> Unit {
 async fn Wait::look(self : Wait, ledger : @ledger.Ledger) -> Json {
   let known = self.seen.values().map(chat => chat.last).maximum()
   for cursor = None {
-    let answer = wxread(
-      ["chats", ..option("--cursor", cursor)],
-      within=self.within,
-    )
-    let page = reading(() => @wechat.chats(answer))
+    let (page, answer) = wechat_chats(cursor, within=self.within)
     for chat in page.items {
       self.seen[chat.id] = chat
     }
