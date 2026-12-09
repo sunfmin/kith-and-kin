@@ -60,6 +60,12 @@
       "metric": "uncovered_lines",
       "level": 1049.0,
       "reason": "the rise is the product built on the skeleton: ledger writes, sync, WeChat fetch, offload and wait, whose service layer (service/*.mbt, cmd/main/main.mbt) runs only inside the spawned main.exe that the cmd/main wbtests assert on end to end; the large spans are kept as run through the built program"
+    },
+    {
+      "suite": "moonbit",
+      "metric": "test_seconds",
+      "level": 59.873,
+      "reason": "the rise bought the end-to-end tests of ledger writes, sync, fetch, offload and wait through the real main.exe, real git and the wxread/S3 stand-ins, and the tests that kill the mutants of two promotions; the CPU is the spawned processes' (moonbit splits it evenly over the 93 tests, so the named ones are no hotspot), and a no-op moon build per test costs 0.05s, so no test gets cheaper without testing less"
     }
   ],
   "measured": {
