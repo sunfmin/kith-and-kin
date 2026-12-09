@@ -4,9 +4,12 @@ package "kith-and-kin/cmd/main"
 // Values
 
 // Errors
+type Usage
 
 // Types and methods
 type Command
+
+type Form
 
 // Type aliases
 

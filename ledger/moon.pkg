@@ -1,0 +1,14 @@
+// A ledger, pure: what its files together say, the rules they keep, what a
+// write leaves of them. Each function takes the files' text.
+import {
+  "kith-and-kin/core",
+  "kith-and-kin/kith",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+}
+
+import {
+  "kith-and-kin/help",
+} for "test"
+
+proof_enabled = true

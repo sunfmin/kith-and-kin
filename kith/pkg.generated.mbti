@@ -1,0 +1,168 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kith-and-kin/kith"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn days_in_month(Int32, Int32) -> Int32
+
+pub fn leap(Int32) -> Bool
+
+pub fn mib(StringView) -> Int32?
+
+pub let name_limit : Int32
+
+pub fn print(ArrayView[Block]) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct Block {
+  comments : FixedArray[String]
+  record : Record?
+}
+pub fn Block::new(Array[String], Record) -> Self
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Chat {
+  channel : String
+  by : Id
+  id : String
+}
+pub fn Chat::group(Self) -> Bool
+pub fn Chat::new(StringView, StringView, StringView) -> Self?
+pub fn Chat::parse(StringView) -> Self?
+pub impl Show for Chat
+
+#derive(Compare, Eq, @debug.Debug)
+pub struct Date {
+  year : Int32
+  month : Int32
+  day : Int32
+}
+pub fn Date::month_text(Self) -> String
+pub fn Date::parse(StringView) -> Self?
+pub fn Date::since(Self, Self) -> Int32
+pub impl Show for Date
+
+#derive(Eq, @debug.Debug)
+pub struct Field {
+  name : String
+  required : Bool
+  many : Bool
+  help : String
+  // private fields
+}
+
+pub struct File {
+  blocks : FixedArray[Block]
+  starts : FixedArray[Int32]
+  flaws : FixedArray[Flaw]
+}
+pub fn File::parse(String) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct Flaw {
+  line : Int32
+  message : String
+  fix : String
+}
+
+#derive(Eq, @debug.Debug)
+pub enum Head {
+  Ledger
+  Store
+  Member(Id)
+  Person(Id)
+  Company(Id)
+  Deal(Id)
+  Collect(chat~ : Chat, from~ : Date, until~ : Date?)
+  Talk(on~ : Date, person~ : Id, by~ : Id)
+  Fact(on~ : Date, about~ : Id, by~ : Id)
+  Promise(on~ : Date, id~ : PromiseId, from~ : Id, to~ : Id, due~ : Date?)
+  Done(on~ : Date, id~ : PromiseId)
+  Drop(on~ : Date, id~ : PromiseId)
+  Stage(on~ : Date, deal~ : Id, stage~ : String, by~ : Id)
+  Reviewed(on~ : Date, chat~ : Chat, seq~ : Int32, by~ : Id)
+}
+pub fn Head::kind(Self) -> Kind
+pub fn Head::on(Self) -> Date?
+pub fn Head::read(Array[String]) -> Result[Self, Flaw]
+pub impl Show for Head
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Id {
+  text : String
+}
+pub fn Id::parse(StringView) -> Self?
+pub impl Show for Id
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Kind {
+  Ledger
+  Store
+  Member
+  Person
+  Company
+  Deal
+  Collect
+  Talk
+  Fact
+  Promise
+  Done
+  Drop
+  Stage
+  Reviewed
+}
+pub fn Kind::all() -> Array[Self]
+pub fn Kind::fields(Self) -> Array[Field]
+pub fn Kind::form(Self) -> String
+pub fn Kind::says(Self) -> String
+pub fn Kind::word(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub enum Line {
+  Field(String, String)
+  Text(String)
+  Quote(String)
+  From(Source)
+  Comment(String)
+}
+pub fn Line::comment(String) -> Self
+pub fn Line::field(String, String) -> Self
+pub fn Line::quote(StringView) -> Result[Self, Flaw]
+pub fn Line::source(StringView) -> Result[Self, Flaw]
+pub fn Line::text(String) -> Array[Self]
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct PromiseId {
+  text : String
+}
+pub fn PromiseId::parse(StringView) -> Self?
+pub impl Show for PromiseId
+
+#derive(Eq, @debug.Debug)
+pub struct Record {
+  head : Head
+  lines : FixedArray[Line]
+}
+pub fn Record::new(Head, Array[Line]) -> Result[Self, Array[Flaw]]
+pub fn Record::said(Self) -> Self
+pub fn Record::text(Self) -> String
+pub fn Record::values(Self, String) -> Array[String]
+pub impl Show for Record
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Source {
+  chat : Chat
+  message : String
+}
+pub fn Source::parse(StringView) -> Self?
+pub impl Show for Source
+
+// Type aliases
+
+// Traits

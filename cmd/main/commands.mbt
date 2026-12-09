@@ -1,0 +1,547 @@
+///|
+/// Who runs a command, and for what.
+let at_first : String = "Run first, by the agent"
+
+///|
+let to_write : String = "Run by the agent, to write a record"
+
+///|
+let to_ask : String = "Run by the agent, to ask"
+
+///|
+let to_keep : String = "Run by the agent, to keep the ledger whole and share it"
+
+///|
+/// The binary's commands, each answering its help.
+enum Command {
+  Doctor
+  Init
+  Help
+  Member
+  Person
+  Company
+  Deal
+  Collect
+  Talk
+  Fact
+  Promise
+  Done
+  Drop
+  Stage
+  Reviewed
+  Show
+  Promises
+  Quiet
+  Search
+  Check
+  Fmt
+  Sync
+  Restore
+}
+
+///|
+let commands : Array[Command] = [
+  Doctor,
+  Init,
+  Help,
+  Member,
+  Person,
+  Company,
+  Deal,
+  Collect,
+  Talk,
+  Fact,
+  Promise,
+  Done,
+  Drop,
+  Stage,
+  Reviewed,
+  Show,
+  Promises,
+  Quiet,
+  Search,
+  Check,
+  Fmt,
+  Sync,
+  Restore,
+]
+
+///|
+let dry_run : @help.Arg = @help.Arg::flag(
+  "dry-run",
+  help="Writes nothing: decides as the command would, and answers the same.",
+)
+
+///|
+let date : @help.Arg = @help.Arg::option(
+  "date",
+  value_name="DATE",
+  help="The day to answer for, `YYYY-MM-DD`; today, where this machine is, unless given.",
+)
+
+///|
+fn limit(of_ : String) -> @help.Arg {
+  @help.Arg::option(
+    "limit",
+    value_name="N",
+    default="20",
+    help="The most \{of_} to answer, the newest first; at least 1.",
+  )
+}
+
+///|
+/// A command that makes or edits a profile: its flags are the kind's fields.
+fn profile(kind : @kith.Kind, text : String) -> @help.CommandHelp {
+  let args = [
+    @help.Arg::positional(
+      "id",
+      help="Its id, which names its file: lowercase letters, digits and `-`.",
+    ),
+  ]
+  for field in kind.fields() {
+    args.push(
+      @help.Arg::option(
+        field.name,
+        value_name=field.name.to_upper(),
+        repeatable=field.many,
+        help=field.help,
+      ),
+    )
+  }
+  args.push(dry_run)
+  @help.CommandHelp::new(
+    kind.word(),
+    group=to_write,
+    text=text +
+      "\n\nMakes the profile, or sets the fields given in the one there is and leaves the rest. A field given several times takes those values in place of all it had; given `''`, it is taken away.\n\n{const:wrote}",
+    args~,
+  )
+}
+
+///|
+/// A command that writes a record of the journal.
+fn journal(
+  kind : @kith.Kind,
+  args : Array[@help.Arg],
+  text : String,
+) -> @help.CommandHelp {
+  @help.CommandHelp::new(
+    kind.word(),
+    group=to_write,
+    text=text +
+      "\n\nWrites `\{kind.form()}` at the end of the journal of its month, in the file of the member who runs it: the one whose email git has here.\n\n{const:wrote}",
+    args=[
+      ..args,
+      @help.Arg::option(
+        "text",
+        value_name="TEXT",
+        help="What the record says, in your own words, on as many lines as it takes; `-` reads it from stdin.",
+      ),
+      @help.Arg::option(
+        "quote",
+        value_name="WORDS",
+        repeatable=true,
+        help="Words of a source, character for character, on one line; one for each quotation.",
+      ),
+      @help.Arg::option(
+        "source",
+        value_name="MESSAGE",
+        repeatable=true,
+        help="A message it comes from, `<channel>:<member>/<chat>/<message id>`, as `kith-and-kin search` answers it; one for each.",
+      ),
+      @help.Arg::option(
+        "date",
+        value_name="DATE",
+        help="The day it happened, `YYYY-MM-DD`; today, where this machine is, unless given. Give it when you may run the line again on another day.",
+      ),
+      dry_run,
+    ],
+  )
+}
+
+///|
+/// What every write answers, placed in each one's help.
+let wrote : String =
+  #|It reads the ledger on this machine and checks what it would leave by the rules `kith-and-kin check` keeps, before it writes: a fault it would add is refused, nothing written. It answers `{"changed": true, "files": ["people/li-na.kith"], "record": "person li-na\n  name  李娜\n", "undo": ["kith-and-kin restore …"]}`: the file it wrote, the record as it is written there, and the line that puts the file back. Run again, it answers `"changed": false`, no file and no `undo`. Nothing leaves this machine until `kith-and-kin sync`.
+
+///|
+impl @help.Command for Command with fn help(self) {
+  match self {
+    Doctor =>
+      @help.CommandHelp::new(
+        "doctor",
+        group=at_first,
+        text=(
+          #|Says whether this machine can work on a ledger: reads everything, changes nothing.
+          #|
+          #|It looks for git, for the ledger, and for the member whose email git has there, who is the writer of what you record.
+          #|
+          #|It answers `{"ledger": "/path", "member": "felix", "findings": [{"finding": "…", "fix": "…"}]}`: the ledger's root and the member's id, `null` for one not found, and what to fix, empty when there is nothing.
+        ),
+      )
+    Init =>
+      @help.CommandHelp::new(
+        "init",
+        group=at_first,
+        text=(
+          #|Makes a new ledger in `--dir`, or in this directory, with a git repository when it is not the top of one.
+          #|
+          #|Run it once for a team; the others clone the repository. It writes `ledger.kith`, which holds the stages of a deal and may hold a size limit and a store ([format](help:format)): edit it by hand. Next, each member runs `kith-and-kin member`.
+          #|
+          #|It answers `{"changed": true, "ledger": "/path", "made": [".git", "ledger.kith"], "undo": null, "irreversible": "…"}`; in a ledger already there, `"changed": false` and nothing made. No command takes it back: delete what it made. It refuses `ledger_there` when `--stage` gives other stages than the ledger there has.
+        ),
+        args=[
+          @help.Arg::option(
+            "stage",
+            value_name="STAGE",
+            repeatable=true,
+            help="A stage a deal moves through, one word; one for each, in order. Unless given: {const:stages}.",
+          ),
+          dry_run,
+        ],
+      )
+    Help =>
+      @help.CommandHelp::new(
+        "help",
+        group=at_first,
+        text="Shows one topic of this manual, or all of it.",
+        args=[
+          @help.Arg::positional(
+            "topic",
+            help="The topic, or `all` for the whole manual; none answers the index.",
+            required=false,
+          ),
+        ],
+      )
+    Member =>
+      profile(
+        Member,
+        (
+          #|Writes a member's profile: one of the team, who writes the ledger.
+          #|
+          #|Run it for yourself before any record: a new member's email is the one git has here, unless `--email` is given.
+        ),
+      )
+    Person =>
+      profile(Person, "Writes a person's profile: someone the team knows.")
+    Company => profile(Company, "Writes a company's profile.")
+    Deal =>
+      profile(
+        Deal,
+        "Writes a deal's profile: its people and its company. `kith-and-kin stage` moves it.",
+      )
+    Collect =>
+      @help.CommandHelp::new(
+        "collect",
+        group=to_write,
+        text=(
+          #|Registers a chat of yours to be collected, whole, into the ledger.
+          #|
+          #|**{const:readers}** Ask the member before you run it.
+          #|
+          #|Only the member who runs it registers a chat, in their own file: another's is refused `not_yours`. A group is collected by one member only, `group_twice`. A chat registered already is changed to what is given here: run it again with `--until` to stop.
+          #|
+          #|{const:wrote} Beside these, `readers` says again who will read the chat.
+        ),
+        args=[
+          @help.Arg::positional("channel", help="Where the chat is.", values=[
+            ("wechat", "WeChat."),
+          ]),
+          @help.Arg::positional(
+            "chat",
+            help="The channel's own id of the chat: a person's WeChat id, or a group's, which ends in `@chatroom`.",
+          ),
+          @help.Arg::option(
+            "from",
+            value_name="DATE",
+            help="The first day collected, `YYYY-MM-DD`; required.",
+          ),
+          @help.Arg::option(
+            "until",
+            value_name="DATE",
+            help="The last day collected; without it, there is none.",
+          ),
+          @help.Arg::option(
+            "by",
+            value_name="MEMBER",
+            help="Who collects it: the member who runs this, the only one it takes.",
+          ),
+          dry_run,
+        ],
+      )
+    Talk =>
+      journal(
+        Talk,
+        [@help.Arg::positional("person", help="Who it was with, their id.")],
+        "Records what a conversation with a person came to.",
+      )
+    Fact =>
+      journal(
+        Fact,
+        [@help.Arg::positional("about", help="The person or company, its id.")],
+        "Records a thing worth remembering of a person or a company.",
+      )
+    Promise =>
+      journal(
+        Promise,
+        [
+          @help.Arg::positional(
+            "from",
+            help="Who promised: a member's id or a person's.",
+          ),
+          @help.Arg::positional(
+            "to",
+            help="Whom they promised: a person's id or a member's.",
+          ),
+          @help.Arg::option(
+            "due",
+            value_name="DATE",
+            help="The day it is due by, `YYYY-MM-DD`.",
+          ),
+        ],
+        "Records a promise, by a member or to one. The tool makes its id, the word after `promise` in `record`.",
+      )
+    Done =>
+      journal(
+        Done,
+        [@help.Arg::positional("promise", help="The promise's id.")],
+        "Records that an open promise was kept.",
+      )
+    Drop =>
+      journal(
+        Drop,
+        [@help.Arg::positional("promise", help="The promise's id.")],
+        "Records that an open promise no longer holds.",
+      )
+    Stage =>
+      journal(
+        Stage,
+        [
+          @help.Arg::positional("deal", help="The deal's id."),
+          @help.Arg::positional(
+            "stage",
+            help="The stage it moved to, one of those `ledger.kith` lists.",
+          ),
+        ],
+        "Records that a deal moved to a stage.",
+      )
+    Reviewed =>
+      journal(
+        Reviewed,
+        [
+          @help.Arg::positional(
+            "chat",
+            help="The chat, `<channel>:<member>/<chat>`, as `kith-and-kin show` answers it.",
+          ),
+          @help.Arg::positional(
+            "seq",
+            help="The `seq` of the last line that was read ([raw](help:raw)).",
+          ),
+        ],
+        "Records that a chat was read up to a line of its raw files, whether or not anything was worth a record.",
+      )
+    Show =>
+      @help.CommandHelp::new(
+        "show",
+        group=to_ask,
+        text=(
+          #|Shows a person, a company or a deal: its profile, and what the ledger says of it now.
+          #|
+          #|A company is shown with what is said of its people and its deals, a deal with what is said of its people and its company. It reads the ledger on this machine, as it is, and changes nothing.
+          #|
+          #|It answers `{"kind": "deal", "id", "fields": [{"field": "name", "value": "…"}], "stage", "last_contact", "promises", "chats", "records"}`:
+          #|
+          #|- `stage`: a deal's, the last it moved to; `null` for none.
+          #|- `last_contact`: the last day of a `talk` or a raw message with them; `null` for never.
+          #|- `promises`: the open ones, as `kith-and-kin promises` answers them.
+          #|- `chats`: `[{"chat", "seq", "reviewed"}]`, each collected chat with them, its last line and the last line reviewed, 0 for none: with `seq` past `reviewed`, there is something to read.
+          #|- `records`: `[{"file", "line", "record"}]`, the latest of the journal, newest first, each as it is written.
+          #|
+          #|It refuses `unknown` for an id that is none of the three.
+        ),
+        args=[@help.Arg::positional("id", help="Its id."), limit("records")],
+      )
+    Promises =>
+      @help.CommandHelp::new(
+        "promises",
+        group=to_ask,
+        text=(
+          #|Lists the open promises, the soonest due first, those with no day last.
+          #|
+          #|A promise is open until a `done` or a `drop` settles it, and overdue from the day after it is due. It reads the ledger on this machine and changes nothing.
+          #|
+          #|It answers `{"promises": [{"promise": "P12ab", "date": "2026-12-09", "from": "felix", "to": "zhang-wei", "due": "2026-12-15", "overdue": false, "text": "发报价单"}]}`, `due` `null` for none. It refuses `unknown` for a `--member` there is not.
+        ),
+        args=[
+          @help.Arg::flag("overdue", help="Only those overdue."),
+          @help.Arg::option(
+            "member",
+            value_name="MEMBER",
+            help="Only those this member made or was made.",
+          ),
+          date,
+        ],
+      )
+    Quiet =>
+      @help.CommandHelp::new(
+        "quiet",
+        group=to_ask,
+        text=(
+          #|Lists the people nobody talked with for some days, the longest first.
+          #|
+          #|A contact is a `talk`, a raw message of the chat with them, sent by either, or one they sent in a group, its day UTC's. It reads the ledger on this machine and changes nothing.
+          #|
+          #|It answers `{"quiet": [{"person": "li-na", "name": "李娜", "last_contact": "2026-11-10", "days": 32}]}`, both last keys `null` for someone never talked with.
+        ),
+        args=[
+          @help.Arg::option(
+            "days",
+            value_name="N",
+            default="30",
+            help="How many days without a contact is quiet; at least 1.",
+          ),
+          date,
+        ],
+      )
+    Search =>
+      @help.CommandHelp::new(
+        "search",
+        group=to_ask,
+        text=(
+          #|Finds a text in the journal and in the raw messages and their transcripts, whatever its case.
+          #|
+          #|Run it for the `source` of words you want to quote. It reads the ledger on this machine and changes nothing.
+          #|
+          #|It answers `{"records": [{"file", "line", "record"}], "messages": [{"source", "chat", "seq", "at", "sender", "kind", "text", "transcripts", "recalled"}], "total": 2}`, each list newest first; `source` is what `--source` takes, `null` for a message with no id; `recalled` is true for one its sender took back; `total` counts all that was found, past `--limit` too.
+        ),
+        args=[
+          @help.Arg::positional("text", help="The text to find."),
+          limit("records, and messages,"),
+        ],
+      )
+    Check =>
+      @help.CommandHelp::new(
+        "check",
+        group=to_keep,
+        text=(
+          #|Checks the ledger on this machine by its six rules, and names every fault at once.
+          #|
+          #|Run it after editing a file by hand; a write checks what it writes, and `kith-and-kin sync` checks everything. It changes nothing.
+          #|
+          #|1. Every `.kith` file reads, is laid out as `kith-and-kin fmt` would, and is in its place.
+          #|2. Every member, person, company and deal named has a profile; no id or `wechat` id is held twice.
+          #|3. A `source` is a message of the raw files, and a quotation is verbatim in the text or a transcript of a source of its record.
+          #|4. `done` and `drop` settle a promise that is open, not before its day.
+          #|5. A `stage` is one `ledger.kith` lists.
+          #|6. A raw file only grew since what was pushed or pulled, its `seq` has no gap or repeat, its chat has a `collect`, and a group is collected by one member.
+          #|
+          #|It answers `{"checked": {"records": 12, "messages": 340}}`. With a fault it exits {const:rule_exit} and answers as a refusal does, each fault with its `file`, from the ledger's root, and `line`, and with `also`, the other file it is about, where there is one.
+        ),
+      )
+    Fmt =>
+      @help.CommandHelp::new(
+        "fmt",
+        group=to_keep,
+        text=(
+          #|Rewrites the ledger's `.kith` files in the one layout ([format](help:format)), losing no comment.
+          #|
+          #|It answers `{"changed": true, "files": ["people/li-na.kith"], "record": null, "undo": ["kith-and-kin restore …"]}`, every file it rewrote and the lines that put them back; `"changed": false` when there is none. A line that does not read is refused, `syntax`, every one at once, and no file is written.
+        ),
+        args=[dry_run],
+      )
+    Sync =>
+      @help.CommandHelp::new(
+        "sync",
+        group=to_keep,
+        text=(
+          #|Shares this member's work and takes in the others': checks, commits the ledger's files, pulls with rebase, checks again, and pushes to the branch's upstream.
+          #|
+          #|Run it when a piece of work is recorded, and before you read what others wrote. **What it pushes cannot be taken back**: every clone that pulls has it. It runs git as you would, with your git's own credentials, and no service's API.
+          #|
+          #|It answers `{"changed": true, "committed": ["journal/2026/12/felix.kith"], "pulled": 2, "pushed": 1, "left": [{"file": "media/…", "size": 73400320}], "undo": null, "irreversible": "…"}`: the files it committed, how many commits came and went, and the files it left on this machine, larger than `git-limit` ([format](help:format)). With nothing to send, `"changed": false`, whatever it pulled. `--dry-run` checks and answers what would be committed and sent, without asking the upstream: `pulled` is 0.
+          #|
+          #|## What stops it
+          #|
+          #|Each stops before anything is pushed:
+          #|
+          #|- A fault here: nothing is committed.
+          #|- `conflict`: someone changed the same lines. The message names the files. Your commit and your files are as they were before the pull.
+          #|- A fault that came with the pull, one pushed without the tool: your commit and files are as before the pull too, and the fault's `commit` is the one that brought it.
+          #|- `unsaved`: a tracked file that is none of the ledger's is changed, or a merge or rebase is not ended. A file git does not track, that is none of the ledger's, is left alone.
+          #|- `no_upstream`: the branch has nowhere to send to; the fix gives the lines that set it.
+          #|
+          #|Killed at any point, run it again: it first puts back what the killed run left, with `--dry-run` too.
+        ),
+        args=[dry_run],
+      )
+    Restore =>
+      @help.CommandHelp::new(
+        "restore",
+        group=to_keep,
+        text=(
+          #|Puts a `.kith` file back as it was before a write: the line a write answers as its `undo`.
+          #|
+          #|Run it as it was answered, never written by hand. It refuses `changed_since` when the file is no longer as that write left it, so it loses nothing written since; undo the later writes first. git keeps what a file held for two weeks at least. Run `kith-and-kin check` after it: a later record may name what it took away.
+          #|
+          #|It answers as a write does: `{"changed": true, "files": ["people/li-na.kith"], "record": null, "undo": ["kith-and-kin restore …"]}`, or `"changed": false` when the file is back already.
+        ),
+        args=[
+          @help.Arg::positional(
+            "file",
+            help="The file, from the ledger's root.",
+          ),
+          @help.Arg::option(
+            "from",
+            value_name="BLOB",
+            help="What the write left in it: git's name of the content, or `absent`.",
+          ),
+          @help.Arg::option(
+            "to",
+            value_name="BLOB",
+            help="What it held before: git's name of the content, or `absent` for no file.",
+          ),
+          dry_run,
+        ],
+      )
+  }
+}
+
+///|
+/// The binary's manual, assembled from the help written on each type.
+fn manual() -> @help.Help[Command] {
+  let rule_exit = @core.Refusal::Syntax.exit_code().get()
+  @help.Help::new(
+    @core.binary,
+    text=(
+      #|Keeps a team's relationships as plain text in a git repository they share, for an AI agent to read and write: who each person is, what was said, what was promised and where each deal stands.
+      #|
+      #|The files are the only store, as hledger's journal is: the ledger. You read the chats and write what they came to as records; the tool holds no model. It checks what you write: a quotation must be, character for character, in the message it names.
+      #|
+      #|Run `kith-and-kin doctor` first, then `kith-and-kin <command> --help` before a command's first run. To begin a ledger: `kith-and-kin init`, then `kith-and-kin member`. To distil a chat: read its raw files ([raw](help:raw)) from the line after the last one reviewed, which `kith-and-kin show` answers; write each `talk`, `fact` and `promise` with its `--source`; then `kith-and-kin reviewed`, and `kith-and-kin sync`.
+      #|
+      #|Every command answers one JSON object on stdout; help is Markdown. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, every fault at once, with `file` and `line` for a fault in a file. It exits with the first fault's code: 2 for `usage`, {const:rule_exit} for a rule of the ledger broken, by a file `kith-and-kin check` read or by what a write would leave, and 1 for the rest. Each code is one of:
+      #|
+      #|{table:refusal}
+    ),
+    args=[
+      @help.Arg::option(
+        "dir",
+        value_name="PATH",
+        env="KITH_DIR",
+        help="The ledger's root; else `KITH_DIR`; else the nearest directory, from this one upward, that holds `ledger.kith`.",
+      ),
+    ],
+    commands~,
+  )
+  .table("refusal", @core.Refusal::all())
+  .table("kinds", @kith.Kind::all().map(kind => Form(kind)))
+  .constant("rule_exit", rule_exit)
+  .constant("readers", @core.readers)
+  .constant("wrote", wrote)
+  .constant(
+    "stages",
+    @ledger.default_stages.map(stage => "`\{stage}`").join(", "),
+  )
+  .topic(format_topic)
+  .topic(raw_topic)
+}

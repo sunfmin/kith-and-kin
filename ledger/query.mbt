@@ -1,0 +1,325 @@
+///|
+/// The last day each person was in touch: by a `talk`, or by a raw message of
+/// the chat with them or sent by them, its day UTC's.
+fn Ledger::contacts(self : Ledger) -> Map[@kith.Id, @kith.Date] {
+  let last : Map[@kith.Id, @kith.Date] = Map([])
+  let seen = (id, day) => {
+    if !(last.get(id) is Some(known) && known >= day) {
+      last[id] = day
+    }
+  }
+  let people : Map[String, @kith.Id] = Map([])
+  for entry in self.entries {
+    match entry.record.head {
+      Talk(on~, person~, ..) => seen(person, on)
+      Person(id) =>
+        for wechat in entry.record.values("wechat") {
+          people["wechat \{wechat}"] = id
+        }
+      _ => ()
+    }
+  }
+  for chat in self.chats {
+    let { channel, id, .. } = chat.chat
+    let other = people.get("\{channel} \{id}")
+    for message in chat.messages {
+      // A notice of the channel's has no sender, and is no contact.
+      guard message.sender != "" else { continue }
+      if other is Some(person) {
+        seen(person, message.day())
+      } else if people.get("\{channel} \{message.sender}") is Some(person) {
+        seen(person, message.day())
+      }
+    }
+  }
+  last
+}
+
+///|
+/// The open promises that `wanted` takes, the soonest due first, those with
+/// no day last.
+fn Ledger::open(
+  self : Ledger,
+  today : @kith.Date,
+  wanted : (@core.Promised) -> Bool,
+) -> FixedArray[@core.Promised] {
+  let (made, settled) = self.settle()
+  let open : Array[@core.Promised] = []
+  for id, entry in made {
+    guard !settled.contains(id) &&
+      entry.record.head is Promise(on~, from~, to~, due~, ..) else {
+      continue
+    }
+    let promised : @core.Promised = {
+      promise: "\{id}",
+      date: "\{on}",
+      from: "\{from}",
+      to: "\{to}",
+      due: { value: due.map(day => "\{day}"), },
+      overdue: due is Some(day) && overdue(day.since(today)),
+      text: entry.record.text(),
+    }
+    if wanted(promised) {
+      open.push(promised)
+    }
+  }
+  open.sort_by_key(promised => {
+    (
+      promised.due.value.unwrap_or("9999-99-99"),
+      promised.date,
+      promised.promise,
+    )
+  })
+  FixedArray::from_array(open)
+}
+
+///|
+/// `promises`: the open ones, only those overdue, only those of one member,
+/// made or received.
+pub fn Ledger::promises(
+  self : Ledger,
+  today : @kith.Date,
+  overdue~ : Bool,
+  by~ : String?,
+) -> @core.Answer {
+  if by is Some(by) &&
+    !(@kith.Id::parse(by) is Some(id) && self.profile(id, [Member]) is Some(_)) {
+    return unknown(by, "member")
+  }
+  Promises(
+    self.open(today, promised => {
+      (!overdue || promised.overdue) &&
+      (by is None || by == Some(promised.from) || by == Some(promised.to))
+    }),
+  )
+}
+
+///|
+fn unknown(id : String, what : String) -> @core.Answer {
+  @core.Answer::refuse(
+    Unknown,
+    "no \{what} is `\{id}`",
+    "find the id by a name: `grep -r <name> members people companies deals` in the ledger",
+  )
+}
+
+///|
+/// `quiet`: who was not in touch for `days` days or more, or ever, the
+/// longest first.
+pub fn Ledger::quiet(
+  self : Ledger,
+  today : @kith.Date,
+  days : Int32,
+) -> @core.Answer {
+  let contacts = self.contacts()
+  let found : Array[@core.Silent] = []
+  for entry in self.entries {
+    guard entry.record.head is Person(id) else { continue }
+    let last = contacts.get(id)
+    let since = last.map(day => today.since(day))
+    if since is Some(since) && !quiet(since, days) {
+      continue
+    }
+    found.push({
+      person: "\{id}",
+      name: entry.record.values("name").join(" "),
+      last_contact: { value: last.map(day => "\{day}"), },
+      days: { value: since, },
+    })
+  }
+  found.sort_by_key(silent => {
+    (silent.last_contact.value.unwrap_or(""), silent.person)
+  })
+  Quiet(FixedArray::from_array(found))
+}
+
+///|
+/// The records `wanted` takes, the newest first, at most `limit`, and how
+/// many there are.
+fn Ledger::newest(
+  self : Ledger,
+  limit : Int32,
+  wanted : (@kith.Record) -> Bool,
+) -> (FixedArray[@core.Cited], Int32) {
+  let found = [
+    for entry in self.entries if entry.writer is Some(_) && wanted(entry.record) =>
+      entry
+  ]
+  found.sort_by((a, b) => b.when().compare(a.when()))
+  let cited = found
+    .iter()
+    .take(limit)
+    .map(entry => {
+      let cited : @core.Cited = {
+        file: entry.path,
+        line: entry.line,
+        record: "\{entry.record}",
+      }
+      cited
+    })
+    .to_array()
+  (FixedArray::from_array(cited), found.length())
+}
+
+///|
+/// `show`: the profile of `id`, and what the journal and the raw files say of
+/// it. A company is its people and its deals too, a deal its people and its
+/// company.
+pub fn Ledger::show(
+  self : Ledger,
+  today : @kith.Date,
+  id : String,
+  limit : Int32,
+) -> @core.Answer {
+  guard @kith.Id::parse(id) is Some(asked) &&
+    self.profile(asked, [Person, Company, Deal]) is Some(profile) else {
+    return unknown(id, "person, company or deal")
+  }
+  let record = profile.record
+  let about : Map[String, Unit] = Map([(id, ())])
+  match record.head {
+    Company(_) =>
+      for entry in self.entries {
+        if entry.record.head is (Person(of_) | Deal(of_)) &&
+          entry.record.values("company").contains(id) {
+          about["\{of_}"] = ()
+        }
+      }
+    Deal(_) =>
+      for of_ in [..record.values("person"), ..record.values("company")] {
+        about[of_] = ()
+      }
+    _ => ()
+  }
+  let has = id => about.contains("\{id}")
+  let (made, _) = self.settle()
+  let mentions = (record : @kith.Record) => {
+    match record.head {
+      Talk(person~, ..) => has(person)
+      Fact(about~, ..) => has(about)
+      Promise(from~, to~, ..) => has(from) || has(to)
+      Done(id~, ..) | Drop(id~, ..) =>
+        made.get(id) is Some(promise) &&
+        promise.record.head is Promise(from~, to~, ..) &&
+        (has(from) || has(to))
+      Stage(deal~, ..) => has(deal)
+      _ => false
+    }
+  }
+  let mut stage : Entry? = None
+  let chats : Array[@core.Read] = []
+  let mut last : @kith.Date? = None
+  let contacts = self.contacts()
+  for entry in self.entries {
+    match entry.record.head {
+      Stage(deal~, ..) if deal == asked &&
+        !(stage is Some(later) && later.when() > entry.when()) =>
+        stage = Some(entry)
+      Person(person) if has(person) => {
+        if contacts.get(person) is Some(day) &&
+          !(last is Some(later) && later > day) {
+          last = Some(day)
+        }
+        for chat in self.chats {
+          if entry.record.values(chat.chat.channel).contains(chat.chat.id) {
+            chats.push({
+              chat: "\{chat.chat}",
+              seq: chat.last,
+              reviewed: self.reviewed(chat.chat),
+            })
+          }
+        }
+      }
+      _ => ()
+    }
+  }
+  let (records, _) = self.newest(limit, mentions)
+  Shown({
+    kind: record.head.kind().word(),
+    id,
+    fields: FixedArray::from_array(
+      [
+        for line in record.lines if line is Field(field, value) => {
+          let given : @core.Given = { field, value, }
+          given
+        }
+      ],
+    ),
+    stage: {
+      value: if stage is Some(entry) && entry.record.head is Stage(stage~, ..) {
+        Some(stage)
+      } else {
+        None
+      },
+    },
+    last_contact: { value: last.map(day => "\{day}"), },
+    promises: self.open(today, promised => {
+      about.contains(promised.from) || about.contains(promised.to)
+    }),
+    chats: FixedArray::from_array(chats),
+    records,
+  })
+}
+
+///|
+/// The last line of `chat` a `reviewed` names; 0 for none.
+fn Ledger::reviewed(self : Ledger, chat : @kith.Chat) -> Int32 {
+  self.entries.fold(init=0, (last, entry) => {
+    if entry.record.head is Reviewed(chat=read, seq~, ..) &&
+      read == chat &&
+      seq > last {
+      seq
+    } else {
+      last
+    }
+  })
+}
+
+///|
+/// `search`: the journal's records and the raw messages that hold `text`,
+/// whatever its case, the newest first, at most `limit` of each.
+pub fn Ledger::search(
+  self : Ledger,
+  text : String,
+  limit : Int32,
+) -> @core.Answer {
+  let wanted = text.to_lower()
+  let holds = (text : String) => text.to_lower().contains(wanted)
+  let (records, total) = self.newest(limit, record => {
+    holds(record.text()) ||
+    record.lines.any(line => line is Quote(words) && holds(words))
+  })
+  let found : Array[@core.Heard] = []
+  for chat in self.chats {
+    for message in chat.messages {
+      if holds(message.text) || message.transcripts.any(holds) {
+        found.push({
+          source: { value: message.id.map(id => "\{chat.chat}/\{id}"), },
+          chat: "\{chat.chat}",
+          seq: message.seq,
+          at: message.at,
+          sender: if message.sender_name == "" {
+            message.sender
+          } else {
+            message.sender_name
+          },
+          kind: message.kind,
+          text: message.text,
+          transcripts: message.transcripts,
+          recalled: message.recalled,
+        })
+      }
+    }
+  }
+  found.sort_by((a, b) => {
+    match b.at.lexical_compare(a.at) {
+      0 => (b.chat, b.seq).compare((a.chat, a.seq))
+      order => order
+    }
+  })
+  Found(
+    records~,
+    messages=FixedArray::from_array(found.iter().take(limit).to_array()),
+    total=total + found.length(),
+  )
+}

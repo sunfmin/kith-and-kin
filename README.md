@@ -6,10 +6,14 @@ Its first reader is an AI agent. The files are the only store, as hledger's jour
 
 ## Use
 
+`brew install sunfmin/tap/kith-and-kin` installs it, on macOS arm64.
+
 `kith-and-kin --help` is the manual, and its only copy: it lists every command, and `kith-and-kin <command> --help` says what one reads, writes and answers. Every command answers one JSON object on stdout; `kith-and-kin doctor` says whether this machine can run it.
 
 An agent that works with the tool is sent to its help by [the skill](skills/kith-and-kin/SKILL.md).
 
 ## Develop
+
+[The glossary](GLOSSARY.md) has the project's words, and `docs/adr` why it is as it is. `kith` reads and prints the `.kith` syntax, `ledger` holds the rules, the writes and the queries, both pure; `service` is all that touches files and git.
 
 `./gate.sh` is the definition of "may land": the same for a person and for factorium. How the tool is built is `tide-cli help all`.

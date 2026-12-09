@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Words from a phone call or a meeting are told in the record's text, never quoted.",
+  "source": "docs/adr/0004-a-quotation-is-verbatim-in-its-source.md:11"
+}
