@@ -12,6 +12,16 @@
   },
   "loosened": [],
   "kept": [],
+  "kept_spans": [
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 6,
+      "end": 438,
+      "hash": "6fc10fefd834f2e7",
+      "reason": "run through the built program by cmd/main's wbtests (ledger_wbtest 'from init, the commands alone build a ledger of every kind', 'a write's undo puts the file back...', wait_wbtest, wechat_wbtest), which spawn main.exe: service.handle is called only from main, so no test's own process runs it"
+    }
+  ],
   "measured": {
     "moonbit": {
       "uncovered_lines": 1049,
