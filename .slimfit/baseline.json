@@ -28,6 +28,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "already deep: the package's whole interface is handle(Request) -> Answer, and this file is its one dispatch from each Request to the ledger, git, fetch, sync and wait, plus the root, writer, clock and write/undo that every command shares; its churn is commands added, each one match arm"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/json.mbt",
+      "prod_lines": 479,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "it is the wire codec of core's Request and Answer: ToJson/FromJson impls behind two traits, one arm per variant, so the shape the binary reads and answers has one home; it grows only as a variant is added, and moving any arm out would split that one home"
     }
   ],
   "kept_spans": [
