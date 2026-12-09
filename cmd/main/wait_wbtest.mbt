@@ -100,10 +100,12 @@ async test "wait answers a chat once it is still, with all that was said" {
       }
       assert_eq((a, b), (c, d))
     })
-    // Only registered chats were read.
-    for call in world.calls() {
+    // Only registered chats were read, and each poll opened no message database.
+    let calls = world.calls()
+    assert_true(calls.filter(call => call.has_prefix("chats")).length() > 1)
+    for call in calls {
       assert_true(
-        call.has_prefix("chats") ||
+        call.has_prefix("chats --no-recent") ||
         call.has_prefix("messages --chat wxid_lina ") ||
         call.has_prefix("messages --chat 900@chatroom "),
         msg=call,

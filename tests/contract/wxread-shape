@@ -16,7 +16,7 @@ ask() {
 told() { # <exit code> <answer>: a failure, by its form alone
     printf '%s' "$2" | jq -c --argjson exit "$1" '{exit: $exit, error: (.error | type)}'
 }
-chats() { ask chats | jq -r '[.chats[] | select(.kind != "folder") | .id][:20][]'; }
+chats() { ask chats --no-recent | jq -r '[.chats[] | select(.kind != "folder") | .id][:20][]'; }
 messages() { ask messages --chat "$1" --oldest-first --from 2000-01-01T00:00:00Z; }
 pages() { # <chat>: its latest messages, five pages at most
     next=
@@ -40,7 +40,7 @@ doctor)
         findings: all(.findings[]; (.problem | type) == "string" and (.fix | type) == "string")}'
     ;;
 chats)
-    answer=$(ask chats) || { told $? "$answer"; exit; }
+    answer=$(ask chats --no-recent) || { told $? "$answer"; exit; }
     printf '%s' "$answer" | jq -c '{next: (.next | type | . == "string" or . == "null"),
         account: (.account | type), chats: all(.chats[]; all(.id, .display_name, .kind; type == "string")
             and (.last_message_at | . == null or test("^[-0-9]{10}T[:0-9]{8}Z$"))),
