@@ -102,10 +102,11 @@ pub fn raw_line(
 
 ///|
 /// What adding lines leaves of a chat: the files to write, in this order, each
-/// a whole text, so that a kill between two leaves a chat with no gap; and how
-/// many lines were new.
+/// a whole text, so that a kill between two leaves a chat with no gap; all the
+/// chat's raw files then; and how many lines were new.
 pub struct Added {
   files : Array[Text]
+  raw : Array[Text]
   lines : Int32
 }
 
@@ -183,7 +184,7 @@ pub fn add(
       out.push((path, grown))
     }
   }
-  Ok({ files: out, lines: seq - held.last, })
+  Ok({ files: out, raw: texts.to_array(), lines: seq - held.last, })
 }
 
 ///|
@@ -226,31 +227,13 @@ pub fn Ledger::pending(
 }
 
 ///|
-/// The messages `wanted` takes of the chats `by` collects, the newest first.
-fn Ledger::own(
-  self : Ledger,
-  by : @kith.Id,
-  wanted : (Message) -> Bool,
-) -> FixedArray[@core.Heard] {
-  let found = []
-  for chat in self.chats {
-    guard chat.chat.by == by else { continue }
-    for message in chat.messages {
-      if wanted(message) {
-        found.push(message.heard(chat.chat))
-      }
-    }
-  }
-  newest_first(found)
-  FixedArray::from_array(found)
-}
-
-///|
 /// `untranscribed`: the voice messages with no words, of the chats `by`
 /// collects.
 pub fn Ledger::untranscribed(self : Ledger, by : @kith.Id) -> @core.Answer {
   Untranscribed(
-    self.own(by, message => message.kind == "voice" && !message.has_words()),
+    self.messages(by~, message => {
+      message.kind == "voice" && !message.has_words()
+    }),
   )
 }
 
@@ -268,11 +251,11 @@ pub fn Ledger::missing(
   let here = Map::from_iter(here.iter().map(path => (path, ())))
   Missing(
     missing={
-      messages: self.own(by, message => message.lacks()),
+      messages: self.messages(by~, message => message.lacks()),
       fix: "open the message in WeChat on this Mac, which downloads its file (play a voice message), then run `\{@core.binary} fetch`",
     },
     waiting={
-      messages: self.own(by, message => {
+      messages: self.messages(by~, message => {
         message.files.any(carried => {
           carried.kept.value is Some(file) &&
           !fits_git(file.size.to_int64(), limit) &&

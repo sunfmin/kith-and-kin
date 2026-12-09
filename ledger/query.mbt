@@ -276,13 +276,29 @@ fn Ledger::reviewed(self : Ledger, chat : @kith.Chat) -> Int32 {
 }
 
 ///|
-fn newest_first(messages : Array[@core.Heard]) -> Unit {
-  messages.sort_by((a, b) => {
+/// The messages `wanted` takes, of the chats `by` collects or of all, the
+/// newest first.
+fn Ledger::messages(
+  self : Ledger,
+  by? : @kith.Id,
+  wanted : (Message) -> Bool,
+) -> FixedArray[@core.Heard] {
+  let found = []
+  for chat in self.chats {
+    guard by is None || by == Some(chat.chat.by) else { continue }
+    for message in chat.messages {
+      if wanted(message) {
+        found.push(message.heard(chat.chat))
+      }
+    }
+  }
+  found.sort_by((a, b) => {
     match b.at.lexical_compare(a.at) {
       0 => (b.chat, b.seq).compare((a.chat, a.seq))
       order => order
     }
   })
+  FixedArray::from_array(found)
 }
 
 ///|
@@ -320,16 +336,10 @@ pub fn Ledger::search(
     holds(record.text()) ||
     record.lines.any(line => line is Quote(words) && holds(words))
   })
-  let found : Array[@core.Heard] = []
-  for chat in self.chats {
-    for message in chat.messages {
-      if holds(message.text) ||
-        message.transcripts.any(transcript => holds(transcript.text)) {
-        found.push(message.heard(chat.chat))
-      }
-    }
-  }
-  newest_first(found)
+  let found = self.messages(message => {
+    holds(message.text) ||
+    message.transcripts.any(transcript => holds(transcript.text))
+  })
   Found(
     records~,
     messages=FixedArray::from_array(found.iter().take(limit).to_array()),

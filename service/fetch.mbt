@@ -178,13 +178,6 @@ async fn raw_files(git : Git, chat : @kith.Chat) -> Array[@ledger.Text] {
 }
 
 ///|
-/// What adding lines to a chat did: how many were new, and its raw files then.
-priv struct Added {
-  lines : Int32
-  raw : Array[@ledger.Text]
-}
-
-///|
 /// Adds `news` to the chat's raw files as they are now, while no other command
 /// writes; with `dry_run`, only to `raw`.
 async fn add(
@@ -193,21 +186,18 @@ async fn add(
   news : Array[Map[String, Json]],
   dry_run : Bool,
   raw : Array[@ledger.Text],
-) -> Added {
+) -> @ledger.Added {
   git.alone("write", () => {
     let raw = if dry_run { raw } else { raw_files(git, chat) }
     match @ledger.add(raw, chat, news) {
       Err(faults) => raise Stop(@core.Answer::faults(faults))
       Ok(added) => {
-        let now = Map::from_array(raw)
-        for text in added.files {
-          let (path, text) = text
-          if !dry_run {
-            save("\{git.root}/\{path}", text)
+        if !dry_run {
+          for text in added.files {
+            save("\{git.root}/\{text.0}", text.1)
           }
-          now[path] = text
         }
-        { lines: added.lines, raw: now.to_array(), }
+        added
       }
     }
   })
@@ -276,13 +266,7 @@ async fn transcript(
     "by": said.by,
   })
   let added = add(git, source.chat, [line], dry_run, raw)
-  Transcribed({
-    value: if added.lines > 0 {
-      Some("\{@ledger.raw_path(source.chat)}/\{message.at[:7]}.jsonl")
-    } else {
-      None
-    },
-  })
+  Transcribed({ value: added.files.get(0).map(text => text.0), })
 }
 
 ///|

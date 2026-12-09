@@ -44,6 +44,7 @@ pub fn write(Array[(String, String)], @core.Draft, email~ : String?, today~ : @k
 // Types and methods
 pub struct Added {
   files : Array[(String, String)]
+  raw : Array[(String, String)]
   lines : Int32
 }
 
