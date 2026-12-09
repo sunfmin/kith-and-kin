@@ -36,6 +36,14 @@
       "end": 332,
       "hash": "209b04796ba4fec6",
       "reason": "run through the built program by cmd/main/ledger_wbtest.mbt ('two members write in the same month and both sync', 'a sync killed anywhere in its pull leaves the others as they were', 'a rebase that fails with no conflict is named as git's failure', 'sync with no upstream says how to set one'), which spawn main.exe and real git"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 4,
+      "end": 248,
+      "hash": "9cc645410f781ce5",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index', 'a command there is not is refused: usage, exit 2', '--version names the binary and its stamped version') and every ledger/wechat/wait wbtest: it is the binary's main and its argument parsing, which only the spawned main.exe runs"
     }
   ],
   "measured": {
