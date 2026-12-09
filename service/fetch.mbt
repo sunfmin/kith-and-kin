@@ -4,8 +4,9 @@ priv struct Fetch {
   git : Git
   store : Store?
   again : Int32?
-  /// Only what is new, and no file an earlier day still lacks.
-  latest : Bool
+  /// For a run someone waits on: the seconds a page of messages may take. Such a
+  /// run reads only what is new, and no file an earlier day still lacks.
+  within : Int32?
   dry_run : Bool
   failed : Array[@core.Failed]
 }
@@ -25,7 +26,7 @@ async fn fetch(dir : String?, again : Int32?, dry_run : Bool) -> @core.Answer {
       git,
       store: Store::of(ledger),
       again,
-      latest: false,
+      within: None,
       dry_run,
       failed: [],
     }
@@ -74,10 +75,10 @@ async fn Fetch::chat(
   try {
     let spans = @ledger.Ledger::read(raw).held(chat).spans(agreed, self.again)
     for i, span in spans {
-      guard !self.latest || i == spans.length() - 1 else { continue }
+      guard self.within is None || i == spans.length() - 1 else { continue }
       let mut cursor = None
       while true {
-        let page = wechat_messages(chat.id, span, cursor)
+        let page = wechat_messages(chat.id, span, cursor, self.within)
         let news = self.news(chat, page.items, raw)
         let added = add(self.git, chat, news, self.dry_run, raw)
         lines += added.lines

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`kith-and-kin wait` asks `wxread` for the list of chats again and again in place of following every message: a process every few seconds is the price of reading no other chat.",
+  "source": "docs/adr/0007-wechat-through-wxread-registered-chats-alone.md:16",
+  "why": "the cost of a choice, no promise: what is read of other chats is the promise registered-chats-alone"
+}

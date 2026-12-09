@@ -8,13 +8,24 @@
 pub let account_variable : String = "KITH_WECHAT_ACCOUNT"
 
 ///|
-/// What `wxread` answers `args`; stops with what it said when it fails.
-async fn wxread(args : Array[String], account~ : Bool = true) -> Json {
+/// What `wxread` answers `args`; stops with what it said when it fails, or when
+/// it did not answer `within` so many seconds.
+async fn wxread(
+  args : Array[String],
+  account~ : Bool = true,
+  within? : Int32,
+) -> Json {
   let args = match @env.get_env_var(account_variable) {
     Some(id) if account && id != "" => [..args, "--account", id]
     _ => args
   }
-  let ran = run("wxread", args) catch {
+  let ask = () => run("wxread", args)
+  let ran = try {
+    match within {
+      None => Some(ask())
+      Some(seconds) => @async.with_timeout_opt(seconds * 1000, ask)
+    }
+  } catch {
     error if @async.is_being_cancelled() => raise error
     error =>
       stop(
@@ -22,6 +33,13 @@ async fn wxread(args : Array[String], account~ : Bool = true) -> Json {
         "wxread does not run: \{error}",
         "run `brew install sunfmin/tap/wxread`, then `\{@core.binary} doctor`",
       )
+  }
+  guard ran is Some(ran) else {
+    stop(
+      WxreadFailed,
+      "`wxread \{args[0]}` did not answer in \{within.unwrap_or(0)} seconds",
+      "run `wxread doctor`, do what it says, then run this again",
+    )
   }
   let failed = fn(why : String) -> Json raise Stop {
     stop(
@@ -59,6 +77,7 @@ async fn wechat_messages(
   chat : String,
   span : @ledger.Span,
   cursor : String?,
+  within : Int32?,
 ) -> @wechat.Page[@wechat.Message] {
   let args = [
     "messages",
@@ -70,7 +89,7 @@ async fn wechat_messages(
     ..option("--to", span.to),
     ..option("--cursor", cursor),
   ]
-  let answer = wxread(args)
+  let answer = wxread(args, within?)
   reading(() => @wechat.messages(answer))
 }
 

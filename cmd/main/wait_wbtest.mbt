@@ -167,13 +167,21 @@ async fn World::processes(self : World) -> String {
 }
 
 ///|
-/// Puts a `wxread` that never answers in the place of the stand-in.
-async fn World::hang(self : World) -> Unit {
+/// From now on `wxread` never answers `command`, and the rest as before.
+async fn World::hang(self : World, command : String) -> Unit {
   let wxread = "\{self.top}/bin/wxread"
-  @fs.remove(wxread)
+  let answers = "\{self.top}/bin/answers"
+  if !@fs.exists(answers) {
+    @fs.rename(wxread, answers)
+  }
   @fs.write_text(
     wxread,
-    "#!/bin/sh\nexec /usr/bin/perl -e 'sleep 60' \{wxread}\n",
+    (
+      $|#!/bin/sh
+      $|[ "$1" = \{command} ] || exec \{answers} "$@"
+      $|exec /usr/bin/perl -e 'sleep 60' \{wxread}
+      $|
+    ),
     create_mode=CreateOrTruncate,
   )
   @fs.chmod(wxread, 0o755)
@@ -195,12 +203,19 @@ async test "wait refuses with the fix once wxread or WeChat stops, and leaves no
     })
     assert_true(world.calls().length() > 1)
     world.change(".accounts = .accounts[:1]")
+    // Midway too: the member quits WeChat.
     let pgrep = "\{world.top}/bin/pgrep"
-    @fs.remove(pgrep)
-    @fs.symlink(target="/usr/bin/false", pgrep)
-    let fault = felix.refused(["wait", "--timeout", "60"])
-    assert_eq(fault.code, NoWechat)
-    assert_true(fault.fix.contains("open WeChat"))
+    @async.with_task_group(group => {
+      group.spawn_bg(() => {
+        @async.sleep(1500)
+        @fs.remove(pgrep)
+        @fs.symlink(target="/usr/bin/false", pgrep)
+      })
+      let fault = felix.refused(["wait", "--still", "2", "--timeout", "8"])
+      assert_eq(fault.code, NoWechat)
+      assert_true(fault.fix.contains("open WeChat"))
+    })
+    assert_true(world.calls().length() > 1)
     // What is there already is answered all the same.
     world.say("wxid_lina", "wxid_lina", "hello", ago=30)
     assert_eq(world.open(), ("chat", ["hello"], ""))
@@ -235,12 +250,18 @@ async test "wait refuses with the fix once wxread or WeChat stops, and leaves no
 
     killed("-9")
     killed("-TERM")
-    world.hang()
-    killed("-TERM")
-    let fault = felix.refused(["wait", "--timeout", "1"])
-    assert_eq(fault.code, WxreadFailed)
-    assert_true(fault.message.contains("did not answer"), msg=fault.message)
-    assert_eq(world.processes(), "")
+    world.say("wxid_lina", "wxid_lina", "there?", ago=30)
+    for command in ["messages", "chats"] {
+      world.hang(command)
+      killed("-TERM")
+      let fault = felix.refused(["wait", "--timeout", "1"])
+      assert_eq(fault.code, WxreadFailed)
+      assert_true(
+        fault.message.contains("`wxread \{command}` did not answer"),
+        msg=fault.message,
+      )
+      assert_eq(world.processes(), "")
+    }
   })
 }
 

@@ -5,8 +5,8 @@
 let interval : Int64 = 10L
 
 ///|
-/// How long `wxread` may take to list the chats, in seconds, before it is taken
-/// to have stopped: as long as the run may, within these.
+/// How long `wxread` may take to list chats or messages, in seconds, before it is
+/// taken to have stopped: as long as the run may, within these.
 let patience : (Int32, Int32) = (5, 30)
 
 ///|
@@ -20,6 +20,8 @@ priv struct Wait {
   git : Git
   who : @kith.Id
   zone : Int32
+  /// How long `wxread` may take to answer, in seconds.
+  within : Int32
   /// Each chat of WeChat's list by its id.
   seen : Map[String, @wechat.Chat]
   /// The member's chats as the ledger holds them.
@@ -54,24 +56,22 @@ async fn wait(
     git,
     who,
     zone: zone(),
+    within: timeout.clamp(min=patience.0, max=patience.1),
     seen: Map([]),
     held: Map([]),
     collected: Map([]),
   }
   let still = still.to_int64()
-  for first = true; ; first = false {
+  for ;; {
     // What another command wrote meanwhile counts.
     let ledger = @ledger.Ledger::read(files(git.root, _ => false))
-    let listing = run.look(
-      ledger,
-      timeout.clamp(min=patience.0, max=patience.1),
-    )
-    let left = end - @async.now()
-    let turns = if left <= 0L {
-      None
-    } else {
-      @async.with_timeout_opt(left.to_int(), () => run.turns(ledger, listing))
-    }
+    let listing = run.look(ledger)
+    // Past the run's end if need be, for a `wxread` that stopped to be told from
+    // one with much to collect, which the next run goes on with.
+    let left = (end - @async.now()).to_int()
+    let turns = @async.with_timeout_opt(left.max((run.within + 1) * 1000), () => {
+      run.turns(ledger, listing)
+    }).unwrap_or([])
     let now = clock(run.zone)
     // Nothing is told twice, and what is settled need not be named.
     let due = ledger.reminders(now, who)
@@ -86,10 +86,7 @@ async fn wait(
     let woke = (found, new : Array[String]) => {
       @core.Answer::Woke(found, next=[..told, ..new].join(","))
     }
-    let ready = turns
-      .unwrap_or([])
-      .iter()
-      .find_first(one => one.1.ready(still) <= now.second)
+    let ready = turns.iter().find_first(one => one.1.ready(still) <= now.second)
     if ready is Some((chat, _)) {
       let raw = @ledger.raw_path(chat)
       let ledger = @ledger.Ledger::read(files(git.root, dir => dir == raw))
@@ -105,13 +102,10 @@ async fn wait(
       run.candidate(claims, told, now) is Some((candidate, chat)) {
       return woke(Candidate(candidate), ["\{chat}"])
     }
-    if first {
-      listening()
-    }
+    listening()
     // Until WeChat is asked again, or a turn is ready if that comes first.
     let every = if still / 2L < interval { still / 2L } else { interval }
     let soonest = turns
-      .unwrap_or([])
       .iter()
       .map(one => one.1.ready(still) - now.second)
       .fold(init=every, (a, b) => if b < a { b } else { a })
@@ -144,23 +138,13 @@ async fn listening() -> Unit {
 /// Asks WeChat for its list of chats, the newest first: the first time as far as
 /// the member's chats and those that may be suggested go, then as far as what is
 /// new. Answers what `wxread` did, which names the account.
-async fn Wait::look(
-  self : Wait,
-  ledger : @ledger.Ledger,
-  patience : Int32,
-) -> Json {
+async fn Wait::look(self : Wait, ledger : @ledger.Ledger) -> Json {
   let known = self.seen.values().map(chat => chat.last).maximum()
   for cursor = None {
-    let answer = @async.with_timeout_opt(patience * 1000, () => {
-      wxread(["chats", ..option("--cursor", cursor)])
-    })
-    guard answer is Some(answer) else {
-      stop(
-        WxreadFailed,
-        "`wxread chats` did not answer in \{patience} seconds",
-        "run `wxread doctor`, do what it says, then run this again",
-      )
-    }
+    let answer = wxread(
+      ["chats", ..option("--cursor", cursor)],
+      within=self.within,
+    )
     let page = reading(() => @wechat.chats(answer))
     for chat in page.items {
       self.seen[chat.id] = chat
@@ -231,7 +215,7 @@ async fn Wait::turns(
           git: self.git,
           store: Store::of(ledger),
           again: Some(1),
-          latest: true,
+          within: Some(self.within),
           dry_run: false,
           failed: [],
         }

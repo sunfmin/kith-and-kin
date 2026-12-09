@@ -435,7 +435,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|`next` names the reminders and candidates told already, so that a run given it tells none twice. Nothing else keeps that: a run without `--next` starts from everything open.
           #|
-          #|It refuses `wxread_failed` when `wxread` fails, or does not list the chats in 30 seconds, and `no_wechat` when nothing is ready and WeChat is not running: do the fix, then run it again with the same `--next`. It asks `wxread` which chats have something new every 10 seconds at most, and reads the messages of registered chats alone. Stopped or killed, it leaves no process, and what it collected stays.
+          #|It refuses `wxread_failed` when `wxread` fails, or does not answer in 30 seconds, and `no_wechat` when nothing is ready and WeChat is not running: do the fix, then run it again with the same `--next`. It asks `wxread` which chats have something new every 10 seconds at most, and reads the messages of registered chats alone. Stopped or killed, it leaves no process, and what it collected stays.
         ),
         args=[
           @help.Arg::option(
