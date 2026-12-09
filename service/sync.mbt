@@ -198,89 +198,38 @@ async fn commit(git : Git, files : Array[String]) -> Unit {
 }
 
 ///|
-/// This branch's commits that `theirs` lacks, made again on top of it, as a
-/// rebase would but touching neither the branch, the index nor a file: the last
-/// of them. Stops at a conflict.
-async fn replay(git : Git, theirs : String) -> String {
-  let mut onto = theirs
-  let ours = git.run([
-    "rev-list",
-    "--reverse",
-    "--topo-order",
-    "--no-merges",
-    "--cherry-pick",
-    "--right-only",
-    "\{theirs}...HEAD",
+/// Runs `body` in a worktree of the tool's own at this branch's commit, where git
+/// may rebase and the ledger be read with the member's branch, index and files
+/// untouched. It holds no media, which may be large and which nothing there
+/// reads. One that a killed sync left is made again.
+async fn[T] apart(git : Git, body : async (Git) -> T) -> T {
+  let root = "\{git.dir}/\{@core.binary}.pulled"
+  if @fs.exists(root) {
+    @fs.remove(root, recursive=true)
+  }
+  git.run([
+    "worktree", "add", "-q", "-f", "-f", "--no-checkout", "--detach", root, "HEAD",
   ])
-  let sign = if git.line(["config", "--type=bool", "commit.gpgsign"]) ==
-    Some("true") {
-    ["-S"]
-  } else {
-    []
-  }
-  for commit in ours.split("\n") {
-    guard commit != "" else { continue }
-    // What `onto` holds, as if made from the commit's own parent: merged with
-    // the commit, only what the commit changed is added.
-    let parent = git.line(["rev-parse", "--verify", "-q", "\{commit}^"])
-    let beside = git.run(
-      ["commit-tree", "\{onto}^{tree}", ..option("-p", parent), "-m", "x"],
-    )
-    let merged = git.ask([
-      "merge-tree",
-      "--write-tree",
-      "--allow-unrelated-histories",
-      "--name-only",
-      "--no-messages",
-      "-z",
-      beside.trim().to_owned(),
-      commit.to_owned(),
-    ])
-    guard merged.out.split("\u0000").to_array() is [tree, .. files] &&
-      merged.code is (0 | 1) else {
-      stop(
-        GitFailed,
-        "`git merge-tree` failed: \{merged.err.trim()}",
-        "use git 2.38 or later, then run this again",
-      )
-    }
-    if merged.code == 1 {
-      let files = [ for file in files if file != "" => "`\{file}`" ].join(", ")
-      stop(
-        Conflict,
-        "the pull stopped: \{files} changed there and here",
-        "run `git pull --rebase --autostash`, settle the conflict in the files, `git add` them and `git rebase --continue`, then run `\{@core.binary} sync`",
-      )
-    }
-    // Someone sent the same already.
-    guard git.run(["rev-parse", "\{onto}^{tree}"]).trim() != tree else {
-      continue
-    }
-    let said = git.run([
-      "log",
-      "-1",
-      "--format=%an%x00%ae%x00%ad%x00%B",
-      "--date=raw",
-      commit.to_owned(),
-    ])
-    guard said.split("\u0000").to_array() is [name, email, date, message] else {
-      stop(GitFailed, "`git log` answered `\{said}`", "run `git fsck`")
-    }
-    onto = git
-      .run(
-        ["commit-tree", tree.to_owned(), "-p", onto, ..sign, "-F", "-"],
-        input=message.trim_end(chars="\n").to_owned() + "\n",
-        env={
-          "GIT_AUTHOR_NAME": name.to_owned(),
-          "GIT_AUTHOR_EMAIL": email.to_owned(),
-          "GIT_AUTHOR_DATE": date.to_owned(),
-        },
-      )
-      .trim()
-      .to_owned()
-  }
-  onto
+  |> ignore
+  defer @async.protect_from_cancel(() => {
+    git.ask(["worktree", "remove", "--force", root]) |> ignore
+  })
+  let apart = Git::at(root)
+  @fs.mkdir("\{apart.dir}/info", recursive=true)
+  @fs.write_text(
+    "\{apart.dir}/info/sparse-checkout",
+    "/*\n!/media/\n",
+    create_mode=CreateOrTruncate,
+  )
+  body(apart)
 }
+
+///|
+/// git's options in such a worktree: its files are those listed, and neither the
+/// member's hooks nor their other branches have a part in it.
+let sparse : Array[String] = [
+  "-c", "core.sparseCheckout=true", "-c", "core.hooksPath=/dev/null", "-c", "rebase.updateRefs=false",
+]
 
 ///|
 /// Takes `theirs` in under this branch's commits: checks the whole ledger as
@@ -293,23 +242,43 @@ async fn pull(
   theirs : String,
   base : String?,
 ) -> Unit {
-  let pulled = replay(git, theirs)
-  (checked(git, base, at=pulled) |> ignore) catch {
-    Stop(Refused(faults~, ..)) => {
-      let range = match base {
-        Some(base) => "\{base}..\{theirs}"
-        None => theirs
+  let pulled = apart(git, apart => {
+    apart.run([..sparse, "reset", "-q", "--hard"]) |> ignore
+    let rebase = apart.ask([..sparse, "rebase", "-q", theirs])
+    if rebase.code != 0 {
+      let files = apart.paths(["diff", "--name-only", "--diff-filter=U", "-z"])
+      if files.is_empty() {
+        stop(
+          GitFailed,
+          "`git rebase` failed: \{rebase.err.trim()}",
+          "do what git says, then run `\{@core.binary} sync` again",
+        )
       }
-      raise Stop(
-        @core.Answer::faults(
-          [
-            for fault in faults => brought(git, fault, pulled, range)
-          ],
-        ),
+      stop(
+        Conflict,
+        "the pull stopped: \{files.map(file => "`\{file}`").join(", ")} changed there and here",
+        "run `git pull --rebase --autostash`, settle the conflict in the files, `git add` them and `git rebase --continue`, then run `\{@core.binary} sync`",
       )
     }
-    error => raise error
-  }
+    let pulled = apart.run(["rev-parse", "HEAD"]).trim().to_owned()
+    (checked(apart, base) |> ignore) catch {
+      Stop(Refused(faults~, ..)) => {
+        let range = match base {
+          Some(base) => "\{base}..\{theirs}"
+          None => theirs
+        }
+        raise Stop(
+          @core.Answer::faults(
+            [
+              for fault in faults => brought(git, fault, pulled, range)
+            ],
+          ),
+        )
+      }
+      error => raise error
+    }
+    pulled
+  })
   git.run(["update-ref", pulled_ref, pulled]) |> ignore
   // What is changed here and not by the pull, staged or not, git carries over.
   let moved = git.ask(["checkout", "-q", "--no-track", "-B", branch, pulled])

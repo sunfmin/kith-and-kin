@@ -7,6 +7,6 @@ Felix accepted this on 2026-12-09, in the planning conversation.
 ## Consequences
 
 - A commit pushed around the tool can be bad. The next member's `sync` finds it, names the commit, and pushes nothing.
-- A ledger may share its repository with other files. `sync` commits only the ledger's, and leaves the others, changed or staged, as they are: it makes the rebased commits without the working tree, and checks them before the branch moves.
+- A ledger may share its repository with other files. `sync` commits only the ledger's, and leaves the others, changed or staged, as they are: it rebases and checks in a worktree of its own, and only then moves the branch.
 - It speaks plain git and no host's API, so a ledger can be anywhere.
 - With a build for Linux x64, the same check could run in CI; that is when to decide this again.

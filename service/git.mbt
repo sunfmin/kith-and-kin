@@ -35,22 +35,13 @@ priv struct Ran {
 ///|
 /// Runs git in `root`, `input` on its stdin. It never asks: no prompt, no
 /// editor. The reflog names what it did as the tool's.
-async fn git_in(
-  root : String,
-  args : Array[String],
-  input? : String,
-  env~ : Map[String, String] = Map([]),
-) -> Ran {
-  let all = {
+async fn git_in(root : String, args : Array[String], input? : String) -> Ran {
+  run("git", args, input?, cwd=root, env={
     "GIT_TERMINAL_PROMPT": "0",
     "GIT_EDITOR": "true",
     "LC_ALL": "C",
     "GIT_REFLOG_ACTION": @core.binary,
-  }
-  for name, value in env {
-    all[name] = value
-  }
-  run("git", args, input?, cwd=root, env=all) catch {
+  }) catch {
     error if @async.is_being_cancelled() => raise error
     error => stop(NoGit, "git does not run: \{error}", "install git")
   }
@@ -120,19 +111,14 @@ async fn[T] Git::alone(self : Git, what : String, body : async () -> T) -> T {
 
 ///|
 /// What git answers `args`, whatever its exit code.
-async fn Git::ask(self : Git, args : Array[String]) -> Ran {
-  git_in(self.root, args)
+async fn Git::ask(self : Git, args : Array[String], input? : String) -> Ran {
+  git_in(self.root, args, input?)
 }
 
 ///|
 /// What git prints for `args`, which must succeed.
-async fn Git::run(
-  self : Git,
-  args : Array[String],
-  input? : String,
-  env? : Map[String, String],
-) -> String {
-  let ran = git_in(self.root, args, input?, env?)
+async fn Git::run(self : Git, args : Array[String], input? : String) -> String {
+  let ran = self.ask(args, input?)
   if ran.code != 0 {
     stop(
       GitFailed,
@@ -178,56 +164,16 @@ async fn Git::shared(self : Git) -> String? {
 
 ///|
 /// What the commit `base` holds of each raw file it has that is not the same
-/// in the commit `at`, or without one in the files here.
-async fn Git::raw_at(
-  self : Git,
-  base : String?,
-  at? : String,
-) -> Array[@ledger.Text] {
+/// now.
+async fn Git::raw_at(self : Git, base : String?) -> Array[@ledger.Text] {
   guard base is Some(base) else { [] }
-  let changed = self.paths(
-    [
-      "diff",
-      "--name-only",
-      "--no-renames",
-      "--diff-filter=MDT",
-      "-z",
-      base,
-      ..at.iter(),
-      "--",
-      "raw",
-    ],
-  )
+  let changed = self.paths([
+    "diff", "--name-only", "--no-renames", "--diff-filter=MDT", "-z", base, "--",
+    "raw",
+  ])
   [
     for path in changed => (path, self.run(["show", "\{base}:\{path}"]))
   ]
-}
-
-///|
-/// Writes the ledger's files of text, as the commit `at` has them, under a
-/// directory of git's own, and answers it. Neither the index nor a file of the
-/// member's is touched.
-async fn Git::write_out(self : Git, at : String) -> String {
-  let dir = "\{self.dir}/\{@core.binary}.pulled"
-  if @fs.exists(dir) {
-    @fs.remove(dir, recursive=true)
-  }
-  @fs.mkdir(dir)
-  let env = { "GIT_INDEX_FILE": "\{dir}/index" }
-  self.run(["read-tree", at], env~) |> ignore
-  let files = [
-    for path in self.paths(["ls-tree", "-r", "-z", "--name-only", at]) if path ==
-    @ledger.config_path ||
-    @ledger.directories.any(top => top != "media" && path.has_prefix("\{top}/")) =>
-      path
-  ]
-  self.run(
-    ["checkout-index", "-q", "-z", "--stdin", "--prefix=\{dir}/"],
-    input=files.join("\u0000"),
-    env~,
-  )
-  |> ignore
-  dir
 }
 
 ///|

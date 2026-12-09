@@ -138,6 +138,7 @@ pub(all) enum Kind {
   Reviewed
 }
 pub fn Kind::all() -> Array[Self]
+pub fn Kind::described(StringView) -> Self?
 pub fn Kind::fields(Self) -> Array[Field]
 pub fn Kind::form(Self) -> String
 pub fn Kind::says(Self) -> String

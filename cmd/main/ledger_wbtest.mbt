@@ -537,10 +537,8 @@ async test "a sync killed anywhere in its pull leaves the others as they were" {
       "\{bin}/git",
       (
         $|#!/bin/sh
-        $|case "$KILL" in
-        $|"$1" | "half $1")
-        $|  [ "$KILL" = "$1" ] || \{git.trim()} show "$6:theirs.md" >theirs.md
-        $|  [ "$KILL" = "$1" ] || rm people/li-na.kith
+        $|case " $* " in *" ${KILL#half } "*)
+        $|  [ "$KILL" = "${KILL#half }" ] || { \{git.trim()} show "$6:theirs.md" >theirs.md; rm people/li-na.kith; }
         $|  kill -9 $PPID; exit 1 ;;
         $|esac
         $|exec \{git.trim()} "$@"
@@ -552,7 +550,7 @@ async test "a sync killed anywhere in its pull leaves the others as they were" {
     let path = "\{bin}:\{@env.get_env_var("PATH").unwrap()}"
     for
       kill in [
-        "fetch", "merge-tree", "checkout-index", "checkout", "half checkout", "push",
+        "fetch", "worktree", "reset", "rebase", "checkout", "half checkout", "push",
       ] {
       let env = lin.env.copy()
       env["PATH"] = path
@@ -571,6 +569,7 @@ async test "a sync killed anywhere in its pull leaves the others as they were" {
     assert_true(lin.ok(["search", "'s"]) is { "total": 2, .. })
     assert_true(lin.read("people/li-na.kith").contains("Li Na"))
     assert_eq(lin.git(["for-each-ref", "refs/kith-and-kin"]), "")
+    assert_false(lin.git(["worktree", "list"]).contains("\n"))
   })
 }
 

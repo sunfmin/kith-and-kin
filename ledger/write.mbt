@@ -57,6 +57,24 @@ pub fn write(
     ])
   }
   let read = words => @kith.Head::read(words).map_err(flaw => [syntax(flaw)])
+  // A chat has one record: registering it takes the place of setting it aside.
+  let of_chat = (words : Array[String], until : @core.Optional[String]) => {
+    read([..words, ..until.value.map_or([], day => ["until", day])]).bind(head => {
+      ledger.put(
+        files,
+        head,
+        who,
+        held => {
+          match (head, held.head) {
+            (Collect(chat~, ..), Collect(chat=held, ..) | Aside(chat=held, ..))
+            | (Aside(chat~, ..), Aside(chat=held, ..)) => held == chat
+            _ => false
+          }
+        },
+        held => held.map_or([], held => [..held.lines]),
+      )
+    })
+  }
   match draft {
     Profile(kind~, id~, fields~) =>
       read([kind, id]).bind(head => {
@@ -75,54 +93,9 @@ pub fn write(
         })
       })
     Collect(channel~, chat~, from~, until~, ..) =>
-      read(
-        [
-          "collect",
-          channel,
-          chat,
-          "by",
-          "\{who}",
-          "from",
-          from,
-          ..until.value.map_or([], day => ["until", day]),
-        ],
-      ).bind(head => {
-        ledger.put(
-          files,
-          head,
-          who,
-          // In the place of the record that set the chat aside, too.
-          held => {
-            held.head is (Collect(chat=held, ..) | Aside(chat=held, ..)) &&
-            head is Collect(chat~, ..) &&
-            held == chat
-          },
-          held => held.map_or([], held => [..held.lines]),
-        )
-      })
+      of_chat(["collect", channel, chat, "by", "\{who}", "from", from], until)
     Aside(channel~, chat~, until~) =>
-      read(
-        [
-          "aside",
-          channel,
-          chat,
-          "by",
-          "\{who}",
-          ..until.value.map_or([], day => ["until", day]),
-        ],
-      ).bind(head => {
-        ledger.put(
-          files,
-          head,
-          who,
-          held => {
-            held.head is Aside(chat=held, ..) &&
-            head is Aside(chat~, ..) &&
-            held == chat
-          },
-          held => held.map_or([], held => [..held.lines]),
-        )
-      })
+      of_chat(["aside", channel, chat, "by", "\{who}"], until)
     Journal(kind~, words~, said~) => {
       let lines = []
       let faults = []

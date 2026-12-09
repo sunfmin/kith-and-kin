@@ -182,10 +182,11 @@ pub fn Head::read(words : Array[String]) -> Result[Head, Flaw] {
       ["store"] => Store
       ["field", of_, name] =>
         Field(
-          of_=must(of_, "what has fields: `person`, `company` or `deal`", word => {
-            let has : Array[Kind] = [Person, Company, Deal]
-            has.iter().find_first(kind => word == kind.word())
-          }),
+          of_=must(
+            of_,
+            "what has fields: `person`, `company` or `deal`",
+            Kind::described,
+          ),
           name=must(name, "a field's name, one word with no `=`", word_of).to_owned(),
         )
       ["member", who] => Member(id(who))

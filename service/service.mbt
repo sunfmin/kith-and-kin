@@ -171,20 +171,11 @@ async fn whole(dir : String?) -> @ledger.Ledger {
 }
 
 ///|
-/// The whole ledger, as the files here hold it or as the commit `at` does, every
-/// rule kept, its raw files held to what the commit `base` has of them; stops
-/// with its faults.
-async fn checked(git : Git, base : String?, at? : String) -> @ledger.Ledger {
-  let pushed = git.raw_at(base, at?)
-  let files = match at {
-    None => files(git.root, _ => true)
-    Some(at) => {
-      let dir = git.write_out(at)
-      defer @fs.remove(dir, recursive=true)
-      files(dir, _ => true)
-    }
-  }
-  let ledger = @ledger.Ledger::read(files, pushed~)
+/// The whole ledger, every rule kept, its raw files held to what the commit
+/// `base` has of them; stops with its faults.
+async fn checked(git : Git, base : String?) -> @ledger.Ledger {
+  let pushed = git.raw_at(base)
+  let ledger = @ledger.Ledger::read(files(git.root, _ => true), pushed~)
   match ledger.faults() {
     [] => ledger
     faults => raise Stop(@core.Answer::faults(faults))

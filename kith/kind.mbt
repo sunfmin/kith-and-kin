@@ -47,6 +47,13 @@ pub fn Kind::all() -> Array[Kind] {
 }
 
 ///|
+/// The kind `word` names, of those a ledger may declare fields of.
+pub fn Kind::described(word : StringView) -> Kind? {
+  let all : Array[Kind] = [Person, Company, Deal]
+  all.iter().find_first(kind => word == kind.word())
+}
+
+///|
 /// The header of a record of this kind, its optional part in brackets.
 pub fn Kind::form(self : Kind) -> String {
   match self {

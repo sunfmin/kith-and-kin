@@ -195,8 +195,7 @@ pub fn Ledger::list(
   stage : String?,
   fields : FixedArray[@core.Given],
 ) -> @core.Answer {
-  let kinds : Array[@kith.Kind] = [Person, Company, Deal]
-  guard kinds.iter().find_first(kind => kind.word() == word) is Some(kind) else {
+  guard @kith.Kind::described(word) is Some(kind) else {
     return @core.Answer::usage("`list` takes `person`, `company` or `deal`")
   }
   let none = (what, named, there) => {
