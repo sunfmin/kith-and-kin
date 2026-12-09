@@ -20,6 +20,14 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "it is the manual as data: the Command enum and one help entry per command (its text, arguments and group), read by main's argparse and by --help; its size is the commands' help text, not logic, its churn is a command added or reworded, and splitting it would scatter one table across files with no seam a test or second implementation needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "prod_lines": 378,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "already deep: the package's whole interface is handle(Request) -> Answer, and this file is its one dispatch from each Request to the ledger, git, fetch, sync and wait, plus the root, writer, clock and write/undo that every command shares; its churn is commands added, each one match arm"
     }
   ],
   "kept_spans": [
