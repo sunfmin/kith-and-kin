@@ -101,13 +101,14 @@ fn home(head : @kith.Head, by : @kith.Id) -> String {
   }
 
   match head {
-    Ledger | Store => config_path
+    Ledger | Field(..) | Store => config_path
     Member(id) | Person(id) | Company(id) | Deal(id) =>
       profile_path(head.kind(), id)
-    Collect(chat~, ..) => profile_path(Member, chat.by)
+    Collect(chat~, ..) | Aside(chat~, ..) => profile_path(Member, chat.by)
     Talk(on~, by~, ..)
     | Fact(on~, by~, ..)
     | Stage(on~, by~, ..)
+    | Set(on~, by~, ..)
     | Reviewed(on~, by~, ..) => journal(on, by)
     Promise(on~, ..) | Done(on~, ..) | Drop(on~, ..) => journal(on, by)
   }

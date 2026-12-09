@@ -77,9 +77,35 @@ check = ["test the store's secret is in no argument, answer, log or file"]
 
 [[promise]]
 name = "registered-chats-alone"
-says = "The messages of a chat are read only after the member whose chat it is registered it, and only within its days"
+says = "Unless the ledger asks for suggestions, the messages of a chat are read only after the member whose chat it is registered it, and only within its days"
 source = "docs/adr/0007-wechat-through-wxread-registered-chats-alone.md"
 check = ["test fetch copies the registered chats alone, and again changes nothing", "test a member's fetch reads no chat that another registered", "test nothing after a chat's last day is read"]
+
+[[promise]]
+name = "read-to-judge-never-stored"
+says = "for the agent to judge whether to suggest it, and are never stored"
+source = "docs/adr/0007-wechat-through-wxread-registered-chats-alone.md"
+check = ["test a chat nobody registered is read only where the ledger asks, and kept nowhere"]
+
+[[promise]]
+name = "set-aside-is-not-read"
+says = "A chat that was set aside is not read again, or not before its day"
+source = "docs/adr/0007-wechat-through-wxread-registered-chats-alone.md"
+check = ["test a chat nobody registered is read only where the ledger asks, and kept nowhere", "test a chat set aside is claimed through its day, and registering it ends that"]
+
+[[promise]]
+name = "no-trade-in-the-tool"
+says = "so the tool knows no such field"
+source = "docs/adr/0008-declared-fields-are-journal-records.md"
+check = ["test ledgers of two trades, in their own words, pass every command"]
+
+[[promise]]
+name = "the-others-files-stay"
+says = "`sync` commits only the ledger's, and leaves the others, changed or staged, as they are"
+source = "docs/adr/0005-sync-pushes-straight-to-the-branch.md"
+check = ["test sync sends the ledger's files alone, and leaves the others as they were", "test a sync killed anywhere in its pull leaves the others as they were"]
+why = "git runs one command after another in one order: the test kills the sync before each that could touch a file, and once within the checkout"
+why_forever = true
 
 [[promise]]
 name = "nothing-added-twice"
@@ -98,7 +124,7 @@ standins = ["tests/contract/fake-*"]
 name = "wxread"
 run = ["tests/contract/wxread-shape", "tests/contract/fake-wxread"]
 real = ["tests/contract/wxread-shape", "wxread"]
-needs = "wxread and jq on PATH, WeChat logged in, `wxread doctor` ok, and among the first twenty chats an image WeChat holds, one it does not, and a voice message"
+needs = "wxread and jq on PATH, WeChat logged in, `wxread doctor` ok, and among the first twenty chats an image WeChat holds, one it does not, a voice message, and a chat with one person the account wrote in"
 ready = ["sh", "-c", "wxread doctor | jq -e .ok"]
 version = ["wxread", "--version"]
 faults = ["keys"]
@@ -107,6 +133,8 @@ case = [
   { name = "doctor", args = ["doctor"] },
   { name = "chats", args = ["chats"] },
   { name = "messages", args = ["messages"] },
+  { name = "latest-messages", args = ["latest"] },
+  { name = "the-account's-own", args = ["own"] },
   { name = "no-chat-of-the-id", args = ["no-chat"] },
   { name = "file", args = ["file"] },
   { name = "missing-file", args = ["missing"] },

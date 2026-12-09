@@ -119,14 +119,42 @@ async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
         ),
         dry_run~,
       )
+    Aside =>
+      Write(
+        Aside(
+          channel=one("channel"),
+          chat=one("chat"),
+          until=optional(args, "until"),
+        ),
+        dry_run~,
+      )
     Talk => journal(Talk, [one("person")])
     Fact => journal(Fact, [one("about")])
     Promise => journal(Promise, [one("from"), one("to"), ..all(args, "due")])
     Done => journal(Done, [one("promise")])
     Drop => journal(Drop, [one("promise")])
     Stage => journal(Stage, [one("deal"), one("stage")])
+    Set => {
+      required(args, "value") |> ignore
+      journal(Set, [one("id"), one("field"), ..all(args, "value")])
+    }
     Reviewed => journal(Reviewed, [one("chat"), one("seq")])
     Show => Show(id=one("id"), limit=number(args, "limit"))
+    List =>
+      List(
+        kind=one("kind"),
+        stage=optional(args, "stage"),
+        fields=FixedArray::from_array(
+          [
+            for text in all(args, "field") => {
+              guard text.split_once("=") is Some((field, value)) && value != "" else {
+                raise Usage("`--field` takes `<name>=<value>`, not `\{text}`")
+              }
+              { field: field.to_owned(), value: value.to_owned(), }
+            }
+          ],
+        ),
+      )
     Promises =>
       Promises(
         overdue=args.flags.get_or_default("overdue", false),
@@ -147,6 +175,13 @@ async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
         dry_run~,
       )
     Candidates => Candidates(limit=number(args, "limit"))
+    Glance => Glance(chat=one("chat"))
+    Wait =>
+      Wait(
+        still=number(args, "still"),
+        timeout=number(args, "timeout"),
+        next=one("next"),
+      )
     Missing => Missing
     File =>
       File(

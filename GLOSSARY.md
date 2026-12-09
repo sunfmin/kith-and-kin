@@ -39,6 +39,9 @@ _Avoid_: opportunity, project
 **Stage**: where a deal stands: the last one a record moved it to, among those the ledger lists.
 _Avoid_: status, phase
 
+**Field**: a thing the team wants to know of each person, company or deal, as the ledger declares it. Its value is the last one a record **set**; with none, the field is missing.
+_Avoid_: attribute, property, custom field
+
 ## What the journal says
 
 **Talk**: what a conversation came to.
@@ -47,8 +50,11 @@ _Avoid_: meeting, note
 **Fact**: a thing worth remembering of a person or a company.
 _Avoid_: note, tag
 
-**Promise**: what a member or a person said they would do for another, perhaps by a day. It is **open** until a `done` or a `drop` settles it, and **overdue** from the day after it is due.
+**Promise**: what a member or a person said they would do for another, perhaps by a day or a time. It is **open** until a `done` or a `drop` settles it, **due** from the start of its day or from its time, and **overdue** once that day or time is past.
 _Avoid_: task, todo, follow-up
+
+**Reminder**: an open promise of the member's own that came due, told to them.
+_Avoid_: alarm, notification
 
 **Reviewed**: a chat was read up to one line of its raw files, whether or not anything was worth a record.
 _Avoid_: processed, read up to a time
@@ -70,8 +76,17 @@ _Avoid_: room, thread
 **Collect**: to copy a chat, whole and from a day on, into the ledger. Only the member whose chat it is can agree to it.
 _Avoid_: import, scrape, sync
 
-**Candidate**: a chat active lately that nobody registered, known by its name and id alone.
+**Candidate**: a chat active lately that nobody registered or set aside, known by its name and id alone until the agent glances at it.
 _Avoid_: suggestion
+
+**Glance**: to read a candidate's latest messages once, to judge it, and keep none. Only where the ledger asks for suggestions.
+_Avoid_: preview, peek
+
+**Aside**: said of an unregistered chat that is not to be read or suggested, for good or through a day.
+_Avoid_: ignored, blocked, muted
+
+**Turn**: what others said in a chat since its member last spoke there, not reviewed yet. It is **ready** once the chat is still.
+_Avoid_: burst, batch
 
 **Fetch**: one run that copies what is new in the collected chats. Collect is the member's agreement; fetch is the work.
 _Avoid_: pull, import, sync
@@ -82,7 +97,7 @@ _Avoid_: attachments, assets
 **Store**: the S3-compatible service that keeps the media in place of git, where the ledger has one.
 _Avoid_: bucket, remote, cloud
 
-**Missing**: said of a file whose bytes the channel did not hold when its message was fetched.
+**Missing**: said of a file whose bytes the channel did not hold when its message was fetched, and of a field with no value.
 _Avoid_: lost, broken
 
 **Raw file**: a month of one collected chat as the channel gave it; it only grows.

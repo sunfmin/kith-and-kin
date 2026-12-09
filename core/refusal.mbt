@@ -17,6 +17,9 @@ pub(all) enum Refusal {
   GitFailed
   NoWxread
   WxreadFailed
+  NoWechat
+  NoSuggest
+  Claimed
   NoStore
   StoreFailed
   NoFile
@@ -29,6 +32,9 @@ pub(all) enum Refusal {
   NotVerbatim
   NotOpen
   NoStage
+  NoField
+  NotAllowed
+  Unquoted
   RawLine
   RawSeq
   RawChanged
@@ -54,6 +60,9 @@ pub fn Refusal::all() -> Array[Refusal] {
     GitFailed,
     NoWxread,
     WxreadFailed,
+    NoWechat,
+    NoSuggest,
+    Claimed,
     NoStore,
     StoreFailed,
     NoFile,
@@ -66,6 +75,9 @@ pub fn Refusal::all() -> Array[Refusal] {
     NotVerbatim,
     NotOpen,
     NoStage,
+    NoField,
+    NotAllowed,
+    Unquoted,
     RawLine,
     RawSeq,
     RawChanged,
@@ -104,7 +116,7 @@ fn Refusal::row(self : Refusal) -> (String, String) {
       )
     Unknown =>
       (
-        "unknown", "No person, company, deal, member, chat or message has the id asked for.",
+        "unknown", "No person, company, deal, member, chat or message has the id asked for, or `ledger.kith` has no such stage, field or value.",
       )
     ChangedSince =>
       (
@@ -112,7 +124,7 @@ fn Refusal::row(self : Refusal) -> (String, String) {
       )
     Unsaved =>
       (
-        "unsaved", "`sync` found a tracked file changed that is none of the ledger's, or a merge or rebase begun and not ended.",
+        "unsaved", "`sync` found a merge or rebase begun and not ended, or its pull changes a file that is changed here and is none of the ledger's.",
       )
     NoUpstream => ("no_upstream", "The branch has no upstream to send to.")
     Conflict =>
@@ -127,6 +139,18 @@ fn Refusal::row(self : Refusal) -> (String, String) {
     WxreadFailed =>
       (
         "wxread_failed", "`wxread` failed, or answered what this version does not read: the message holds what it said.",
+      )
+    NoWechat =>
+      (
+        "no_wechat", "WeChat is not running on this Mac, so no message would come.",
+      )
+    NoSuggest =>
+      (
+        "no_suggest", "`ledger.kith` does not ask for suggestions, so no chat that is not registered is read.",
+      )
+    Claimed =>
+      (
+        "claimed", "The chat is not one to look at: it is registered, set aside, or an official account's.",
       )
     NoStore =>
       (
@@ -170,6 +194,18 @@ fn Refusal::row(self : Refusal) -> (String, String) {
     NoStage =>
       (
         "no_stage", "Rule 5: a deal moved to a stage `ledger.kith` does not list.",
+      )
+    NoField =>
+      (
+        "no_field", "Rule 5: a `set` names a field `ledger.kith` does not declare of a person, a company or a deal, whichever it is of.",
+      )
+    NotAllowed =>
+      (
+        "not_allowed", "Rule 5: a `set` gives a value its field may not take, or several where it takes one.",
+      )
+    Unquoted =>
+      (
+        "unquoted", "Rule 5: a `set` of a field that needs a quotation has none.",
       )
     RawLine =>
       ("raw_line", "Rule 6: a line of a raw file is not one the tool writes.")
@@ -246,6 +282,9 @@ pub fn Refusal::exit_code(
     | GitFailed
     | NoWxread
     | WxreadFailed
+    | NoWechat
+    | NoSuggest
+    | Claimed
     | NoStore
     | StoreFailed
     | NoFile => ExitCode::new(1)

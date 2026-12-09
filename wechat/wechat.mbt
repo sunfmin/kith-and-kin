@@ -80,22 +80,52 @@ fn[T] page(
 }
 
 ///|
-/// A chat of WeChat's list: `folder` for an entry that holds others, and no
-/// message.
+/// A chat of WeChat's list with a person or a group, and when its last message
+/// was, as a raw line writes a time; empty for none.
 pub struct Chat {
   id : String
   name : String
-  folder : Bool
+  last : String
 }
 
 ///|
-/// What `wxread chats` answered.
+/// What `wxread chats` answered, without its folders, which hold no message, and
+/// the official accounts.
 pub fn chats(json : Json) -> Page[Chat] raise Unread {
-  page(json, "chats", chat => {
-    id: take(chat, "id", text_of),
-    name: text(chat, "display_name"),
-    folder: text(chat, "kind") == "folder",
+  let all = page(json, "chats", chat => {
+    let read : Chat = {
+      id: take(chat, "id", text_of),
+      name: text(chat, "display_name"),
+      last: text(chat, "last_message_at"),
+    }
+    (read, text(chat, "kind") == "folder")
   })
+  {
+    items: [
+      for one in all.items if !one.1 && !official(one.0.id) => one.0
+    ],
+    next: all.next,
+  }
+}
+
+///|
+/// Whether the chat `id` is an official account's: WeChat begins its id so.
+pub fn official(id : String) -> Bool {
+  id.has_prefix("gh_")
+}
+
+///|
+/// Whether the member whose account answered `json` is who WeChat calls
+/// `sender` in `chat`. With one person, they are whoever that person is not; in
+/// a group, the account's directory, which `json` names, is `<their id>_<4
+/// characters>`, or their id.
+pub fn mine(json : Json, chat : @kith.Chat, sender : String) -> Bool {
+  if !chat.group() {
+    return sender != chat.id
+  }
+  let account = text(json, "account")
+  account == sender ||
+  (account.strip_prefix("\{sender}_") is Some(rest) && rest.length() == 4)
 }
 
 ///|
@@ -261,6 +291,18 @@ fn without_presence(json : Json) -> Json {
     }
     Array(items) => Json::array(items.map(without_presence))
     json => json
+  }
+}
+
+///|
+/// The message as it is answered to be judged.
+pub fn Message::glimpse(self : Message) -> @core.Glimpse {
+  let line = Json::object(self.line)
+  {
+    at: text(line, "at"),
+    sender: get(line, "sender").map_or("", sender => text(sender, "name")),
+    kind: self.kind,
+    text: text(line, "text"),
   }
 }
 

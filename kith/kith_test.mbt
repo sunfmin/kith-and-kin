@@ -8,6 +8,14 @@ let sample : String =
   #|  stage      谈判
   #|  ; tens of photos a day
   #|  git-limit  50 MiB
+  #|  suggest    yes
+  #|
+  #|field person 预算
+  #|  purpose  How much they can spend.
+  #|  value    50万 以下
+  #|  value    100万
+  #|  many     yes
+  #|  quoted   yes
   #|
   #|store
   #|  endpoint  https://s3.example.com
@@ -37,6 +45,10 @@ let sample : String =
   #|
   #|collect wechat 123@chatroom by felix from 2026-12-01 until 2026-12-31
   #|
+  #|aside wechat wxid_family by felix
+  #|
+  #|aside wechat 77@chatroom by felix until 2026-12-31
+  #|
   #|2026-12-09 talk zhang-wei by felix
   #|  谈了年度合同，预算要等一月批
   #|  \
@@ -49,6 +61,16 @@ let sample : String =
   #|
   #|2026-12-09 promise P12ab felix -> zhang-wei due 2026-12-15
   #|  发报价单
+  #|
+  #|2026-12-09 promise P13 felix -> zhang-wei due 2026-12-15T14:00+08:00
+  #|  到访前提醒
+  #|
+  #|2026-12-09 set zhang-wei 预算 by felix
+  #|  = 50万 以下
+  #|  = 100万
+  #|  \= is how a value is written
+  #|  > 一百万以内
+  #|  source wechat:felix/wxid_abc123/7312345
   #|
   #|2026-12-14 done P12ab
   #|
@@ -156,7 +178,7 @@ test "every flaw of a file is named at once, with its line and fix" {
       #|14: a quotation with no words -> quote the message's own words after `>`, or delete the line
       #|15: `code` names no message -> write it as `source <channel>:<member>/<chat>/<message id>`; for a line of text that begins with `source`, write `\` before it
       #|17: the `fact` says nothing -> write what it came to under its header, in a line of text
-      #|20: `hello` is no record's header -> start a record with one of `ledger`, `store`, `member`, `person`, `company`, `deal`, `collect`, `talk`, `fact`, `promise`, `done`, `drop`, `stage`, `reviewed`, those of the journal after their date; indent the lines of a record
+      #|20: `hello` is no record's header -> start a record with one of `ledger`, `field`, `store`, `member`, `person`, `company`, `deal`, `collect`, `aside`, `talk`, `fact`, `promise`, `done`, `drop`, `stage`, `set`, `reviewed`, those of the journal after their date; indent the lines of a record
     ),
   )
 }
@@ -190,6 +212,68 @@ test "a header that ends before it starts does not read" {
     flaws("2026-12-02 promise P1 a -> b due 2026-12-01\n  x").length(),
     1,
   )
+  assert_eq(
+    flaws("2026-12-02 promise P1 a -> b due 2026-12-01T09:00Z\n  x").length(),
+    1,
+  )
+}
+
+///|
+test "a field is declared of a profile's kind, and set to a value" {
+  inspect(
+    flaws(
+      (
+        #|field member x
+        #|  purpose a
+        #|
+        #|field deal a=b
+        #|  purpose a
+        #|
+        #|field deal size
+        #|  many no
+        #|
+        #|2026-12-09 set acme size by felix
+        #|  large
+        #|
+        #|2026-12-09 set acme size by felix
+        #|  =
+      ),
+    ).join("\n"),
+    content=(
+      #|1: `member` is not what has fields: `person`, `company` or `deal` -> write it as `field <person, company or deal> <name>`
+      #|4: `a=b` is not a field's name, one word with no `=` -> write it as `field <person, company or deal> <name>`
+      #|8: `many` is `no` -> give it `yes`, or delete the line
+      #|7: the `field` has no `purpose` -> add the field `purpose`: What it is for, as whoever asks for it should know.
+      #|10: the `set` gives no value -> write the value after `=`, on a line of its own
+      #|14: a value with no words -> write the value after `=`, or delete the line
+    ),
+  )
+}
+
+///|
+test "a promise is due by a day, or at a time wherever it is read" {
+  let due = text => @kith.Due::parse(text).unwrap()
+  let now = text => @kith.Now::at(@kith.instant(text).unwrap().1, zone=8 * 3600)
+  for
+    text in [
+      "2026-12-15T14:00", "2026-12-15T24:00Z", "2026-12-15T14:60Z", "2026-12-15T14Z",
+      "2026-12-15T14:00+8", "2026-12-15T14:00+08:00x", "2026-02-30T14:00Z", "2026-12-15T14:00:0Z",
+    ] {
+    assert_true(@kith.Due::parse(text) is None, msg=text)
+  }
+  // Its day begins at 16:00 UTC the day before, and it is overdue a day later.
+  let day = due("2026-12-15")
+  let state = (due : @kith.Due, at) => (due.came(now(at)), due.past(now(at)))
+  assert_eq(state(day, "2026-12-14T15:59:59Z"), (false, false))
+  assert_eq(state(day, "2026-12-14T16:00:00Z"), (true, false))
+  assert_eq(state(day, "2026-12-15T15:59:59Z"), (true, false))
+  assert_eq(state(day, "2026-12-15T16:00:00Z"), (true, true))
+  for text in ["2026-12-15T14:00+08:00", "2026-12-15T01:00:00-05:00"] {
+    assert_eq(state(due(text), "2026-12-15T05:59:59Z"), (false, false))
+    assert_eq(state(due(text), "2026-12-15T06:00:00Z"), (true, false))
+    assert_eq(state(due(text), "2026-12-15T06:00:01Z"), (true, true))
+    assert_eq("\{due(text)}", text)
+  }
 }
 
 ///|
@@ -233,8 +317,8 @@ fn pick(choices : Array[String], state : @splitmix.RandomState) -> String {
 ///|
 fn words(size : Int32, state : @splitmix.RandomState) -> String {
   let pieces = [
-    ";", "\\", ">", "source", "source ", " ", "\t", "\r", "\n", "\n\n", "　", "->",
-    "by", "person x", "2026-12-09", "张伟", "name", "😀", "",
+    ";", "\\", ">", "=", "source", "source ", " ", "\t", "\r", "\n", "\n\n", "　",
+    "->", "by", "person x", "2026-12-09", "张伟", "name", "😀", "",
   ]
   let out = StringBuilder()
   for _ in 0..<(state.next_positive_int() % 6) {
@@ -259,6 +343,7 @@ fn any_record(size : Int32, state : @splitmix.RandomState) -> @kith.Record {
   let heads = [
     ["ledger"],
     ["store"],
+    ["field", one(["person", "company", "deal"]), one(["预算", "by", ";"])],
     ["member", id()],
     ["person", id()],
     ["company", id()],
@@ -275,10 +360,23 @@ fn any_record(size : Int32, state : @splitmix.RandomState) -> @kith.Record {
       "until",
       day(),
     ],
+    ["aside", "wechat", "wx_1", "by", id()],
+    ["aside", "wechat", "wx_1", "by", id(), "until", day()],
     [day(), "talk", id(), "by", id()],
     [day(), "fact", id(), "by", id()],
     [day(), "promise", promise_id(), id(), "->", id()],
     ["0001-01-01", "promise", promise_id(), id(), "->", id(), "due", day()],
+    [
+      "0001-01-01",
+      "promise",
+      promise_id(),
+      id(),
+      "->",
+      id(),
+      "due",
+      "\{day()}T09:30-01:00",
+    ],
+    [day(), "set", id(), one(["预算", "by", ";", ">"]), "by", id()],
     [day(), "done", promise_id()],
     [day(), "drop", promise_id()],
     [day(), "stage", id(), one(["谈判", "by", ";", ">"]), "by", id()],
@@ -289,7 +387,9 @@ fn any_record(size : Int32, state : @splitmix.RandomState) -> @kith.Record {
   let lines = []
   for field in kind.fields() {
     let values = match field.name {
-      "name" => ["张伟", "; x", "> y", "\\", "source a", "a  b"]
+      "name" | "purpose" | "value" =>
+        ["张伟", "; x", "> y", "\\", "source a", "a  b"]
+      "many" | "quoted" | "suggest" => ["yes"]
       "email" => ["a@b"]
       "git-limit" => ["1 MiB"]
       "endpoint" => ["https://x"]
@@ -302,7 +402,12 @@ fn any_record(size : Int32, state : @splitmix.RandomState) -> @kith.Record {
       lines.push(@kith.Line::field(field.name, one(values)))
     }
   }
-  if kind.fields().is_empty() && !(kind is Collect) {
+  if kind is Set {
+    lines.push(
+      @kith.Line::value("x" + words(size, state).replace_all(old="\n", new="")).unwrap(),
+    )
+  }
+  if kind.fields().is_empty() && !(kind is (Collect | Aside)) {
     lines.push_iter(@kith.Line::text("x" + words(size, state)).iter())
     for _ in 0..<(state.next_positive_int() % 4) {
       lines.push_iter(@kith.Line::text(words(size, state)).iter())

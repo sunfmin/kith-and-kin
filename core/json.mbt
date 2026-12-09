@@ -60,6 +60,14 @@ pub impl ToJson for Request with fn to_json(self) {
         "until": until,
         "dry_run": dry_run,
       }
+    Write(Aside(channel~, chat~, until~), dry_run~) =>
+      {
+        "command": "aside",
+        "channel": channel,
+        "chat": chat,
+        "until": until,
+        "dry_run": dry_run,
+      }
     Write(Journal(kind~, words~, said~), dry_run~) =>
       { "command": kind, "words": words, "said": said, "dry_run": dry_run }
     Fmt(dry_run~) => { "command": "fmt", "dry_run": dry_run }
@@ -74,6 +82,8 @@ pub impl ToJson for Request with fn to_json(self) {
     Check => { "command": "check" }
     Sync(dry_run~) => { "command": "sync", "dry_run": dry_run }
     Show(id~, limit~) => { "command": "show", "id": id, "limit": limit }
+    List(kind~, stage~, fields~) =>
+      { "command": "list", "kind": kind, "stage": stage, "fields": fields }
     Promises(overdue~, by~, date~) =>
       { "command": "promises", "overdue": overdue, "by": by, "date": date }
     Quiet(days~, date~) => { "command": "quiet", "days": days, "date": date }
@@ -82,6 +92,9 @@ pub impl ToJson for Request with fn to_json(self) {
     Fetch(again~, whole~, dry_run~) =>
       { "command": "fetch", "again": again, "whole": whole, "dry_run": dry_run }
     Candidates(limit~) => { "command": "candidates", "limit": limit }
+    Glance(chat~) => { "command": "glance", "chat": chat }
+    Wait(still~, timeout~, next~) =>
+      { "command": "wait", "still": still, "timeout": timeout, "next": next }
     Missing => { "command": "missing" }
     Offload(dry_run~) => { "command": "offload", "dry_run": dry_run }
     File(source~, file~, out~) =>
@@ -131,7 +144,23 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         ),
         dry_run=read(given, path, "dry_run"),
       )
-    "talk" | "fact" | "promise" | "done" | "drop" | "stage" | "reviewed" =>
+    "aside" =>
+      Write(
+        Aside(
+          channel=read(given, path, "channel"),
+          chat=read(given, path, "chat"),
+          until=read(given, path, "until"),
+        ),
+        dry_run=read(given, path, "dry_run"),
+      )
+    "talk"
+    | "fact"
+    | "promise"
+    | "done"
+    | "drop"
+    | "stage"
+    | "set"
+    | "reviewed" =>
       Write(
         Journal(
           kind=command,
@@ -151,6 +180,12 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
     "check" => Check
     "sync" => Sync(dry_run=read(given, path, "dry_run"))
     "show" => Show(id=read(given, path, "id"), limit=read(given, path, "limit"))
+    "list" =>
+      List(
+        kind=read(given, path, "kind"),
+        stage=read(given, path, "stage"),
+        fields=read(given, path, "fields"),
+      )
     "promises" =>
       Promises(
         overdue=read(given, path, "overdue"),
@@ -168,6 +203,13 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         dry_run=read(given, path, "dry_run"),
       )
     "candidates" => Candidates(limit=read(given, path, "limit"))
+    "glance" => Glance(chat=read(given, path, "chat"))
+    "wait" =>
+      Wait(
+        still=read(given, path, "still"),
+        timeout=read(given, path, "timeout"),
+        next=read(given, path, "next"),
+      )
     "missing" => Missing
     "offload" => Offload(dry_run=read(given, path, "dry_run"))
     "file" =>
@@ -313,6 +355,7 @@ pub impl ToJson for Answer with fn to_json(self) {
         "what was pushed is in every clone that pulls it",
       )
     Shown(shown) => ToJson::to_json(shown)
+    Listed(listed) => { "listed": listed }
     Promises(promises) => { "promises": promises }
     Quiet(quiet) => { "quiet": quiet }
     Found(records~, messages~, total~) =>
@@ -330,6 +373,14 @@ pub impl ToJson for Answer with fn to_json(self) {
       )
     }
     Candidates(candidates) => { "candidates": candidates }
+    Glanced(chat~, messages) => { "chat": chat, "glance": messages }
+    Woke(Chat(pending, left~), next~) =>
+      { "woke": "chat", "pending": [pending], "left": left, "next": next }
+    Woke(Reminder(promised), next~) =>
+      { "woke": "reminder", "promises": [promised], "next": next }
+    Woke(Candidate(candidate), next~) =>
+      { "woke": "candidate", "candidates": [candidate], "next": next }
+    Woke(Nothing, next~) => { "woke": "nothing", "next": next }
     Missing(missing~, waiting~) => { "missing": missing, "waiting": waiting }
     Offloaded(files) =>
       irreversible(
@@ -373,6 +424,27 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
       error=read(given, path, "error"),
       faults=read(given, path, "faults"),
     )
+  } else if has("woke") {
+    let next : String = read(given, path, "next")
+    let woke : String = read(given, path, "woke")
+    let found : Woke = match woke {
+      "chat" => {
+        let one : FixedArray[Pending] = read(given, path, "pending")
+        Chat(one[0], left=read(given, path, "left"))
+      }
+      "reminder" => {
+        let one : FixedArray[Promised] = read(given, path, "promises")
+        Reminder(one[0])
+      }
+      "candidate" => {
+        let one : FixedArray[Candidate] = read(given, path, "candidates")
+        Candidate(one[0])
+      }
+      _ => Nothing
+    }
+    Woke(found, next~)
+  } else if has("glance") {
+    Glanced(chat=read(given, path, "chat"), read(given, path, "glance"))
   } else if has("findings") {
     Doctor(
       ledger=read(given, path, "ledger"),
@@ -426,6 +498,8 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
     Pending(read(given, path, "pending"), left=read(given, path, "left"))
   } else if has("id") {
     Shown(@json.from_json(json, path~))
+  } else if has("listed") {
+    Listed(read(given, path, "listed"))
   } else if has("promises") {
     Promises(read(given, path, "promises"))
   } else if has("quiet") {

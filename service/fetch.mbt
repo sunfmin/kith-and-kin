@@ -4,6 +4,9 @@ priv struct Fetch {
   git : Git
   store : Store?
   again : Int32?
+  /// For a run someone waits on: the seconds a page of messages may take. Such a
+  /// run reads only what is new, and no file an earlier day still lacks.
+  within : Int32?
   dry_run : Bool
   failed : Array[@core.Failed]
 }
@@ -23,6 +26,7 @@ async fn fetch(dir : String?, again : Int32?, dry_run : Bool) -> @core.Answer {
       git,
       store: Store::of(ledger),
       again,
+      within: None,
       dry_run,
       failed: [],
     }
@@ -69,10 +73,12 @@ async fn Fetch::chat(
   let mut raw = raw_files(self.git, chat)
   let mut lines = 0
   try {
-    for span in @ledger.Ledger::read(raw).held(chat).spans(agreed, self.again) {
+    let spans = @ledger.Ledger::read(raw).held(chat).spans(agreed, self.again)
+    for i, span in spans {
+      guard self.within is None || i == spans.length() - 1 else { continue }
       let mut cursor = None
       while true {
-        let page = wechat_messages(chat.id, span, cursor)
+        let page = wechat_messages(chat.id, span, cursor, self.within)
         let news = self.news(chat, page.items, raw)
         let added = add(self.git, chat, news, self.dry_run, raw)
         lines += added.lines
@@ -204,19 +210,18 @@ async fn add(
 }
 
 ///|
+/// What `date` prints for `args`.
+async fn date(args : Array[String]) -> String {
+  let ran = run("date", args)
+  guard ran.code == 0 else {
+    stop(GitFailed, "`date` failed: \{ran.err}", "check `date` is macOS's own")
+  }
+  ran.out.trim().to_owned()
+}
+
+///|
 /// When `day` begins where this machine is, as a raw line writes a time.
 async fn midnight(day : @kith.Date) -> String {
-  let date = async fn(args) {
-    let ran = run("date", args)
-    guard ran.code == 0 else {
-      stop(
-        GitFailed,
-        "`date` failed: \{ran.err}",
-        "check `date` is macOS's own",
-      )
-    }
-    ran.out.trim().to_owned()
-  }
   let seconds = date(["-j", "-f", "%Y-%m-%d %H:%M:%S", "\{day} 00:00:00", "+%s"])
   date(["-u", "-r", seconds, "+%Y-%m-%dT%H:%M:%SZ"])
 }

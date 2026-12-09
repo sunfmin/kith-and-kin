@@ -123,6 +123,7 @@ fn read(
       }
       ['\\', .. rest] => Ok(Text(rest.to_owned()))
       ['>', .. rest] => Line::quote(rest)
+      ['=', .. rest] if head is Set(..) => Line::value(rest)
       _ =>
         match first_word(line) {
           ("source", rest) => Line::source(rest)

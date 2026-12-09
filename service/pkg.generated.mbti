@@ -8,6 +8,8 @@ import {
 // Values
 pub let account_variable : String
 
+pub let glimpses : Int32
+
 pub async fn handle(@core.Request, dir~ : String?) -> @core.Answer
 
 pub let store_key : String

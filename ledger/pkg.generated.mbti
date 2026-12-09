@@ -29,6 +29,8 @@ pub fn fits_git(Int64, Int64) -> Bool
 
 pub fn layout(Array[(String, String)]) -> Result[Array[Written], Array[@core.Fault]]
 
+pub let longest : Int64
+
 pub fn media_path(String) -> String
 
 pub let no_member : @core.Fault
@@ -47,6 +49,12 @@ pub struct Added {
   raw : Array[(String, String)]
   lines : Int32
 }
+
+pub(all) enum Claim {
+  Registered(@kith.Id)
+  Aside(@kith.Date?)
+}
+pub fn Claim::holds(Self, @kith.Date) -> Bool
 
 #derive(@debug.Debug)
 pub struct Collected {
@@ -72,20 +80,25 @@ pub struct Ledger {
   chats : FixedArray[Collected]
   unread : FixedArray[@core.Fault]
 }
+pub fn Ledger::claims(Self, @kith.Id) -> Map[String, Claim]
 pub fn Ledger::counts(Self) -> (Int32, Int32)
 pub fn Ledger::faults(Self) -> Array[@core.Fault]
 pub fn Ledger::git_limit(Self) -> Int64
 pub fn Ledger::has_stages(Self, FixedArray[String]) -> Bool
 pub fn Ledger::held(Self, @kith.Chat) -> Collected
+pub fn Ledger::list(Self, String, String?, FixedArray[@core.Given]) -> @core.Answer
 pub fn Ledger::missing(Self, @kith.Id, here~ : Array[String]) -> @core.Answer
 pub fn Ledger::pending(Self, @kith.Chat?, Int32) -> @core.Answer
-pub fn Ledger::promises(Self, @kith.Date, overdue~ : Bool, by~ : String?) -> @core.Answer
+pub fn Ledger::promises(Self, @kith.Now, overdue~ : Bool, by~ : String?) -> @core.Answer
 pub fn Ledger::quiet(Self, @kith.Date, Int32) -> @core.Answer
 pub fn Ledger::read(Array[(String, String)], pushed? : Array[(String, String)]) -> Self
 pub fn Ledger::registered(Self) -> Array[Registered]
+pub fn Ledger::reminders(Self, @kith.Now, @kith.Id) -> Array[@core.Promised]
 pub fn Ledger::search(Self, String, Int32) -> @core.Answer
-pub fn Ledger::show(Self, @kith.Date, String, Int32) -> @core.Answer
+pub fn Ledger::show(Self, @kith.Now, String, Int32) -> @core.Answer
 pub fn Ledger::store(Self) -> Store?
+pub fn Ledger::suggests(Self) -> Bool
+pub fn Ledger::turn(Self, Collected, (String) -> Bool) -> Turn?
 pub fn Ledger::untranscribed(Self, @kith.Id) -> @core.Answer
 pub fn Ledger::who(Self, String) -> @kith.Id?
 
@@ -137,6 +150,12 @@ pub(all) struct Transcript {
   text : String
   by : String
 }
+
+pub struct Turn {
+  first : Int64
+  last : Int64
+}
+pub fn Turn::ready(Self, Int64) -> Int64
 
 pub struct Written {
   path : String

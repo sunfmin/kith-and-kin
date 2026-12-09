@@ -57,6 +57,24 @@ pub fn write(
     ])
   }
   let read = words => @kith.Head::read(words).map_err(flaw => [syntax(flaw)])
+  // A chat has one record: registering it takes the place of setting it aside.
+  let of_chat = (words : Array[String], until : @core.Optional[String]) => {
+    read([..words, ..until.value.map_or([], day => ["until", day])]).bind(head => {
+      ledger.put(
+        files,
+        head,
+        who,
+        held => {
+          match (head, held.head) {
+            (Collect(chat~, ..), Collect(chat=held, ..) | Aside(chat=held, ..))
+            | (Aside(chat~, ..), Aside(chat=held, ..)) => held == chat
+            _ => false
+          }
+        },
+        held => held.map_or([], held => [..held.lines]),
+      )
+    })
+  }
   match draft {
     Profile(kind~, id~, fields~) =>
       read([kind, id]).bind(head => {
@@ -75,35 +93,20 @@ pub fn write(
         })
       })
     Collect(channel~, chat~, from~, until~, ..) =>
-      read(
-        [
-          "collect",
-          channel,
-          chat,
-          "by",
-          "\{who}",
-          "from",
-          from,
-          ..until.value.map_or([], day => ["until", day]),
-        ],
-      ).bind(head => {
-        ledger.put(
-          files,
-          head,
-          who,
-          held => {
-            held.head is Collect(chat=held, ..) &&
-            head is Collect(chat~, ..) &&
-            held == chat
-          },
-          held => held.map_or([], held => [..held.lines]),
-        )
-      })
+      of_chat(["collect", channel, chat, "by", "\{who}", "from", from], until)
+    Aside(channel~, chat~, until~) =>
+      of_chat(["aside", channel, chat, "by", "\{who}"], until)
     Journal(kind~, words~, said~) => {
-      let lines = @kith.Line::text(said.text)
+      let lines = []
       let faults = []
+      let (words, values) = match (kind, [..words]) {
+        ("set", [about, field, .. values]) => ([about, field], [..values])
+        (_, words) => (words, [])
+      }
       for
         read in [
+          ..values.iter().map(text => @kith.Line::value(text)),
+          ..@kith.Line::text(said.text).iter().map(line => Ok(line)),
           ..said.quote.iter().map(words => @kith.Line::quote(words)),
           ..said.source.iter().map(text => @kith.Line::source(text)),
         ] {
@@ -238,9 +241,17 @@ fn Ledger::put(
     return Err([ for flaw in file.flaws => syntax(flaw, path~) ])
   }
   let blocks = [..file.blocks]
-  let place = blocks.search_by(block => {
-    block.record is Some(record) && same(record)
-  })
+  // A stage or a value set back on one day is a move of its own: what counts as
+  // written already is the last record of that day that says where it stands.
+  let last = blocks
+    .rev()
+    .search_by(block => {
+      block.record is Some(record) &&
+      (same(record) || replaces(head, record.head))
+    })
+  let place = last
+    .map(i => blocks.length() - 1 - i)
+    .filter(i => blocks[i].record is Some(record) && same(record))
   let held = place.bind(i => blocks[i].record)
   let record = match @kith.Record::new(head, lines(held)) {
     Ok(record) => record
@@ -271,6 +282,18 @@ fn Ledger::put(
     Ok({ path, before, after, record: "\{record}", })
   } else {
     Err(added)
+  }
+}
+
+///|
+/// Whether a record of `head`, after one of `held` on the same day, is what
+/// stands.
+fn replaces(head : @kith.Head, held : @kith.Head) -> Bool {
+  match (head, held) {
+    (Stage(on~, deal~, ..), Stage(on=day, deal=moved, ..)) =>
+      on == day && deal == moved
+    (Set(..), Set(..)) => head == held
+    _ => false
   }
 }
 

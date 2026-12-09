@@ -410,7 +410,7 @@ async test "a raw line edited after it was pushed is a fault, here and pulled" {
     assert_eq(fault.at.bind(at => at.commit), Some(commit))
     assert_true(
       fault.fix.contains(
-        "`git pull --rebase && git revert \{commit} && git push`",
+        "`git pull --rebase --autostash && git revert \{commit} && git push`",
       ),
       msg=fault.fix,
     )
@@ -436,7 +436,6 @@ async test "sync commits the ledger's files alone, and no file too large" {
     felix.put(large, "x".repeat(1024 * 1024 + 1))
     // Staged or not, it stays out.
     felix.git(["add", large]) |> ignore
-    felix.put("notes.txt", "mine")
     let sent = felix.ok(["sync"])
     guard sent is { "committed": committed, "left": left, .. } else {
       fail(sent.stringify())
@@ -444,26 +443,143 @@ async test "sync commits the ledger's files alone, and no file too large" {
     assert_eq(committed, ["ledger.kith", small])
     assert_eq(left, [{ "file": large, "size": 1048577 }])
     assert_false(felix.git(["ls-tree", "-r", "HEAD"]).contains(large))
-    // A tracked file that is not the ledger's is the member's to commit.
-    felix.git(["add", "notes.txt"]) |> ignore
-    assert_eq(felix.refused(["sync"]).code, Unsaved)
   })
 }
 
 ///|
-async test "a sync killed while it rebased is taken back by the next" {
+/// Beside lin's ledger, files that are none of its: one changed, one staged and
+/// then changed again, one staged new and one git does not track; and a record
+/// of lin's to send, when felix sent a file and a record before.
+async fn beside(
+  felix : Clone,
+  lin : Clone,
+) -> (String, Map[String, String], String) {
+  for name in ["notes.md", "skills/reply.md", "theirs.md"] {
+    felix.put(name, "one\n")
+  }
+  around(felix) |> ignore
+  lin.ok(["sync"]) |> ignore
+  felix.put("theirs.md", "two\n")
+  around(felix) |> ignore
+  felix.ok(["fact", "li-na", "--text", "felix's"]) |> ignore
+  felix.ok(["person", "li-na", "--name", "Li Na"]) |> ignore
+  felix.ok(["sync"]) |> ignore
+  lin.put("notes.md", "changed\n")
+  lin.put("skills/reply.md", "staged\n")
+  lin.put("new.md", "staged new\n")
+  lin.git(["add", "skills/reply.md", "new.md"]) |> ignore
+  lin.put("skills/reply.md", "staged, then changed\n")
+  lin.put("draft.md", "untracked\n")
+  let (state, files) = lin.others()
+  assert_eq(
+    state,
+    (
+      #|A  new.md
+      #| M notes.md
+      #|MM skills/reply.md
+      #|?? draft.md
+    ),
+  )
+  lin.ok(["fact", "li-na", "--text", "lin's"]) |> ignore
+  (state, files, lin.git(["diff", "--cached"]))
+}
+
+///|
+/// What git says of the files that are none of the ledger's, and what each
+/// changed one holds.
+async fn Clone::others(self : Clone) -> (String, Map[String, String]) {
+  let (_, out) = self.spawn("git", ["status", "--porcelain", "-uall"])
+  let lines = [
+    for line in out.split("\n") if line != "" && !line.has_suffix(".kith") => {
+      line.to_owned()
+    }
+  ]
+  let files = Map([])
+  for line in lines {
+    let path = line[3:].to_owned()
+    files[path] = self.read(path)
+  }
+  (lines.join("\n"), files)
+}
+
+///|
+async test "sync sends the ledger's files alone, and leaves the others as they were" {
   team((felix, lin) => {
-    felix.ok(["person", "li-na", "--name", "Li Na"]) |> ignore
+    let (state, files, staged) = beside(felix, lin)
+    let sent = lin.ok(["sync"])
+    assert_true(
+      sent is { "committed": [_], "pulled": 3, "pushed": 1, .. },
+      msg=sent.stringify(),
+    )
+    assert_eq(lin.others(), (state, files))
+    assert_eq(lin.git(["diff", "--cached"]), staged)
+    assert_eq(
+      lin.git(["diff", "--name-only", "HEAD~1", "@{u}"]),
+      "journal/\{lin.git(["log", "-1", "--format=%cd", "--date=format-local:%Y/%m"])}/lin.kith",
+    )
+    assert_eq(lin.read("theirs.md"), "two\n")
+    assert_true(lin.ok(["search", "'s"]) is { "total": 2, .. })
+    // One both changed stops the pull whole; the fix it gives, done.
     felix.ok(["sync"]) |> ignore
-    lin.ok(["person", "li-na", "--name", "Lina"]) |> ignore
-    lin.git(["commit", "-qam", "mine"]) |> ignore
-    let mine = lin.git(["rev-parse", "HEAD"])
-    lin.git(["update-ref", "refs/kith-and-kin/before-sync", mine]) |> ignore
-    lin.spawn("git", ["pull", "-q", "--rebase"]) |> ignore
-    assert_true(@fs.exists("\{lin.dir}/.git/rebase-merge"))
-    assert_eq(lin.refused(["sync"]).code, Conflict)
-    assert_eq(lin.git(["rev-parse", "main"]), mine)
-    assert_false(@fs.exists("\{lin.dir}/.git/rebase-merge"))
+    felix.put("notes.md", "felix's\n")
+    around(felix) |> ignore
+    lin.ok(["fact", "li-na", "--text", "more"]) |> ignore
+    let fault = lin.refused(["sync"])
+    assert_eq(fault.code, Unsaved)
+    assert_true(fault.message.contains("notes.md"), msg=fault.message)
+    assert_eq(lin.others(), (state, files))
+    lin.put("notes.md", "one\n")
+    assert_true(lin.ok(["sync"]) is { "committed": [], "pushed": 1, .. })
+    assert_eq(lin.read("notes.md"), "felix's\n")
+  })
+}
+
+///|
+async test "a sync killed anywhere in its pull leaves the others as they were" {
+  team((felix, lin) => {
+    let (state, files, staged) = beside(felix, lin)
+    let (_, git) = lin.spawn("which", ["git"])
+    let bin = "\{lin.dir}/../bin"
+    @fs.mkdir(bin)
+    // git, which kills the sync that runs it before the command $KILL begins;
+    // `half` stands for a checkout that was killed with it.
+    @fs.write_text(
+      "\{bin}/git",
+      (
+        $|#!/bin/sh
+        $|case " $* " in *" ${KILL#half } "*)
+        $|  [ "$KILL" = "${KILL#half }" ] || { \{git.trim()} show "$6:theirs.md" >theirs.md; rm people/li-na.kith; }
+        $|  kill -9 $PPID; exit 1 ;;
+        $|esac
+        $|exec \{git.trim()} "$@"
+        $|
+      ),
+      create_mode=CreateOrTruncate,
+    )
+    @fs.chmod("\{bin}/git", 0o755)
+    let path = "\{bin}:\{@env.get_env_var("PATH").unwrap()}"
+    for
+      kill in [
+        "fetch", "worktree", "reset", "rebase", "checkout", "half checkout", "push",
+      ] {
+      let env = lin.env.copy()
+      env["PATH"] = path
+      env["KILL"] = kill
+      let (_, out) = { ..lin, env, }.spawn(lin.exe, ["sync"])
+      assert_eq(out, "", msg="\{kill}: \{out}")
+      if kill != "half checkout" {
+        assert_eq(lin.others(), (state, files), msg=kill)
+      }
+      assert_eq(lin.git(["diff", "--cached"]), staged, msg=kill)
+    }
+    assert_true(lin.ok(["sync"]) is { "pushed": 1, .. })
+    assert_eq(lin.others(), (state, files))
+    assert_eq(lin.git(["diff", "--cached"]), staged)
+    assert_eq(lin.read("theirs.md"), "two\n")
+    assert_true(lin.ok(["search", "'s"]) is { "total": 2, .. })
+    assert_true(lin.read("people/li-na.kith").contains("Li Na"))
+    assert_eq(lin.git(["for-each-ref", "refs/kith-and-kin"]), "")
+    assert_false(lin.git(["worktree", "list"]).contains("\n"))
   })
 }
 
@@ -595,38 +711,5 @@ async test "a pulled file that is no text stops a sync as a fault does" {
     around(felix) |> ignore
     lin.ok(["fact", "li-na", "--text", "lin's"]) |> ignore
     assert_true(stopped(lin).message.contains(file))
-  })
-}
-
-///|
-async test "a sync killed after it rebased is taken back by the next" {
-  team((felix, lin) => {
-    felix.put(
-      raw_file,
-      raw.replace(old="报价单带上", new="报价单别带"),
-    )
-    let commit = around(felix)
-    lin.ok(["fact", "li-na", "--text", "lin's"]) |> ignore
-    // What the binary had done when it was killed: git, as it runs it, then
-    // nothing. The hook stands for the kill.
-    lin.put(
-      ".git/hooks/post-rewrite", "#!/bin/sh\nkill -9 $(ps -o ppid= -p $PPID)\n",
-    )
-    lin.git(["config", "core.hooksPath", "\{lin.dir}/.git/hooks"]) |> ignore
-    lin.spawn("chmod", ["+x", ".git/hooks/post-rewrite"]) |> ignore
-    let (_, out) = lin.spawn(lin.exe, ["sync"])
-    assert_eq(out, "")
-    // git outlives the binary: wait for it to end its rebase.
-    for tries = 0
-        tries < 200 && @fs.exists("\{lin.dir}/.git/rebase-merge")
-        tries = tries + 1 {
-      @async.sleep(50)
-    }
-    lin.spawn("rm", [".git/hooks/post-rewrite"]) |> ignore
-    assert_eq(lin.git(["log", "-1", "--format=%s", "HEAD~1"]), "a later one")
-    let fault = lin.refused(["sync"])
-    assert_eq(fault.code, RawChanged)
-    assert_eq(fault.at.bind(at => at.commit), Some(commit))
-    assert_eq(lin.read(raw_file), raw)
   })
 }

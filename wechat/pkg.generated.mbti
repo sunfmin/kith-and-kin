@@ -3,6 +3,7 @@ package "kith-and-kin/wechat"
 
 import {
   "kith-and-kin/core",
+  "kith-and-kin/kith",
   "kith-and-kin/ledger",
   "moonbitlang/core/json",
 }
@@ -14,6 +15,10 @@ pub fn doctor(@json.Json) -> (Array[@core.Finding], Array[String]) raise Unread
 
 pub fn messages(@json.Json) -> Page[Message] raise Unread
 
+pub fn mine(@json.Json, @kith.Chat, String) -> Bool
+
+pub fn official(String) -> Bool
+
 // Errors
 pub(all) suberror Unread {
   Unread(String)
@@ -23,7 +28,7 @@ pub(all) suberror Unread {
 pub struct Chat {
   id : String
   name : String
-  folder : Bool
+  last : String
 }
 
 pub struct File {
@@ -38,6 +43,7 @@ pub struct Message {
   files : Array[File]
   // private fields
 }
+pub fn Message::glimpse(Self) -> @core.Glimpse
 pub fn Message::lines(Self, Map[String, @ledger.Message]) -> Array[Map[String, @json.Json]]
 
 pub struct Page[T] {

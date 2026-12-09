@@ -25,11 +25,14 @@ pub(all) enum Answer {
   Checked(records~ : Int32, messages~ : Int32)
   Synced(files~ : FixedArray[String], pulled~ : Int32, pushed~ : Int32, left~ : FixedArray[Left])
   Shown(Shown)
+  Listed(FixedArray[Listed])
   Promises(FixedArray[Promised])
   Quiet(FixedArray[Silent])
   Found(records~ : FixedArray[Cited], messages~ : FixedArray[Heard], total~ : Int32)
   Fetched(chats~ : FixedArray[Grown], failed~ : FixedArray[Failed])
   Candidates(FixedArray[Candidate])
+  Glanced(chat~ : String, FixedArray[Glimpse])
+  Woke(Woke, next~ : String)
   Missing(missing~ : Lacking, waiting~ : Lacking)
   Offloaded(FixedArray[String])
   File(path~ : String, Kept)
@@ -76,6 +79,7 @@ pub(all) struct Cited {
 pub(all) enum Draft {
   Profile(kind~ : String, id~ : String, fields~ : FixedArray[Given])
   Collect(channel~ : String, chat~ : String, by~ : Optional[String], from~ : String, until~ : Optional[String])
+  Aside(channel~ : String, chat~ : String, until~ : Optional[String])
   Journal(kind~ : String, words~ : FixedArray[String], said~ : Said)
 }
 
@@ -115,6 +119,14 @@ pub(all) struct Given {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Glimpse {
+  at : String
+  sender : String
+  kind : String
+  text : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Grown {
   chat : String
   lines : Int32
@@ -143,6 +155,13 @@ pub(all) struct Kept {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Known {
+  field : String
+  values : FixedArray[String]
+  date : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Lacking {
   messages : FixedArray[Heard]
   fix : String
@@ -152,6 +171,21 @@ pub(all) struct Lacking {
 pub(all) struct Left {
   file : String
   size : Double
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Listed {
+  id : String
+  name : String
+  known : FixedArray[Known]
+  deals : FixedArray[Moved]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Moved {
+  deal : String
+  stage : Optional[String]
+  reached : FixedArray[Reached]
 }
 
 #derive(Eq, @debug.Debug)
@@ -181,6 +215,12 @@ pub(all) struct Promised {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Reached {
+  stage : String
+  date : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Read {
   chat : String
   seq : Int32
@@ -203,6 +243,9 @@ pub(all) enum Refusal {
   GitFailed
   NoWxread
   WxreadFailed
+  NoWechat
+  NoSuggest
+  Claimed
   NoStore
   StoreFailed
   NoFile
@@ -215,6 +258,9 @@ pub(all) enum Refusal {
   NotVerbatim
   NotOpen
   NoStage
+  NoField
+  NotAllowed
+  Unquoted
   RawLine
   RawSeq
   RawChanged
@@ -237,11 +283,14 @@ pub(all) enum Request {
   Check
   Sync(dry_run~ : Bool)
   Show(id~ : String, limit~ : Int32)
+  List(kind~ : String, stage~ : Optional[String], fields~ : FixedArray[Given])
   Promises(overdue~ : Bool, by~ : Optional[String], date~ : Optional[String])
   Quiet(days~ : Int32, date~ : Optional[String])
   Search(text~ : String, limit~ : Int32)
   Fetch(again~ : Int32, whole~ : Bool, dry_run~ : Bool)
   Candidates(limit~ : Int32)
+  Glance(chat~ : String)
+  Wait(still~ : Int32, timeout~ : Int32, next~ : String)
   Missing
   Offload(dry_run~ : Bool)
   File(source~ : String, file~ : Optional[String], out~ : String)
@@ -265,6 +314,8 @@ pub(all) struct Shown {
   kind : String
   id : String
   fields : FixedArray[Given]
+  known : FixedArray[Known]
+  missing : FixedArray[Wanted]
   stage : Optional[String]
   last_contact : Optional[String]
   promises : FixedArray[Promised]
@@ -278,6 +329,22 @@ pub(all) struct Silent {
   name : String
   last_contact : Optional[String]
   days : Optional[Int32]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Wanted {
+  field : String
+  purpose : String
+  allowed : FixedArray[String]
+  quoted : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Woke {
+  Chat(Pending, left~ : Int32)
+  Reminder(Promised)
+  Candidate(Candidate)
+  Nothing
 }
 
 // Type aliases

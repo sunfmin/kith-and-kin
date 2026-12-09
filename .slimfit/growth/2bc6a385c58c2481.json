@@ -1,0 +1,10 @@
+{
+  "tree": "b68ed0c5c19d6a45fd23f04169e78638d44dc8ab+d1fba762150c532c",
+  "lines": 1273,
+  "serves": "kith-and-kin#4",
+  "considered": "Reused: fetch's Fetch::chat for the collecting in wait, Ledger::pending for its answer, promises' open() for reminders, the journal's write path for set, and the profile's put for aside. Deleted: sync's before-sync ref and its taking back of a rebase, overdue() in bounds.mbt. Weighed and left: wxread watch, which reads every chat.",
+  "reviewer": "codex:01a258d9-47e4-7411-85cb-00034101c860:default",
+  "author": "claude-code:01b1993a-7c71-5371-a51c-39917658d519:opus",
+  "cut": "In service/sync.mbt, service/git.mbt and service/service.mbt, use a detached scratch worktree for Git’s native rebase and run the existing ledger check there. Delete the commit replay and separate checkout-index snapshot, keeping scratch cleanup on retry, conflict reporting and the guarded checkout into the member’s worktree. In ledger/write.mbt, share the chat-header construction and ledger.put call for Collect and Aside, keeping the rule that Collect can replace Aside and Aside can replace only Aside. In kith/record.mbt and ledger/field.mbt, share the person/company/deal kind lookup used by field declarations and list, preserving each caller’s error message.",
+  "answer": "All three made, 114 lines fewer. sync rebases with git in a worktree of its own, without the media, and runs the same check there: the replay, the checkout-index snapshot and every change to service/git.mbt are gone. collect and aside are written by one function. Kind::described is the one lookup of what has fields."
+}

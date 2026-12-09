@@ -44,7 +44,7 @@ let format_topic : @help.Topic = @help.Topic::new(
     #|media/<first two of sha256>/<sha256>
     #|```
     #|
-    #|Two members never add to the same file, so their work merges without conflict. A record is in the file its header says: a profile in the file of its id, a `collect` in its member's, a journal's record in the month of its date, in the file of the member who wrote it, who is also its `by`.
+    #|Two members never add to the same file, so their work merges without conflict. A record is in the file its header says: a profile in the file of its id, a `collect` or an `aside` in its member's, a journal's record in the month of its date, in the file of the member who wrote it, who is also its `by`.
     #|
     #|## A record
     #|
@@ -79,6 +79,8 @@ let format_topic : @help.Topic = @help.Topic::new(
     #|- `; <comment>`.
     #|- Anything else: a line of the record's text. One that would read as one of the above, that is blank, or that begins with a space or a `\`, has one `\` written before it.
     #|
+    #|In a `set` there is one more, `= <value>`, and a line of its text that begins with `=` has the `\` too.
+    #|
     #|In the others, an indented line is a field, its name and then its value to the end of the line, or a comment. A field that takes several values is written once for each.
     #|
     #|Blanks at the end of a line, and around a quotation or a value, are not part of it.
@@ -87,9 +89,36 @@ let format_topic : @help.Topic = @help.Topic::new(
     #|
     #|{table:kinds}
     #|
-    #|An `<id>` is lowercase ASCII letters, digits and `-`, and one id names one member, person, company or deal. A `<promise>` is `P`, then lowercase letters and digits. A `<date>` is `YYYY-MM-DD`. `talk`, `fact` and `promise` have at least one line of text.
+    #|An `<id>` is lowercase ASCII letters, digits and `-`, and one id names one member, person, company or deal. A `<promise>` is `P`, then lowercase letters and digits. A `<date>` is `YYYY-MM-DD`, and a `<time>` `YYYY-MM-DDThh:mm` with its offset from UTC, `+08:00` or `Z`. `talk`, `fact` and `promise` have at least one line of text.
     #|
-    #|A deal's stage, the open promises and who is quiet are computed from the records, never written. Of two records of one day, the later is the one whose file, then line, comes later.
+    #|## Fields of your own
+    #|
+    #|A ledger declares what its team wants known, in its own words, and the stages it works by: none are the tool's.
+    #|
+    #|```kith
+    #|ledger
+    #|  stage  first-call
+    #|  stage  成交
+    #|
+    #|field person 来源
+    #|  purpose  How they first heard of us.
+    #|  value    朋友介绍
+    #|  value    other
+    #|  quoted   yes
+    #|```
+    #|
+    #|`kith-and-kin set zhang-wei 来源 --value 朋友介绍 …` then writes:
+    #|
+    #|```kith
+    #|2026-12-09 set zhang-wei 来源 by felix
+    #|  = 朋友介绍
+    #|  > 老陈推荐我来的
+    #|  source wechat:felix/wxid_abc123/7312345
+    #|```
+    #|
+    #|The last `set` of a field is its value, and the earlier ones stay as its history.
+    #|
+    #|A deal's stage, a declared field's value, the open promises and who is quiet are computed from the records, never written. Of two records of one day, the later is the one whose file, then line, comes later.
     #|
     #|## Its layout
     #|
@@ -151,6 +180,22 @@ let round_topic : @help.Topic = @help.Topic::new(
     #|5. Write what the page came to: a `talk`, `fact`, `promise`, `done` or `stage`, each with a `--source` for every message it comes from, and a `--quote` for words that matter as they were said. A person with no profile gets one first, `kith-and-kin person`. Small talk needs no record.
     #|6. `kith-and-kin reviewed <chat> <seq>` for each chat of the page, with the page's `seq`. Back to 4 until `pending` is empty.
     #|7. `kith-and-kin sync`.
+    #|
+    #|## Beside someone who answers people
+    #|
+    #|Wait, rather than go round, while a member answers people on WeChat: a message wakes you, you draft, they send.
+    #|
+    #|1. `kith-and-kin sync`, then `kith-and-kin wait`. Act on what it answers:
+    #|   - `chat`: transcribe its voice messages as in 3 above. `kith-and-kin show` the person, for what is known and what is `missing`. Draft the reply for the member, who alone sends it. Then steps 5 and 6 above, with `kith-and-kin set` for each field they gave a value of.
+    #|   - `reminder`: tell the member, with what you prepared for it; once it is done, `kith-and-kin done`.
+    #|   - `candidate`: `kith-and-kin glance` it, then suggest it to the member or set it aside.
+    #|   - `nothing`: nothing to do.
+    #|2. `kith-and-kin sync` after each chat.
+    #|3. `kith-and-kin wait --next <next>` with the `next` of the answer before, and act again. On a refusal, tell the member its fix.
+    #|
+    #|What to say, and who counts as one for the ledger, is the team's own: their skill says it, not this manual.
+    #|
+    #|## When it stops
     #|
     #|Stopped anywhere, begin again at 1: each step takes up what is left. What `kith-and-kin missing` lists, only a person at WeChat can bring: tell the member when a file there matters.
   ),
