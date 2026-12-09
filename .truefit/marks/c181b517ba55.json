@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A voice message kept already, as a WAV or as WeChat keeps it, stays as it is and is not fetched again: raw lines only grow.",
+  "source": "docs/adr/0006-media-in-a-store-or-in-git.md:9"
+}

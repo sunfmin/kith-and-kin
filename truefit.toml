@@ -115,6 +115,12 @@ check = ["test a late message, a recall, a late file and late words are each add
 why = "one fetch runs at a time, under a lock, and one process makes its writes in one order: no other order can happen, and the tests stop it at each place between them"
 why_forever = true
 
+[[promise]]
+name = "kept-voice-stays"
+says = "A voice message kept already, as a WAV or as WeChat keeps it, stays as it is and is not fetched again"
+source = "docs/adr/0006-media-in-a-store-or-in-git.md"
+check = ["test a voice message kept as a WAV before stays, and is not fetched again", "test fetch copies the registered chats alone, and again changes nothing"]
+
 [contract]
 standins = ["tests/contract/fake-*"]
 
