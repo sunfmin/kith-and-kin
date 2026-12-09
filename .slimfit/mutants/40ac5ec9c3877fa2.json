@@ -1,0 +1,40 @@
+{
+  "tree": "4966a8f623ff0c8844ebd7a448cd4375bc0b0a3d+10b44d43171aa194",
+  "picker": "codex:01a258e5-660c-7e13-8915-893868947af9:default",
+  "author": "claude-code:780f373a-8a30-53ed-ba82-1a82cce893de:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "service/sync.mbt:150:15: replace written with false in settle [m-4ad09fd6cd7f8a54]",
+        "why": "The interrupted-checkout test changes one existing file and removes another, leaving untested the cleanup of a file the checkout newly created.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "service/wait.mbt:115:10: replace left > 0L with false in wait [m-0df83b8826b3cb0e]",
+        "why": "The timeout tests check the answer and could miss that wait returns before the requested timeout elapses.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "cmd/main/commands.mbt:696:24: replace true with false in help [m-d1432e77d6ec3db1]",
+        "why": "The CLI examples pass one --field at a time, so they could miss losing the ability to require two field values in one list command.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "kith/date.mbt:191:13: replace - with + in instant [m-d65f3e8792968ede]",
+        "why": "The due-time assertions use offsets with zero minutes, leaving the conversion of an offset such as +05:30 untested.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "service/wxread.mbt:147:47: replace || with && in raw_voice_type [m-049bacd6572f1151]",
+        "why": "The raw-voice test covers Opus, so it could miss both SILK header variants being reported as generic binary data.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 1531
+}

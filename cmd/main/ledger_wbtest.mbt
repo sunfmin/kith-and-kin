@@ -548,7 +548,9 @@ async test "a sync killed anywhere in its pull leaves the others as they were" {
       (
         $|#!/bin/sh
         $|case " $* " in *" ${KILL#half } "*)
-        $|  [ "$KILL" = "${KILL#half }" ] || { \{git.trim()} show "$6:theirs.md" >theirs.md; rm people/li-na.kith; }
+        $|  [ "$KILL" = "${KILL#half }" ] || { \{git.trim()} show "$6:theirs.md" >theirs.md; rm people/li-na.kith;
+        $|    ! \{git.trim()} cat-file -e "$6:companies/acme.kith" 2>/dev/null ||
+        $|    { mkdir -p companies; \{git.trim()} show "$6:companies/acme.kith" >companies/acme.kith; }; }
         $|  kill -9 $PPID; exit 1 ;;
         $|esac
         $|exec \{git.trim()} "$@"
@@ -580,6 +582,49 @@ async test "a sync killed anywhere in its pull leaves the others as they were" {
     assert_true(lin.read("people/li-na.kith").contains("Li Na"))
     assert_eq(lin.git(["for-each-ref", "refs/kith-and-kin"]), "")
     assert_false(lin.git(["worktree", "list"]).contains("\n"))
+    // A file the pull adds, written by a checkout killed midway, is the pull's
+    // and not the member's to commit.
+    felix.ok(["company", "acme", "--name", "Acme"]) |> ignore
+    felix.ok(["person", "li-na", "--name", "Lina"]) |> ignore
+    felix.ok(["sync"]) |> ignore
+    let env = lin.env.copy()
+    env["PATH"] = path
+    env["KILL"] = "half checkout"
+    { ..lin, env, }.spawn(lin.exe, ["sync"]) |> ignore
+    let sent = lin.ok(["sync"])
+    assert_true(sent is { "committed": [], .. }, msg=sent.stringify())
+    assert_true(lin.read("companies/acme.kith").contains("Acme"))
+    assert_true(lin.read("people/li-na.kith").contains("Lina"))
+    assert_eq(lin.others(), (state, files))
+  })
+}
+
+///|
+async test "a rebase that fails with no conflict is named as git's failure" {
+  team((felix, lin) => {
+    felix.ok(["fact", "li-na", "--text", "felix's"]) |> ignore
+    felix.ok(["sync"]) |> ignore
+    lin.ok(["fact", "li-na", "--text", "lin's"]) |> ignore
+    let (_, git) = lin.spawn("which", ["git"])
+    let bin = "\{lin.dir}/../bin"
+    @fs.mkdir(bin)
+    @fs.write_text(
+      "\{bin}/git",
+      (
+        $|#!/bin/sh
+        $|case " $* " in *" rebase "*) echo "fatal: no rebase here" >&2; exit 1 ;; esac
+        $|exec \{git.trim()} "$@"
+        $|
+      ),
+      create_mode=CreateOrTruncate,
+    )
+    @fs.chmod("\{bin}/git", 0o755)
+    let env = lin.env.copy()
+    env["PATH"] = "\{bin}:\{@env.get_env_var("PATH").unwrap()}"
+    let fault = { ..lin, env, }.refused(["sync"])
+    assert_eq(fault.code, GitFailed)
+    assert_true(fault.message.contains("no rebase here"), msg=fault.message)
+    assert_true(lin.ok(["sync"]) is { "pulled": 1, "pushed": 1, .. })
   })
 }
 

@@ -268,7 +268,11 @@ test "a promise is due by a day, or at a time wherever it is read" {
   assert_eq(state(day, "2026-12-14T16:00:00Z"), (true, false))
   assert_eq(state(day, "2026-12-15T15:59:59Z"), (true, false))
   assert_eq(state(day, "2026-12-15T16:00:00Z"), (true, true))
-  for text in ["2026-12-15T14:00+08:00", "2026-12-15T01:00:00-05:00"] {
+  for
+    text in [
+      "2026-12-15T14:00+08:00", "2026-12-15T01:00:00-05:00", "2026-12-15T11:30+05:30",
+      "2026-12-15T00:30-05:30",
+    ] {
     assert_eq(state(due(text), "2026-12-15T05:59:59Z"), (false, false))
     assert_eq(state(due(text), "2026-12-15T06:00:00Z"), (true, false))
     assert_eq(state(due(text), "2026-12-15T06:00:01Z"), (true, true))
