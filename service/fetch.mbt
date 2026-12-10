@@ -346,35 +346,25 @@ async fn file(
 /// Replaces the `wxgf` image at `path` by a PNG of its first frame, decoded by
 /// `ffmpeg`, and answers the PNG's content type.
 async fn decode_wxgf(path : String, source : String) -> String {
-  guard @wechat.hevc_of(@fs.read_binary(path)) is Some(stream) else {
-    @fs.remove(path)
-    stop(
-      NoFile,
-      "the `\{@wechat.WXGF}` image of `\{source}` holds no HEVC stream to decode",
-      "write it as it is kept with `--raw`",
-    )
-  }
   let hevc = "\{path}.hevc"
-  let png = "\{path}.png"
-  @fs.write_binary(hevc, stream)
+  // No stream is no image: ffmpeg says so.
+  @fs.write_binary(hevc, @wechat.hevc_of(@fs.read_binary(path)).unwrap_or([]))
   let ran = run("ffmpeg", [
     "-nostdin", "-v", "error", "-y", "-f", "hevc", "-i", hevc, "-frames:v", "1",
-    "-update", "1", "-f", "image2", "-c:v", "png", png,
+    "-update", "1", "-f", "image2", "-c:v", "png", path,
   ]) catch {
     error if @async.is_being_cancelled() => raise error
     error => { code: -1, out: "", err: "ffmpeg does not run: \{error}", }
   }
   @fs.remove(hevc)
-  @fs.remove(path)
   if ran.code != 0 {
-    @fs.remove(png, allow_missing=true)
+    @fs.remove(path, allow_missing=true)
     stop(
       NoFile,
       "the `\{@wechat.WXGF}` image of `\{source}` cannot be decoded: \{ran.err.trim()}",
       "install ffmpeg (`brew install ffmpeg`), or write it as it is kept with `--raw`",
     )
   }
-  @fs.rename(png, path)
   "image/png"
 }
 

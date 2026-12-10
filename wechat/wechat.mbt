@@ -371,12 +371,9 @@ pub const WXGF : String = "image/wxgf"
 /// (`00 00 00 01 40 01`) to the end; none when the bytes are not `wxgf` or hold
 /// no VPS.
 pub fn hevc_of(wxgf : Bytes) -> BytesView? {
-  guard wxgf is [.. b"wxgf", ..] else { None }
-  let vps : Bytes = b"\x00\x00\x00\x01\x40\x01"
-  for at in 4..<(wxgf.length() - vps.length() + 1) {
-    if wxgf[at:at + vps.length()] == vps[:] {
-      return Some(wxgf[at:])
-    }
+  guard wxgf is [.. b"wxgf", ..] &&
+    wxgf.find(b"\x00\x00\x00\x01\x40\x01") is Some(at) else {
+    None
   }
-  None
+  Some(wxgf[at:])
 }
