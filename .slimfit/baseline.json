@@ -44,6 +44,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "already deep behind service's one entry handle(Request) -> Answer: fetch and offload are its only callers' entries, and the rest (a chat a page at a time, a file, a transcript, a wxgf decode, media in a store) are private steps of one run of fetch; its churn is the features fetch gained (voice as MP3, wxgf images, wiki opportunities), each local to it, and splitting it would only spread one run over files with no seam a test or a second implementation needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/topics.mbt",
+      "prod_lines": 262,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "it is the help topics as data (format, raw, round, wiki), each one @help.Topic and the Form table that lists the record kinds from @kith; its size is their text and its churn is a topic reworded or added with a feature, with no logic to deepen: splitting it would scatter the manual's topics with no seam a test needs"
     }
   ],
   "kept_spans": [
