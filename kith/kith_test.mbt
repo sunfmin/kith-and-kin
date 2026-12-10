@@ -193,6 +193,16 @@ test "a member's email is one word with an `@`" {
 }
 
 ///|
+test "a person has as many phones and emails as they use" {
+  assert_eq(
+    flaws(
+      "person li-na\n  name 李娜\n  phone 137-5719-1239\n  phone 0571-1234\n  email li@a.com\n  email na@b.com",
+    ),
+    [],
+  )
+}
+
+///|
 test "a store's address holds no credential, and there is no field for one" {
   assert_eq(
     flaws(
