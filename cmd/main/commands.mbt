@@ -766,7 +766,7 @@ impl @help.Command for Command with fn help(self) {
           #|Run it after editing a file by hand; a write checks what it writes, and `kith-and-kin sync` checks everything. It changes nothing.
           #|
           #|1. Every `.kith` file reads, is laid out as `kith-and-kin fmt` would, and is in its place.
-          #|2. Every member, person, company and deal named has a profile; no id or `wechat` id is held twice.
+          #|2. Every member, person, company and deal named has a profile; no id, `wechat` id, email or phone is held twice, a member's and a person's email among them.
           #|3. A `source` is a message of the raw files, and a quotation is verbatim in the text or a transcript of a source of its record.
           #|4. `done` and `drop` settle a promise that is open, not before its day.
           #|5. A `stage` is one `ledger.kith` lists; a `set` names a field it declares, with values the field may take, and quotes where the field needs it.

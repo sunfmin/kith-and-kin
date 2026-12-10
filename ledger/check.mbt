@@ -110,8 +110,16 @@ fn Ledger::check_held(self : Ledger, faults : Array[@core.Fault]) -> Unit {
       _ => ()
     }
     for i, line in entry.record.lines {
-      if line is Field("wechat" | "email" as name, value) {
-        let key = "\{name} \{if name == "email" { value.to_lower() } else { value }}"
+      // One email or phone, of a member or a person, is one of them: an
+      // email whatever its case, a phone whatever its `-`.
+      let key = match line {
+        Field("wechat" as name, value) => Some("\{name} \{value}")
+        Field("email" as name, value) => Some("\{name} \{value.to_lower()}")
+        Field("phone" as name, value) =>
+          Some("\{name} \{value.replace_all(old="-", new="")}")
+        _ => None
+      }
+      if (key, line) is (Some(key), Field(name, value)) {
         hold(key, entry.line + i + 1, "the \{name} `\{value}`")
       }
     }

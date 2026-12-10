@@ -177,7 +177,7 @@ fn Refusal::row(self : Refusal) -> (String, String) {
       )
     HeldTwice =>
       (
-        "held_twice", "Rule 2: two records hold one id, one `wechat` id, one email or one chat to collect.",
+        "held_twice", "Rule 2: two records hold one id, one `wechat` id, one email, one phone or one chat to collect.",
       )
     NoSource =>
       (
