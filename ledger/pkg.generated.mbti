@@ -49,8 +49,6 @@ pub let wiki_senders : Int32
 
 pub let wiki_shared : Int32
 
-pub let wiki_topic : String
-
 pub fn write(Array[(String, String)], @core.Draft, email~ : String?, today~ : @kith.Date) -> Result[Written, Array[@core.Fault]]
 
 // Errors

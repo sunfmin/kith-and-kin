@@ -1,10 +1,6 @@
 ///|
 /// The page that says which chats the wiki holds, and up to which line.
-pub let wiki_index : String = "wiki/INDEX.md"
-
-///|
-/// The help topic that says how to write the wiki.
-pub let wiki_topic : String = "wiki"
+pub let wiki_index : String = "\{wiki}/INDEX.md"
 
 ///|
 /// How many messages, from `wiki_senders` senders, make a chat no page holds
@@ -95,9 +91,7 @@ fn Ledger::indexed(self : Ledger) -> Map[@kith.Chat, Int32] {
       }
       for word in words {
         if @kith.Chat::parse(word) is Some(chat) {
-          if !(indexed.get(chat) is Some(more) && more >= seq) {
-            indexed[chat] = seq
-          }
+          indexed[chat] = seq.max(indexed.get_or_default(chat, 0))
         }
       }
     }
@@ -142,49 +136,42 @@ pub fn Ledger::wiki(
   let indexed = self.indexed()
   let chats = [ for chat in self.chats if wanted(chat.chat) => chat ]
   chats.sort_by_key(chat => chat.chat)
-  let found = []
+  let found : Array[@core.Opportunity] = []
   for chat in chats {
     let held = indexed.get(chat.chat)
     let stats = chat.tally(held.unwrap_or(0))
-    let opportunity = (kind, why) => {
-      let opportunity : @core.Opportunity = {
-        chat: "\{chat.chat}",
-        kind,
-        stats,
-        why,
-        next: "\{@core.binary} help \{wiki_topic}",
-      }
-      found.push(opportunity)
-    }
-    match held {
+    let (kind, why) = match held {
       Some(seq) if stats.latest_seq > seq =>
-        opportunity(
+        (
           "update",
           "`\{wiki_index}` holds it to seq \{seq}, and its raw files go on to \{stats.latest_seq}",
         )
-      Some(_) => ()
       None if (stats.messages >= wiki_messages && stats.senders >= wiki_senders) ||
         stats.locations + stats.files >= wiki_shared =>
-        opportunity(
+        (
           "create",
           "\{stats.messages} messages from \{stats.senders} senders, \{stats.locations} locations and \{stats.files} files shared, and `\{wiki_index}` names it nowhere",
         )
-      None => ()
+      _ => continue
     }
+    found.push({
+      chat: "\{chat.chat}",
+      kind,
+      stats,
+      why,
+      next: "\{@core.binary} help \{wiki}",
+    })
   }
   FixedArray::from_array(found)
 }
 
 ///|
 /// Rule 3, of the wiki: a `source` a page cites is a message of the raw files.
-fn Ledger::check_wiki(self : Ledger, faults : Array[@core.Fault]) -> Unit {
-  guard !self.pages.is_empty() else { () }
-  let messages : Map[String, Unit] = Map([])
-  for chat in self.chats {
-    for message in chat.messages {
-      messages["\{chat.chat}/\{message.id}"] = ()
-    }
-  }
+fn Ledger::check_wiki(
+  self : Ledger,
+  messages : Map[String, Message],
+  faults : Array[@core.Fault],
+) -> Unit {
   for line in self.page_lines() {
     let (path, number, text) = line
     for word in words(text) {

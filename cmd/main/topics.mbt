@@ -208,7 +208,7 @@ let round_topic : @help.Topic = @help.Topic::new(
 
 ///|
 let wiki_topic : @help.Topic = @help.Topic::new(
-  @ledger.wiki_topic,
+  @ledger.wiki,
   (
     #|The wiki is pages of Markdown in the ledger, beside its records: what the team's chats taught, by topic. You write them; the tool finds the chats worth them, checks their sources, searches and syncs them.
     #|
@@ -263,14 +263,14 @@ let wiki_topic : @help.Topic = @help.Topic::new(
     #|3. Choose 3 to 5 topics, each a page `wiki/<topic>.md`, or add to the pages there are.
     #|4. Go through the raw files topic by topic, and write each page from what they say, each fact with its source.
     #|5. In `wiki/INDEX.md`, a line for each new page, and the chat's line, with `seq` its `latest_seq`.
-    #|6. `kith-and-kin check`, then `kith-and-kin sync`.
     #|
     #|## Update
     #|
     #|1. Read the chat's raw lines after `indexed_seq`, to `latest_seq`.
     #|2. Fold what is new into the pages it belongs to: rewrite a fact that changed, add one that is new, each with its source; never append the messages as they came. A new topic gets its page, and its line in the index.
     #|3. Move the chat's `seq` in the index to `latest_seq`.
-    #|4. `kith-and-kin check`, then `kith-and-kin sync`.
+    #|
+    #|Either way, end with `kith-and-kin check`, then `kith-and-kin sync`.
     #|
     #|The wiki's `seq` is its own: `kith-and-kin reviewed` says how far a chat was read for records, and moves no page.
   ),
