@@ -62,6 +62,14 @@
       "end": 427,
       "hash": "bd95aa5628b95f9d",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('fetch copies the registered chats alone, and again changes nothing', 'a fetch killed anywhere is ended by the next as if never killed', 'with a store and without, the lines are the same and the files move', the voice-message and wxgf-image tests) and wiki_wbtest 'fetch answers the chats fetched that are worth wiki pages', which spawn main.exe against the wxread and S3 stand-ins"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 4,
+      "end": 249,
+      "hash": "d6a1b68c2644fd60",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index', 'a command there is not is refused: usage, exit 2', '--version names the binary and its stamped version') and every ledger/wechat/wait/wiki wbtest: it is the binary's main and its argument parsing, which only the spawned main.exe runs"
     }
   ],
   "kept_levels": [
