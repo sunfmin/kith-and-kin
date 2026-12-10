@@ -35,7 +35,7 @@ pub(all) enum Answer {
   Woke(Woke, next~ : String)
   Missing(missing~ : Lacking, waiting~ : Lacking)
   Offloaded(FixedArray[String])
-  File(path~ : String, Kept)
+  File(path~ : String, Kept, content_type~ : String)
   Untranscribed(FixedArray[Heard])
   Transcribed(Optional[String])
   Pending(FixedArray[Pending], left~ : Int32)
@@ -293,7 +293,7 @@ pub(all) enum Request {
   Wait(still~ : Int32, timeout~ : Int32, next~ : String)
   Missing
   Offload(dry_run~ : Bool)
-  File(source~ : String, file~ : Optional[String], out~ : String)
+  File(source~ : String, file~ : Optional[String], out~ : String, raw~ : Bool)
   Untranscribed
   Transcript(source~ : String, text~ : String, by~ : String, dry_run~ : Bool)
   Pending(chat~ : Optional[String], limit~ : Int32)

@@ -86,8 +86,8 @@ pub(all) enum Request {
   Missing
   Offload(dry_run~ : Bool)
   /// Writes the file `file` that a message carries, its only one for none, at
-  /// `out`.
-  File(source~ : String, file~ : Optional[String], out~ : String)
+  /// `out`: as it is kept with `raw`, else in a format a viewer opens.
+  File(source~ : String, file~ : Optional[String], out~ : String, raw~ : Bool)
   Untranscribed
   Transcript(source~ : String, text~ : String, by~ : String, dry_run~ : Bool)
   Pending(chat~ : Optional[String], limit~ : Int32)
@@ -394,8 +394,9 @@ pub(all) enum Answer {
   Missing(missing~ : Lacking, waiting~ : Lacking)
   /// The files `offload` moved to the store.
   Offloaded(FixedArray[String])
-  /// A message's file, written at `path`.
-  File(path~ : String, Kept)
+  /// A message's file, written at `path` as `content_type`, which is the
+  /// kept one's unless it was decoded.
+  File(path~ : String, Kept, content_type~ : String)
   Untranscribed(FixedArray[Heard])
   /// The raw file a transcript was added to; none when it was there already.
   Transcribed(Optional[String])

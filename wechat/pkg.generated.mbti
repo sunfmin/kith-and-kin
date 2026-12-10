@@ -9,9 +9,13 @@ import {
 }
 
 // Values
+pub const WXGF : String = "image/wxgf"
+
 pub fn chats(@json.Json) -> Page[Chat] raise Unread
 
 pub fn doctor(@json.Json) -> (Array[@core.Finding], Array[String]) raise Unread
+
+pub fn hevc_of(Bytes) -> BytesView?
 
 pub fn messages(@json.Json) -> Page[Message] raise Unread
 

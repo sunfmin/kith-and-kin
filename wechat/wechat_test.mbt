@@ -100,3 +100,14 @@ test "an answer that is not as wxread's help says is named, not guessed" {
     assert_true(why.contains("`\{missing}`"), msg=why)
   }
 }
+
+///|
+test "a wxgf image's HEVC stream begins at its first VPS" {
+  let stream : Bytes = b"\x00\x00\x00\x01\x40\x01\x0c\x00\x00\x00\x01\x42"
+  let wxgf = Bytes::from_array([..b"wxgf\x01\x00\x00\x01\x40", ..stream])
+  // A VPS's first bytes, but not all of them, before the stream.
+  assert_eq(@wechat.hevc_of(wxgf).map(view => view.to_owned()), Some(stream))
+  assert_true(@wechat.hevc_of(b"wxgf\x01\x02\x03") is None)
+  let png = Bytes::from_array([..b"\x89PNG", ..stream])
+  assert_true(@wechat.hevc_of(png) is None)
+}

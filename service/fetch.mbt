@@ -282,6 +282,7 @@ async fn file(
   source : String,
   wanted : String?,
   out : String,
+  raw : Bool,
 ) -> @core.Answer {
   let git = Git::at(root(dir))
   let (_, message, _) = sourced(git, source)
@@ -332,8 +333,39 @@ async fn file(
     }
     store.get(kept.sha256, part)
   }
+  let content_type = if kept.content_type == @wechat.WXGF && !raw {
+    decode_wxgf(part, source)
+  } else {
+    kept.content_type
+  }
   @fs.rename(part, out, replace=true)
-  File(path=@fs.realpath(out), kept)
+  File(path=@fs.realpath(out), kept, content_type~)
+}
+
+///|
+/// Replaces the `wxgf` image at `path` by a PNG of its first frame, decoded by
+/// `ffmpeg`, and answers the PNG's content type.
+async fn decode_wxgf(path : String, source : String) -> String {
+  let hevc = "\{path}.hevc"
+  // No stream is no image: ffmpeg says so.
+  @fs.write_binary(hevc, @wechat.hevc_of(@fs.read_binary(path)).unwrap_or([]))
+  let ran = run("ffmpeg", [
+    "-nostdin", "-v", "error", "-y", "-f", "hevc", "-i", hevc, "-frames:v", "1",
+    "-update", "1", "-f", "image2", "-c:v", "png", path,
+  ]) catch {
+    error if @async.is_being_cancelled() => raise error
+    error => { code: -1, out: "", err: "ffmpeg does not run: \{error}", }
+  }
+  @fs.remove(hevc)
+  if ran.code != 0 {
+    @fs.remove(path, allow_missing=true)
+    stop(
+      NoFile,
+      "the `\{@wechat.WXGF}` image of `\{source}` cannot be decoded: \{ran.err.trim()}",
+      "install ffmpeg (`brew install ffmpeg`), or write it as it is kept with `--raw`",
+    )
+  }
+  "image/png"
 }
 
 ///|

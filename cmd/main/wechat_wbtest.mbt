@@ -899,3 +899,50 @@ async test "a voice message WeChat keeps as Opus or SILK falls back to --raw" {
     })
   }
 }
+
+///|
+async test "an image kept as wxgf is written as a PNG, or as kept with --raw" {
+  wechat(world => {
+    let { felix, .. } = world
+    // What WeChat for Mac 4 gives of image 83: `wxgf`, then an HEVC stream.
+    let card = @fs.realpath("tests/media/card.wxgf")
+    world.change(
+      ".files[\"83\"] = {copy: \"\{card}\", content_type: \"image/wxgf\"}",
+    )
+    felix.ok(["fetch"]) |> ignore
+    let sha = "b4063e4b69e3a59388ac6e951fd34df58ed4352d82995c0e8452eb716f07ad57"
+    let wxgf = @fs.read_binary(card)
+    let out = "\{world.top}/card.png"
+    let got = felix.ok(["file", "\{lina}/83", "--out", out])
+    assert_true(
+      got
+      is {
+        "content_type": "image/png",
+        "raw_content_type": "image/wxgf",
+        "sha256": String(got_sha),
+        ..
+      } &&
+      got_sha == sha,
+      msg=got.stringify(),
+    )
+    assert_true(
+      @fs.read_binary(out) is [.. b"\x89PNG\r\n\x1a\n", ..],
+      msg="not a PNG",
+    )
+    assert_false(
+      @fs.readdir(world.top).any(name => name.has_prefix("card.png.")),
+    )
+    let raw = "\{world.top}/card.wxgf"
+    assert_true(
+      felix.ok(["file", "\{lina}/83", "--raw", "--out", raw])
+      is { "content_type": "image/wxgf", "raw_content_type": "image/wxgf", .. },
+    )
+    assert_eq(@fs.read_binary(raw), wxgf)
+    // Where no ffmpeg runs, the fix says what does.
+    let env = felix.env.copy()
+    env["PATH"] = "\{world.top}/bin:/usr/bin:/bin"
+    let lacking = { ..felix, env, }.refused(["file", "\{lina}/83", "--out", out])
+    assert_eq(lacking.code, NoFile)
+    assert_true(lacking.fix.contains("--raw"), msg=lacking.fix)
+  })
+}

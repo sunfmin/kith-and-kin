@@ -10,7 +10,7 @@
 #   page      how many items a page holds, or --limit when that is fewer
 #   chats     as `chats` answers them, the newest first
 #   messages  each chat's, as `messages` answers them, in no order
-#   files     a file's bytes by its id: {text} or {zeros: <how many>}, with its
+#   files     a file's bytes by its id: {text}, {zeros: <how many>} or {copy: <path>}, with its
 #             content_type; {broken: <error>} for one that fails. None for a
 #             file WeChat does not hold. A voice message's is written as its
 #             text whatever --format asks; with {raw_only: true} it decodes
@@ -139,7 +139,10 @@ file | voice)
         fi
     fi
     zeros=$(printf '%s' "$file" | jq -r '.zeros // 0')
-    if [ "$zeros" -gt 0 ]; then
+    copy=$(printf '%s' "$file" | jq -r '.copy // ""')
+    if [ -n "$copy" ]; then
+        cp -- "$copy" "$out"
+    elif [ "$zeros" -gt 0 ]; then
         head -c "$zeros" /dev/zero >"$out"
     else
         printf '%s' "$file" | jq -j .text >"$out"

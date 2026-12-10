@@ -360,3 +360,20 @@ pub fn doctor(
   ]
   (findings, list(json, "accounts").map(account => text(account, "id")))
 }
+
+///|
+/// The content type `wxread` gives an image WeChat for Mac 4 keeps in its own
+/// format: `wxgf`, then an HEVC stream no viewer opens alone.
+pub const WXGF : String = "image/wxgf"
+
+///|
+/// The HEVC stream a `wxgf` image holds, Annex B from its first VPS
+/// (`00 00 00 01 40 01`) to the end; none when the bytes are not `wxgf` or hold
+/// no VPS.
+pub fn hevc_of(wxgf : Bytes) -> BytesView? {
+  guard wxgf is [.. b"wxgf", ..] &&
+    wxgf.find(b"\x00\x00\x00\x01\x40\x01") is Some(at) else {
+    None
+  }
+  Some(wxgf[at:])
+}
