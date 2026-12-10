@@ -97,8 +97,14 @@ pub impl ToJson for Request with fn to_json(self) {
       { "command": "wait", "still": still, "timeout": timeout, "next": next }
     Missing => { "command": "missing" }
     Offload(dry_run~) => { "command": "offload", "dry_run": dry_run }
-    File(source~, file~, out~) =>
-      { "command": "file", "source": source, "file": file, "out": out }
+    File(source~, file~, out~, raw~) =>
+      {
+        "command": "file",
+        "source": source,
+        "file": file,
+        "out": out,
+        "raw": raw,
+      }
     Untranscribed => { "command": "untranscribed" }
     Transcript(source~, text~, by~, dry_run~) =>
       {
@@ -217,6 +223,7 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         source=read(given, path, "source"),
         file=read(given, path, "file"),
         out=read(given, path, "out"),
+        raw=read(given, path, "raw"),
       )
     "untranscribed" => Untranscribed
     "transcript" =>
@@ -391,12 +398,13 @@ pub impl ToJson for Answer with fn to_json(self) {
         files.length() > 0,
         "no command moves a file back into git: `\{binary} file` writes one from the store",
       )
-    File(path~, file) =>
+    File(path~, file, content_type~) =>
       {
         "path": path,
         "sha256": file.sha256,
         "size": file.size,
-        "content_type": file.content_type,
+        "content_type": content_type,
+        "raw_content_type": file.content_type,
         "name": file.name,
       }
     Untranscribed(messages) => { "untranscribed": messages }
@@ -489,7 +497,12 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
   } else if has("moved") {
     Offloaded(read(given, path, "moved"))
   } else if has("path") {
-    File(path=read(given, path, "path"), @json.from_json(json, path~))
+    let kept : Kept = @json.from_json(json, path~)
+    File(
+      path=read(given, path, "path"),
+      { ..kept, content_type: read(given, path, "raw_content_type"), },
+      content_type=kept.content_type,
+    )
   } else if has("untranscribed") {
     Untranscribed(read(given, path, "untranscribed"))
   } else if has("added_to") {

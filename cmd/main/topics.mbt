@@ -176,9 +176,10 @@ let round_topic : @help.Topic = @help.Topic::new(
     #|1. `kith-and-kin sync`, to have what the others wrote.
     #|2. `kith-and-kin fetch`. Tell the member each `failed`, with its fix.
     #|3. `kith-and-kin untranscribed`. For each message whose file is kept: `kith-and-kin file <source> --out <path>`, transcribe it with what you have (one that takes only WAV needs the MP3 converted first), then `kith-and-kin transcript <source> --text <words> --by <what wrote them>`. Done when each one left has no file, or no words in it.
-    #|4. `kith-and-kin pending`. Read the page; look at an image or a file that matters with `kith-and-kin file`.
+    #|4. `kith-and-kin pending`. Read the page. Look at each image of it whose file is kept, a business card, a screenshot or a photo of a document among them, with `kith-and-kin file <source> --out <path>`, and at a file that matters. When one holds words or facts worth keeping, write them down first, `kith-and-kin transcript <source> --text <words> --by <what read them>`, so that the records of step 5 quote that transcript.
     #|5. Write what the page came to: a `talk`, `fact`, `promise`, `done` or `stage`, each with a `--source` for every message it comes from, and a `--quote` for words that matter as they were said. Small talk needs no record. Beside them, in the same round:
     #|   - A person with no profile gets one first, `kith-and-kin person`.
+    #|   - What an image of step 4 says, a card's title, company, phone or address, is recorded as any message's is: its `--source` the image's message, its `--quote` word for word from the transcript you wrote of it.
     #|   - A message that gives a person's phone, email, company or WeChat id puts it on their profile, `kith-and-kin person <id> --phone … --email … --company … --wechat …`, not in a `fact` alone. A field given replaces all its values: give the ones they had too, as `kith-and-kin show` answers them in `fields`.
     #|   - A message that gives the value of a field `ledger.kith` declares, one `kith-and-kin show` answers in `known` or `missing`, is recorded with `kith-and-kin set`, with its `--source`, and its `--quote` where the field is `quoted`.
     #|6. `kith-and-kin reviewed <chat> <seq>` for each chat of the page, with the page's `seq`. Back to 4 until `pending` is empty.

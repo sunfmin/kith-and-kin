@@ -54,7 +54,8 @@ async fn answer(request : @core.Request, dir : String?) -> @core.Answer {
       ledger.missing(writer(git, ledger), here=media(git))
     }
     Offload(dry_run~) => offload(dir, dry_run)
-    File(source~, file=wanted, out~) => file(dir, source, wanted.value, out)
+    File(source~, file=wanted, out~, raw~) =>
+      file(dir, source, wanted.value, out, raw)
     Untranscribed => {
       let ledger = whole(dir)
       ledger.untranscribed(writer(Git::at(root(dir)), ledger))

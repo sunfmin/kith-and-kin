@@ -7,7 +7,7 @@ description: Use when reading or writing a team's relationship ledger kept with 
 
 Run `kith-and-kin --help` first: it is the manual, and its only copy. Run `kith-and-kin <command> --help` before a command's first run, and `kith-and-kin doctor` first on a new host.
 
-To take in what is new in WeChat, follow `kith-and-kin help round`: sync, fetch, transcribe the voice messages, read what is pending, write records with their sources and put the phones, emails and fields they give on profiles, mark it reviewed, sync. Done when `kith-and-kin pending` is empty and the last sync pushed.
+To take in what is new in WeChat, follow `kith-and-kin help round`: sync, fetch, transcribe the voice messages, read what is pending and look at its images, transcribing the words a card or screenshot holds, write records with their sources and put the phones, emails and fields they give on profiles, mark it reviewed, sync. Done when `kith-and-kin pending` is empty and the last sync pushed.
 
 To work beside a member who answers people on WeChat, follow its section "Beside someone who answers people": `kith-and-kin wait` blocks until there is something to act on; act on it, then run it again with the `next` it answered. You draft; the member sends.
 

@@ -899,3 +899,60 @@ async test "a voice message WeChat keeps as Opus or SILK falls back to --raw" {
     })
   }
 }
+
+///|
+async test "an image kept as wxgf is written as a PNG, or as kept with --raw" {
+  wechat(world => {
+    let { felix, .. } = world
+    felix.ok(["fetch"]) |> ignore
+    // What WeChat for Mac 4 gives of image 83: `wxgf`, then an HEVC stream.
+    let jpeg = "df8169a280d94770ec2c5ddd5d16842aaa8fab5ed9d3a515de6cbe99a6288736"
+    let sha = "b4063e4b69e3a59388ac6e951fd34df58ed4352d82995c0e8452eb716f07ad57"
+    let wxgf = @fs.read_binary("tests/media/card.wxgf")
+    felix.put(
+      lina_raw,
+      felix
+      .read(lina_raw)
+      .replace(
+        old="\"sha256\":\"\{jpeg}\",\"size\":8,\"content_type\":\"image/jpeg\"",
+        new="\"sha256\":\"\{sha}\",\"size\":\{wxgf.length()},\"content_type\":\"image/wxgf\"",
+      ),
+    )
+    @fs.remove("\{felix.dir}/media/df/\{jpeg}")
+    @fs.mkdir("\{felix.dir}/media/b4")
+    @fs.write_binary("\{felix.dir}/media/b4/\{sha}", wxgf)
+    felix.ok(["check"]) |> ignore
+    let out = "\{world.top}/card.png"
+    let got = felix.ok(["file", "\{lina}/83", "--out", out])
+    assert_true(
+      got
+      is {
+        "content_type": "image/png",
+        "raw_content_type": "image/wxgf",
+        "sha256": String(got_sha),
+        ..
+      } &&
+      got_sha == sha,
+      msg=got.stringify(),
+    )
+    assert_true(
+      @fs.read_binary(out) is [.. b"\x89PNG\r\n\x1a\n", ..],
+      msg="not a PNG",
+    )
+    assert_false(
+      @fs.readdir(world.top).any(name => name.has_prefix("card.png.")),
+    )
+    let raw = "\{world.top}/card.wxgf"
+    assert_true(
+      felix.ok(["file", "\{lina}/83", "--raw", "--out", raw])
+      is { "content_type": "image/wxgf", "raw_content_type": "image/wxgf", .. },
+    )
+    assert_eq(@fs.read_binary(raw), wxgf)
+    // Where no ffmpeg runs, the fix says what does.
+    let env = felix.env.copy()
+    env["PATH"] = "\{world.top}/bin:/usr/bin:/bin"
+    let lacking = { ..felix, env, }.refused(["file", "\{lina}/83", "--out", out])
+    assert_eq(lacking.code, NoFile)
+    assert_true(lacking.fix.contains("--raw"), msg=lacking.fix)
+  })
+}

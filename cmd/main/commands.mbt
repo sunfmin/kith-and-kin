@@ -545,7 +545,9 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|Run it to look at an image, or to hear or transcribe a voice message, which is an MP3: a transcriber that takes only WAV needs it converted first. The store's needs its credentials, as `kith-and-kin fetch` says, and its bytes are checked against their SHA-256.
           #|
-          #|It answers `{"path": "/tmp/a.mp3", "sha256": "…", "size": 12636, "content_type": "audio/mpeg", "name": ""}`, `name` the one it was sent under, `""` for none. A file already at `--out` is replaced. It refuses `no_file` when the message carries none, or it is not kept where this machine can read it.
+          #|An image WeChat for Mac keeps as `image/wxgf`, its own wrapping of HEVC that no viewer opens, is written as a PNG of it, decoded by `ffmpeg`; `--raw` writes the bytes as they are kept instead, whose SHA-256 is the file's `sha256`.
+          #|
+          #|It answers `{"path": "/tmp/a.mp3", "sha256": "…", "size": 12636, "content_type": "audio/mpeg", "raw_content_type": "audio/mpeg", "name": ""}`: `content_type`, what is at `path`; `raw_content_type`, what the ledger keeps, `sha256` and `size` being of those bytes; `name`, the one it was sent under, `""` for none. They differ for a decoded `image/wxgf`, written as `image/png`. A file already at `--out` is replaced. It refuses `no_file` when the message carries none, or it is not kept where this machine can read it, or a `wxgf` image cannot be decoded: install `ffmpeg`, or give `--raw`.
         ),
         args=[
           @help.Arg::positional(
@@ -561,6 +563,10 @@ impl @help.Command for Command with fn help(self) {
             "out",
             value_name="PATH",
             help="Where to write it; required.",
+          ),
+          @help.Arg::flag(
+            "raw",
+            help="Writes the bytes as they are kept, an `image/wxgf` not decoded.",
           ),
         ],
       )

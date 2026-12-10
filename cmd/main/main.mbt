@@ -188,6 +188,7 @@ async fn request(command : Command, args : @argparse.Matches) -> @core.Request {
         source=one("source"),
         file=optional(args, "file"),
         out=required(args, "out"),
+        raw=args.flags.get_or_default("raw", false),
       )
     Offload => Offload(dry_run~)
     Untranscribed => Untranscribed
