@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 8364,
-      "test_lines": 3910,
-      "tests": 95,
+      "prod_lines": 8719,
+      "test_lines": 4238,
+      "tests": 103,
       "failures": 0,
       "test_seconds": 3.282,
-      "covered_lines": 1930,
+      "covered_lines": 2016,
       "uncovered_lines": 195
     }
   },
@@ -41,43 +41,11 @@
   "kept_spans": [
     {
       "suite": "moonbit",
-      "file": "service/service.mbt",
-      "start": 6,
-      "end": 438,
-      "hash": "6fc10fefd834f2e7",
-      "reason": "run through the built program by cmd/main's wbtests (ledger_wbtest 'from init, the commands alone build a ledger of every kind', 'a write's undo puts the file back...', wait_wbtest, wechat_wbtest), which spawn main.exe: service.handle is called only from main, so no test's own process runs it"
-    },
-    {
-      "suite": "moonbit",
-      "file": "service/fetch.mbt",
-      "start": 20,
-      "end": 390,
-      "hash": "d6bfbd7e1b7dbadd",
-      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('fetch copies the registered chats alone, and again changes nothing', 'a fetch killed anywhere is ended by the next as if never killed', 'with a store and without, the lines are the same and the files move', the voice-message tests), which spawn main.exe against the wxread and S3 stand-ins"
-    },
-    {
-      "suite": "moonbit",
       "file": "service/sync.mbt",
       "start": 15,
       "end": 332,
       "hash": "209b04796ba4fec6",
       "reason": "run through the built program by cmd/main/ledger_wbtest.mbt ('two members write in the same month and both sync', 'a sync killed anywhere in its pull leaves the others as they were', 'a rebase that fails with no conflict is named as git's failure', 'sync with no upstream says how to set one'), which spawn main.exe and real git"
-    },
-    {
-      "suite": "moonbit",
-      "file": "cmd/main/main.mbt",
-      "start": 4,
-      "end": 248,
-      "hash": "9cc645410f781ce5",
-      "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index', 'a command there is not is refused: usage, exit 2', '--version names the binary and its stamped version') and every ledger/wechat/wait wbtest: it is the binary's main and its argument parsing, which only the spawned main.exe runs"
-    },
-    {
-      "suite": "moonbit",
-      "file": "service/wait.mbt",
-      "start": 44,
-      "end": 257,
-      "hash": "55e12d21993540b7",
-      "reason": "run through the built program by cmd/main/wait_wbtest.mbt ('wait answers a chat once it is still, with all that was said', 'of two chats wait answers the one that waited longest, then reminders', 'wait refuses with the fix once wxread or WeChat stops, and leaves no process'), which spawn main.exe against the wxread stand-in"
     }
   ],
   "kept_levels": [
@@ -96,8 +64,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1049,
-      "test_seconds": 55.749
+      "uncovered_lines": 1064,
+      "test_seconds": 59.917
     }
   }
 }

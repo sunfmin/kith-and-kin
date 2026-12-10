@@ -1,0 +1,29 @@
+{
+  "tip": "10a48ac799cb262a47c9c55ab43d09a5c9f9e47c",
+  "from": "15ed775a3dcf43f4f09fae621699a855fece08d7",
+  "pool": 50,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "ledger/place.mbt:134:56: replace && with || in page [m-f73cac6f8c6c0e87]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "ledger/wiki.mbt:82:44: replace && with || in Ledger::indexed [m-37f645b048b674c2]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "ledger/wiki.mbt:76:18: replace == with != in Ledger::indexed [m-d5892a5726da48d1]",
+        "outcome": "killed"
+      },
+      {
+        "name": "ledger/wiki.mbt:87:34: replace - with + in Ledger::indexed [m-a61fd86d7383c099]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/fetch.mbt:57:50: replace true with false in fetch [m-10086c7312ca3fad]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
