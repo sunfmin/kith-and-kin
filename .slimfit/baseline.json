@@ -46,6 +46,14 @@
       "end": 332,
       "hash": "209b04796ba4fec6",
       "reason": "run through the built program by cmd/main/ledger_wbtest.mbt ('two members write in the same month and both sync', 'a sync killed anywhere in its pull leaves the others as they were', 'a rebase that fails with no conflict is named as git's failure', 'sync with no upstream says how to set one'), which spawn main.exe and real git"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 6,
+      "end": 441,
+      "hash": "be7083e96dc95eb9",
+      "reason": "run through the built program by cmd/main's wbtests (ledger_wbtest 'from init, the commands alone build a ledger of every kind', 'a write's undo puts the file back, and loses nothing written since', wait_wbtest, wechat_wbtest, wiki_wbtest), which spawn main.exe: service.handle is called only from main, so no test's own process runs it"
     }
   ],
   "kept_levels": [
