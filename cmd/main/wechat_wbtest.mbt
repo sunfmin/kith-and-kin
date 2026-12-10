@@ -904,24 +904,14 @@ async test "a voice message WeChat keeps as Opus or SILK falls back to --raw" {
 async test "an image kept as wxgf is written as a PNG, or as kept with --raw" {
   wechat(world => {
     let { felix, .. } = world
-    felix.ok(["fetch"]) |> ignore
     // What WeChat for Mac 4 gives of image 83: `wxgf`, then an HEVC stream.
-    let jpeg = "df8169a280d94770ec2c5ddd5d16842aaa8fab5ed9d3a515de6cbe99a6288736"
-    let sha = "b4063e4b69e3a59388ac6e951fd34df58ed4352d82995c0e8452eb716f07ad57"
-    let wxgf = @fs.read_binary("tests/media/card.wxgf")
-    felix.put(
-      lina_raw,
-      felix
-      .read(lina_raw)
-      .replace(
-        old="\"sha256\":\"\{jpeg}\",\"size\":8,\"content_type\":\"image/jpeg\"",
-        new="\"sha256\":\"\{sha}\",\"size\":\{wxgf.length()},\"content_type\":\"image/wxgf\"",
-      ),
+    let card = @fs.realpath("tests/media/card.wxgf")
+    world.change(
+      ".files[\"83\"] = {copy: \"\{card}\", content_type: \"image/wxgf\"}",
     )
-    @fs.remove("\{felix.dir}/media/df/\{jpeg}")
-    @fs.mkdir("\{felix.dir}/media/b4")
-    @fs.write_binary("\{felix.dir}/media/b4/\{sha}", wxgf)
-    felix.ok(["check"]) |> ignore
+    felix.ok(["fetch"]) |> ignore
+    let sha = "b4063e4b69e3a59388ac6e951fd34df58ed4352d82995c0e8452eb716f07ad57"
+    let wxgf = @fs.read_binary(card)
     let out = "\{world.top}/card.png"
     let got = felix.ok(["file", "\{lina}/83", "--out", out])
     assert_true(
