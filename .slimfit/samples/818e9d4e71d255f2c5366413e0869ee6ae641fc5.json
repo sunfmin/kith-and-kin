@@ -1,0 +1,29 @@
+{
+  "tip": "818e9d4e71d255f2c5366413e0869ee6ae641fc5",
+  "from": "e575db966c8cf253b57cc9dcc355b98cc68869d7",
+  "pool": 6,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "kith/kind.mbt:288:46: replace && with || in Field::refuses [m-ade136baf34853eb]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "kith/kind.mbt:245:65: replace true with false in Kind::fields [m-2578f059197b7621]",
+        "outcome": "killed"
+      },
+      {
+        "name": "ledger/check.mbt:122:10: replace (key, line) is (Some(key), Field(name, value)) with false in Ledger::check_held [m-94f419919d7b062b]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "ledger/check.mbt:122:10: replace (key, line) is (Some(key), Field(name, value)) with true in Ledger::check_held [m-432f59784de069be]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "kith/kind.mbt:289:48: replace && with || in Field::refuses [m-43afcedc0b6cda0b]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
