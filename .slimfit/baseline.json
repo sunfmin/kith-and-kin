@@ -52,6 +52,14 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "it is the help topics as data (format, raw, round, wiki), each one @help.Topic and the Form table that lists the record kinds from @kith; its size is their text and its churn is a topic reworded or added with a feature, with no logic to deepen: splitting it would scatter the manual's topics with no seam a test needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/core.mbt",
+      "prod_lines": 322,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "it is the shape of the binary's wire: the Request and Answer enums and the records they carry, one home that json.mbt codes and service and main share; it grows by a variant per command, and has no behaviour beyond the few constructors of Answer, so there is nothing to put behind a smaller interface"
     }
   ],
   "kept_spans": [
