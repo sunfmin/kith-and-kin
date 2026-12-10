@@ -1,0 +1,10 @@
+{
+  "tree": "2dea9663678803c352adc547dd80ba7d8ce613fa+d1fba762150c532c",
+  "lines": 56,
+  "serves": "kith-and-kin#13",
+  "considered": "Reused service/fetch.mbt's run() and stop() for ffmpeg and its refusal, the existing no_file refusal instead of a new one, Bytes::find instead of a hand loop for the VPS, and ffmpeg writing the PNG over the part file in place of a second temp file; weighed dropping raw_content_type from the answer (kept: without it a caller cannot tell the sha256 is of the kept wxgf, not the PNG)",
+  "reviewer": "codex:01a25d6a-4678-7311-8eff-c50884a33017:default",
+  "author": "claude-code:8a5be379-838b-57d3-90a2-3628bffa04ea:opus",
+  "cut": "In cmd/main/wechat_wbtest.mbt, have the wxread stand-in serve card.wxgf for this case so fetch creates the ledger entry and stores the media, replacing the hard-coded hashes, ledger rewrite, and manual media setup. In cmd/main/topics.mbt, put the image-source and verbatim-transcript instructions in step 4 and delete the extra bullet under step 5.",
+  "answer": "Did both: fake-wxread takes {copy: <path>} and the test fetches card.wxgf through it, the ledger rewrite and media setup gone; the step-5 bullet folded into step 4. Growth fell from 71 to 56."
+}
