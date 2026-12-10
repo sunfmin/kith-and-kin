@@ -87,6 +87,20 @@ test "an answer is its fields alone, and reads back" {
     text: "t",
   }
   let cited : @core.Cited = { file: "f", line: 1, record: "r", }
+  let opportunity : @core.Opportunity = {
+    chat: "wechat:felix/9@chatroom",
+    kind: "create",
+    stats: {
+      messages: 100,
+      senders: 5,
+      locations: 0,
+      files: 1,
+      latest_seq: 120,
+      indexed_seq: 0,
+    },
+    why: "w",
+    next: "n",
+  }
   let kept : @core.Kept = {
     sha256: "e3",
     size: 5,
@@ -140,10 +154,17 @@ test "an answer is its fields alone, and reads back" {
     ]),
     Promises([promised]),
     Quiet([{ person: "p", name: "P", last_contact: none(), days: none(), }]),
-    Found(records=[cited], messages=[heard], total=2),
-    Fetched(chats=[{ chat: "c", lines: 2, }], failed=[
-      { what: "c", error: "e", },
-    ]),
+    Found(
+      records=[cited],
+      messages=[heard],
+      wiki=[{ file: "wiki/a.md", line: 3, text: "t", }],
+      total=3,
+    ),
+    Fetched(
+      chats=[{ chat: "c", lines: 2, }],
+      failed=[{ what: "c", error: "e", }],
+      wiki=[opportunity],
+    ),
     Candidates([{ chat: "c", name: "n", }]),
     Glanced(chat="c", [{ at: "a", sender: "s", kind: "text", text: "t", }]),
     Woke(
@@ -163,7 +184,8 @@ test "an answer is its fields alone, and reads back" {
     Untranscribed([heard]),
     Transcribed(some("raw")),
     Transcribed(none()),
-    Pending([{ chat: "c", reviewed: 0, seq: 1, messages: [heard], }], left=3),
+    Pending([{ chat: "c", reviewed: 0, seq: 1, messages: [heard], }], left=3, wiki=[]),
+    Pending([], left=0, wiki=[opportunity]),
     @core.Answer::faults([
       {
         code: Syntax,

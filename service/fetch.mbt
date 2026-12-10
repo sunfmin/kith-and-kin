@@ -20,7 +20,8 @@ async fn fetch(dir : String?, again : Int32?, dry_run : Bool) -> @core.Answer {
   let git = Git::at(root(dir))
   // Other commands wait for each write alone: a first run may take hours.
   git.alone("fetch", () => {
-    let ledger = @ledger.Ledger::read(files(git.root, _ => false))
+    let texts = files(git.root, _ => false)
+    let ledger = @ledger.Ledger::read(texts)
     let who = writer(git, ledger)
     let run : Fetch = {
       git,
@@ -36,7 +37,8 @@ async fn fetch(dir : String?, again : Int32?, dry_run : Bool) -> @core.Answer {
       guard registered.chat.by == who && registered.chat.channel == "wechat" else {
         continue
       }
-      let (lines, fault) = run.chat(registered)
+      let (lines, raw, fault) = run.chat(registered)
+      texts.append(raw)
       chats.push({ chat: "\{registered.chat}", lines, })
       if fault is Some(fault) {
         faults.push(fault)
@@ -51,17 +53,20 @@ async fn fetch(dir : String?, again : Int32?, dry_run : Bool) -> @core.Answer {
     Fetched(
       chats=FixedArray::from_array(chats),
       failed=FixedArray::from_array(run.failed),
+      // Read from the raw files as this run left them: no more of WeChat.
+      wiki=@ledger.Ledger::read(texts).wiki(_ => true),
     )
   })
 }
 
 ///|
 /// Adds what is new of one chat, a page at a time, and answers how many lines
-/// it grew by and why `wxread` stopped it, if it did.
+/// it grew by, its raw files as they are then, and why `wxread` stopped it, if
+/// it did.
 async fn Fetch::chat(
   self : Fetch,
   registered : @ledger.Registered,
-) -> (Int32, @core.Fault?) {
+) -> (Int32, Array[@ledger.Text], @core.Fault?) {
   let chat = registered.chat
   let agreed : @ledger.Span = {
     from: midnight(registered.from),
@@ -91,10 +96,10 @@ async fn Fetch::chat(
     }
   } catch {
     Stop(Refused(faults~, ..)) if faults[0].code is WxreadFailed =>
-      return (lines, Some(faults[0]))
+      return (lines, raw, Some(faults[0]))
     error => raise error
   }
-  (lines, None)
+  (lines, raw, None)
 }
 
 ///|

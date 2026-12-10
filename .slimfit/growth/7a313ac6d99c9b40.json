@@ -1,0 +1,10 @@
+{
+  "tree": "f20a8d18a3ad9e2951fc1a5ad29b241ed650a3f9+d1fba762150c532c",
+  "lines": 299,
+  "serves": "kith-and-kin#14",
+  "considered": "Reusing check_sources' raw-message map for wiki citations (done); the Place enum and files() walk so wiki/ rides the existing sync/check/read path instead of a parallel reader; the pending/fetch Answer variants extended in place rather than a new command; the journal's newest() for wiki search (rejected: pages are Markdown lines, not records)",
+  "reviewer": "codex:01a25e3e-3b4f-74a3-9a41-a1ab990a9e8e:default",
+  "author": "claude-code:eb1705f8-7c77-5cbd-bc4f-781f692deba6:opus",
+  "cut": "In ledger/check.mbt and ledger/wiki.mbt, reuse the raw-message lookup from check_sources for wiki citations and delete the second index build. In ledger/wiki.mbt, reuse ledger/place.mbt’s wiki constant for the help topic and index path, fold each chat’s index entry with max(previous seq, seq), and have the opportunity match yield kind and why directly to a single push in place of the closure. In cmd/main/commands.mbt and cmd/main/topics.mbt, use that same wiki constant and give check and sync once as the final step shared by create and update.",
+  "answer": "Made every cut: check_wiki takes check_sources' message map; wiki_topic deleted for the wiki constant, wiki_index derived from it; seq folded with max; the match yields (kind, why) to one push; help wiki says check then sync once after both workflows. 309 -> 299 lines; the rest is the issue's four features (opportunities, help wiki, check/search/sync of wiki/) and their tests."
+}

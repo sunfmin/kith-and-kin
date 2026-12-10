@@ -42,6 +42,7 @@ let format_topic : @help.Topic = @help.Topic::new(
     #|journal/<YYYY>/<MM>/<member>.kith    the records one member wrote of one month
     #|raw/<channel>/<member>/<chat>/<YYYY-MM>.jsonl
     #|media/<first two of sha256>/<sha256>
+    #|wiki/<name>.md                       pages of what the chats taught, by topic
     #|```
     #|
     #|Two members never add to the same file, so their work merges without conflict. A record is in the file its header says: a profile in the file of its id, a `collect` or an `aside` in its member's, a journal's record in the month of its date, in the file of the member who wrote it, who is also its `by`.
@@ -182,7 +183,8 @@ let round_topic : @help.Topic = @help.Topic::new(
     #|   - A message that gives a person's phone, email, company or WeChat id puts it on their profile, `kith-and-kin person <id> --phone … --email … --company … --wechat …`, not in a `fact` alone. A field given replaces all its values: give the ones they had too, as `kith-and-kin show` answers them in `fields`.
     #|   - A message that gives the value of a field `ledger.kith` declares, one `kith-and-kin show` answers in `known` or `missing`, is recorded with `kith-and-kin set`, with its `--source`, and its `--quote` where the field is `quoted`.
     #|6. `kith-and-kin reviewed <chat> <seq>` for each chat of the page, with the page's `seq`. Back to 4 until `pending` is empty.
-    #|7. `kith-and-kin sync`.
+    #|7. When `fetch` or `pending` answered `wiki_opportunities`, a chat worth wiki pages: for each, create its pages or update them, as [wiki](help:wiki) says. A large group's know-how goes there, not into a record per message.
+    #|8. `kith-and-kin sync`.
     #|
     #|## Beside someone who answers people
     #|
@@ -201,5 +203,75 @@ let round_topic : @help.Topic = @help.Topic::new(
     #|## When it stops
     #|
     #|Stopped anywhere, begin again at 1: each step takes up what is left. What `kith-and-kin missing` lists, only a person at WeChat can bring: tell the member when a file there matters.
+  ),
+)
+
+///|
+let wiki_topic : @help.Topic = @help.Topic::new(
+  @ledger.wiki,
+  (
+    #|The wiki is pages of Markdown in the ledger, beside its records: what the team's chats taught, by topic. You write them; the tool finds the chats worth them, checks their sources, searches and syncs them.
+    #|
+    #|## Its files
+    #|
+    #|```text
+    #|wiki/SCHEMA.md     how this team writes its pages: their topics, and how one is laid out
+    #|wiki/INDEX.md      every page, and each chat the pages hold, up to which raw line
+    #|wiki/<topic>.md    one topic: troubleshooting, places, vendors, …
+    #|```
+    #|
+    #|Only `wiki/<name>.md` is the wiki's: `kith-and-kin sync` commits it with the ledger's files, `kith-and-kin check` checks its sources and `kith-and-kin search` finds its lines. Another file in `wiki/` is none of the ledger's.
+    #|
+    #|## A record or a page
+    #|
+    #|- Who a person, a company or a deal is, what was said with them, promised or done: records in the journal, as [round](help:round) says.
+    #|- What anyone may want again, whoever said it: how to fix a fault, the places worth going to, the vendors and what they charge, what a trade taught: a page.
+    #|
+    #|A large group is mostly the second: its pages keep the journal for what the team itself did.
+    #|
+    #|## A source for every fact
+    #|
+    #|Every fact a page takes from a chat cites its message, `<channel>:<member>/<chat>/<message id>`, as a record's `source` does:
+    #|
+    #|```markdown
+    #|- The inverter resets with the red switch under the seat (wechat:felix/123@chatroom/7312345).
+    #|```
+    #|
+    #|`kith-and-kin check` names each that is no message of the raw files, `no_source`, at its page and line. Write in the page's own words: a page says what many messages came to, and copies none.
+    #|
+    #|## The index
+    #|
+    #|`wiki/INDEX.md` lists the pages, and has, for each chat they hold, a line that names it and `seq` with the last raw line they hold of it:
+    #|
+    #|```markdown
+    #|- `wechat:felix/123@chatroom` seq 33993: [troubleshooting](troubleshooting.md), [campsites](campsites.md)
+    #|```
+    #|
+    #|From it, `kith-and-kin fetch` and `kith-and-kin pending` answer `wiki_opportunities`, `[]` for none:
+    #|
+    #|```json
+    #|{"chat": "wechat:felix/123@chatroom", "kind": "create", "stats": {"messages": 33993, "senders": 170, "locations": 67, "files": 4, "latest_seq": 35120, "indexed_seq": 0}, "why": "…", "next": "kith-and-kin help wiki"}
+    #|```
+    #|
+    #|- `create`: a chat the index names nowhere, with {const:wiki_messages} messages or more from {const:wiki_senders} senders or more, or with {const:wiki_shared} locations and files shared or more.
+    #|- `update`: a chat the index names whose raw files go on past its `seq`, `indexed_seq`, to `latest_seq`. A chat named with no `seq` holds none of it yet.
+    #|
+    #|## Create
+    #|
+    #|1. Read `wiki/SCHEMA.md`; with none, write it first: the topics this team keeps, and how a page is laid out.
+    #|2. Survey the chat in its raw files, `raw/<channel>/<member>/<chat>/`, a month at a time ([raw](help:raw)): what is asked again and again, the places and the files shared. `kith-and-kin search` finds a topic's messages across it.
+    #|3. Choose 3 to 5 topics, each a page `wiki/<topic>.md`, or add to the pages there are.
+    #|4. Go through the raw files topic by topic, and write each page from what they say, each fact with its source.
+    #|5. In `wiki/INDEX.md`, a line for each new page, and the chat's line, with `seq` its `latest_seq`.
+    #|
+    #|## Update
+    #|
+    #|1. Read the chat's raw lines after `indexed_seq`, to `latest_seq`.
+    #|2. Fold what is new into the pages it belongs to: rewrite a fact that changed, add one that is new, each with its source; never append the messages as they came. A new topic gets its page, and its line in the index.
+    #|3. Move the chat's `seq` in the index to `latest_seq`.
+    #|
+    #|Either way, end with `kith-and-kin check`, then `kith-and-kin sync`.
+    #|
+    #|The wiki's `seq` is its own: `kith-and-kin reviewed` says how far a chat was read for records, and moves no page.
   ),
 )

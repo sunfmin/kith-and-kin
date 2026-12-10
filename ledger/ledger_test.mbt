@@ -550,7 +550,7 @@ test "show computes a deal's stage, promises, last contact and records" {
 
 ///|
 test "search finds the late, the transcribed and the recalled, newest first" {
-  guard ledger().search("合同", 10) is Found(records~, messages~, total~) else {
+  guard ledger().search("合同", 10) is Found(records~, messages~, total~, ..) else {
     fail("nothing")
   }
   assert_eq([ for one in records => "\{one.file}:\{one.line}" ], ["\{felix}:3"])

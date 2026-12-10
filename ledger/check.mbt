@@ -138,6 +138,7 @@ fn Ledger::check_sources(self : Ledger, faults : Array[@core.Fault]) -> Unit {
       messages["\{chat.chat}/\{message.id}"] = message
     }
   }
+  self.check_wiki(messages, faults)
   for entry in self.entries {
     let lines = entry.record.lines
     let sources = [
