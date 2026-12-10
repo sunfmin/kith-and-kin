@@ -123,8 +123,8 @@ async fn writer(git : Git, ledger : @ledger.Ledger) -> @kith.Id {
 }
 
 ///|
-/// The text of the ledger's `.kith` files, and of the raw files whose
-/// directory `raw` takes.
+/// The text of the ledger's `.kith` files, of the wiki's pages, and of the raw
+/// files whose directory `raw` takes.
 async fn files(root : String, raw : (String) -> Bool) -> Array[@ledger.Text] {
   let texts = []
   async fn read(path : String) {
@@ -157,6 +157,8 @@ async fn files(root : String, raw : (String) -> Bool) -> Array[@ledger.Text] {
     walk(dir, path => {
       if dir == "raw" {
         path.rev_split_once("/") is Some((dir, _)) && raw(dir.to_owned())
+      } else if dir == @ledger.wiki {
+        @ledger.Place::of(path) is Some(Wiki)
       } else {
         path.has_suffix(".kith")
       }

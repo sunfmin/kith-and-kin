@@ -365,15 +365,16 @@ pub impl ToJson for Answer with fn to_json(self) {
     Listed(listed) => { "listed": listed }
     Promises(promises) => { "promises": promises }
     Quiet(quiet) => { "quiet": quiet }
-    Found(records~, messages~, total~) =>
-      { "records": records, "messages": messages, "total": total }
-    Fetched(chats~, failed~) => {
+    Found(records~, messages~, wiki~, total~) =>
+      { "records": records, "messages": messages, "wiki": wiki, "total": total }
+    Fetched(chats~, failed~, wiki~) => {
       let changed = chats.any(chat => chat.lines > 0)
       irreversible(
         {
           "changed": ToJson::to_json(changed),
           "chats": ToJson::to_json(chats),
           "failed": ToJson::to_json(failed),
+          "wiki_opportunities": ToJson::to_json(wiki),
         },
         changed,
         only_grows,
@@ -417,7 +418,8 @@ pub impl ToJson for Answer with fn to_json(self) {
         file.value is Some(_),
         only_grows,
       )
-    Pending(pending, left~) => { "pending": pending, "left": left }
+    Pending(pending, left~, wiki~) =>
+      { "pending": pending, "left": left, "wiki_opportunities": wiki }
     Refused(error~, faults~) => { "error": error, "faults": faults }
   }
 }
@@ -486,6 +488,7 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
     Fetched(
       chats=read(given, path, "chats"),
       failed=read(given, path, "failed"),
+      wiki=read(given, path, "wiki_opportunities"),
     )
   } else if has("candidates") {
     Candidates(read(given, path, "candidates"))
@@ -508,7 +511,11 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
   } else if has("added_to") {
     Transcribed(read(given, path, "added_to"))
   } else if has("pending") {
-    Pending(read(given, path, "pending"), left=read(given, path, "left"))
+    Pending(
+      read(given, path, "pending"),
+      left=read(given, path, "left"),
+      wiki=read(given, path, "wiki_opportunities"),
+    )
   } else if has("id") {
     Shown(@json.from_json(json, path~))
   } else if has("listed") {
@@ -521,6 +528,7 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
     Found(
       records=read(given, path, "records"),
       messages=read(given, path, "messages"),
+      wiki=read(given, path, "wiki"),
       total=read(given, path, "total"),
     )
   } else {

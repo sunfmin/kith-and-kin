@@ -39,6 +39,18 @@ pub fn raw_line(String, String, Map[String, @json.Json]) -> Map[String, @json.Js
 
 pub fn raw_path(@kith.Chat) -> String
 
+pub let wiki : String
+
+pub let wiki_index : String
+
+pub let wiki_messages : Int32
+
+pub let wiki_senders : Int32
+
+pub let wiki_shared : Int32
+
+pub let wiki_topic : String
+
 pub fn write(Array[(String, String)], @core.Draft, email~ : String?, today~ : @kith.Date) -> Result[Written, Array[@core.Fault]]
 
 // Errors
@@ -78,6 +90,7 @@ pub struct Entry {
 pub struct Ledger {
   entries : FixedArray[Entry]
   chats : FixedArray[Collected]
+  pages : FixedArray[(String, String)]
   unread : FixedArray[@core.Fault]
 }
 pub fn Ledger::claims(Self, @kith.Id) -> Map[String, Claim]
@@ -101,6 +114,7 @@ pub fn Ledger::suggests(Self) -> Bool
 pub fn Ledger::turn(Self, Collected, (String) -> Bool) -> Turn?
 pub fn Ledger::untranscribed(Self, @kith.Id) -> @core.Answer
 pub fn Ledger::who(Self, String) -> @kith.Id?
+pub fn Ledger::wiki(Self, (@kith.Chat) -> Bool) -> FixedArray[@core.Opportunity]
 
 #derive(@debug.Debug)
 pub struct Message {
@@ -125,6 +139,7 @@ pub enum Place {
   Journal(String, @kith.Id)
   Raw(@kith.Chat, String)
   Media
+  Wiki
 }
 pub fn Place::of(String) -> Self?
 

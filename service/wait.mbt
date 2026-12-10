@@ -90,7 +90,7 @@ async fn wait(
     if ready is Some((chat, _)) {
       let raw = @ledger.raw_path(chat)
       let ledger = @ledger.Ledger::read(files(git.root, dir => dir == raw))
-      if ledger.pending(Some(chat), 100) is Pending([pending], left~) {
+      if ledger.pending(Some(chat), 100) is Pending([pending], left~, ..) {
         return woke(Chat(pending, left~), [])
       }
     }
@@ -215,7 +215,7 @@ async fn Wait::turns(
           dry_run: false,
           failed: [],
         }
-        if fetch.chat(registered) is (_, Some(fault)) {
+        if fetch.chat(registered) is (_, _, Some(fault)) {
           raise Stop(@core.Answer::faults([fault]))
         }
       })

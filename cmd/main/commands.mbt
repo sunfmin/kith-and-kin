@@ -490,7 +490,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|Each file's bytes go to the `store` of `ledger.kith`, or without one into the ledger's `media`, before the line that names them is written ([raw](help:raw)). A store needs `{const:store_key}` and `{const:store_secret}` in the environment.
           #|
-          #|It answers `{"changed": true, "chats": [{"chat": "wechat:felix/wxid_abc123", "lines": 12}], "failed": [{"what": "wechat:felix/wxid_abc123/7312346", "error": "…"}], "undo": null, "irreversible": "…"}`: the raw lines each chat grew by, and each chat, or message whose file, could not be read, with what `wxread` said, its fix in it; the rest is fetched. With nothing new, `"changed": false`. It refuses `wxread_failed` when every chat failed; any other refusal may come after some pages were written, and they stay.
+          #|It answers `{"changed": true, "chats": [{"chat": "wechat:felix/wxid_abc123", "lines": 12}], "failed": [{"what": "wechat:felix/wxid_abc123/7312346", "error": "…"}], "wiki_opportunities": [], "undo": null, "irreversible": "…"}`: the raw lines each chat grew by, and each chat, or message whose file, could not be read, with what `wxread` said, its fix in it; the rest is fetched. `wiki_opportunities` are the chats fetched that are worth wiki pages, to create or to update ([wiki](help:wiki)). With nothing new, `"changed": false`. It refuses `wxread_failed` when every chat failed; any other refusal may come after some pages were written, and they stay.
           #|
           #|Killed at any point, run it again: it goes on from what it wrote. Two at once wait for each other. `--dry-run` reads all it would, files too, and stores nothing.
         ),
@@ -633,7 +633,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|Read the page, write what it came to as records, then run `kith-and-kin reviewed <chat> <seq>` with the page's `chat` and `seq`, and this again for the next page, until `pending` is empty. It reads the ledger on this machine and changes nothing.
           #|
-          #|It answers `{"pending": [{"chat": "wechat:felix/wxid_abc123", "reviewed": 4, "seq": 24, "messages": [<message>]}], "left": 130}`: `messages` in the order their lines were added, each as [raw](help:raw) says; `seq`, the line to review up to; `left`, how many lines come after this page, in every chat asked for. A transcript, a file or a recall that was added since shows its message again.
+          #|It answers `{"pending": [{"chat": "wechat:felix/wxid_abc123", "reviewed": 4, "seq": 24, "messages": [<message>]}], "left": 130, "wiki_opportunities": []}`: `messages` in the order their lines were added, each as [raw](help:raw) says; `seq`, the line to review up to; `left`, how many lines come after this page, in every chat asked for. A transcript, a file or a recall that was added since shows its message again. `wiki_opportunities` are the chats asked for that are worth wiki pages, to create or to update, whether or not anything is pending ([wiki](help:wiki)).
         ),
         args=[
           @help.Arg::option(
@@ -751,11 +751,11 @@ impl @help.Command for Command with fn help(self) {
         "search",
         group=to_ask,
         text=(
-          #|Finds a text in the journal and in the raw messages and their transcripts, whatever its case.
+          #|Finds a text in the journal, in the raw messages and their transcripts, and in the wiki's pages, whatever its case.
           #|
-          #|Run it for the `source` of words you want to quote. It reads the ledger on this machine and changes nothing.
+          #|Run it for the `source` of words you want to quote, and before you write a wiki page, for what it holds already. It reads the ledger on this machine and changes nothing.
           #|
-          #|It answers `{"records": [{"file", "line", "record"}], "messages": [<message>], "total": 2}`, each list newest first, a message as [raw](help:raw) says; `total` counts all that was found, past `--limit` too.
+          #|It answers `{"records": [{"file", "line", "record"}], "messages": [<message>], "wiki": [{"file", "line", "text"}], "total": 3}`: records and messages newest first, a message as [raw](help:raw) says; each line of a page that holds it, in the order of the pages ([wiki](help:wiki)); `total` counts all that was found, past `--limit` too.
         ),
         args=[
           @help.Arg::positional("text", help="The text to find."),
@@ -773,7 +773,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|1. Every `.kith` file reads, is laid out as `kith-and-kin fmt` would, and is in its place.
           #|2. Every member, person, company and deal named has a profile; no id, `wechat` id, email or phone is held twice, a member's and a person's email among them.
-          #|3. A `source` is a message of the raw files, and a quotation is verbatim in the text or a transcript of a source of its record.
+          #|3. A `source` is a message of the raw files, and a quotation is verbatim in the text or a transcript of a source of its record. So is each `<channel>:<member>/<chat>/<message id>` a wiki page cites ([wiki](help:wiki)).
           #|4. `done` and `drop` settle a promise that is open, not before its day.
           #|5. A `stage` is one `ledger.kith` lists; a `set` names a field it declares, with values the field may take, and quotes where the field needs it.
           #|6. A raw file only grew since what was pushed or pulled, its `seq` has no gap or repeat, its chat has a `collect`, and a group is collected by one member.
@@ -797,7 +797,7 @@ impl @help.Command for Command with fn help(self) {
         "sync",
         group=to_keep,
         text=(
-          #|Shares this member's work and takes in the others': checks, commits the ledger's files, takes in the upstream's commits under yours, checks again, and pushes to the branch's upstream.
+          #|Shares this member's work and takes in the others': checks, commits the ledger's files, the wiki's pages among them, takes in the upstream's commits under yours, checks again, and pushes to the branch's upstream.
           #|
           #|The repository may hold other files beside the ledger's. It commits none of them, and leaves one that is changed, staged or not, as it is.
           #|
@@ -862,7 +862,7 @@ fn manual() -> @help.Help[Command] {
       #|
       #|The files are the only store, as hledger's journal is: the ledger. You read the chats and write what they came to as records; the tool holds no model. It checks what you write: a quotation must be, character for character, in the message it names.
       #|
-      #|Run `kith-and-kin doctor` first, then `kith-and-kin <command> --help` before a command's first run. To begin a ledger: `kith-and-kin init`, then `kith-and-kin member`. To collect WeChat and distil it into records, or to work beside someone who answers people there, follow [round](help:round).
+      #|Run `kith-and-kin doctor` first, then `kith-and-kin <command> --help` before a command's first run. To begin a ledger: `kith-and-kin init`, then `kith-and-kin member`. To collect WeChat and distil it into records, or to work beside someone who answers people there, follow [round](help:round); to write what a large chat taught as pages by topic, [wiki](help:wiki).
       #|
       #|Every command answers one JSON object on stdout; help is Markdown. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, every fault at once, with `file` and `line` for a fault in a file. It exits with the first fault's code: 2 for `usage`, {const:rule_exit} for a rule of the ledger broken, by a file `kith-and-kin check` read or by what a write would leave, and 1 for the rest. Each code is one of:
       #|
@@ -889,6 +889,9 @@ fn manual() -> @help.Help[Command] {
   .constant("glimpses", @service.glimpses)
   .constant("wxread_release", @service.wxread_release)
   .constant("wrote", wrote)
+  .constant("wiki_messages", @ledger.wiki_messages)
+  .constant("wiki_senders", @ledger.wiki_senders)
+  .constant("wiki_shared", @ledger.wiki_shared)
   .constant(
     "stages",
     @ledger.default_stages.map(stage => "`\{stage}`").join(", "),
@@ -896,4 +899,5 @@ fn manual() -> @help.Help[Command] {
   .topic(format_topic)
   .topic(raw_topic)
   .topic(round_topic)
+  .topic(wiki_topic)
 }

@@ -189,7 +189,8 @@ pub fn add(
 
 ///|
 /// `pending`: the lines after the last reviewed of each chat, or of `only`
-/// one, by `seq`, each as its message, at most `limit` lines in all.
+/// one, by `seq`, each as its message, at most `limit` lines in all; and
+/// those chats worth wiki pages.
 pub fn Ledger::pending(
   self : Ledger,
   only : @kith.Chat?,
@@ -223,7 +224,11 @@ pub fn Ledger::pending(
       messages: FixedArray::from_iter(seen.values()),
     })
   }
-  Pending(FixedArray::from_array(found), left~)
+  Pending(
+    FixedArray::from_array(found),
+    left~,
+    wiki=self.wiki(chat => only is None || only == Some(chat)),
+  )
 }
 
 ///|

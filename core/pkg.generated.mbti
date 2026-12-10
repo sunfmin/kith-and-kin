@@ -28,8 +28,8 @@ pub(all) enum Answer {
   Listed(FixedArray[Listed])
   Promises(FixedArray[Promised])
   Quiet(FixedArray[Silent])
-  Found(records~ : FixedArray[Cited], messages~ : FixedArray[Heard], total~ : Int32)
-  Fetched(chats~ : FixedArray[Grown], failed~ : FixedArray[Failed])
+  Found(records~ : FixedArray[Cited], messages~ : FixedArray[Heard], wiki~ : FixedArray[Paged], total~ : Int32)
+  Fetched(chats~ : FixedArray[Grown], failed~ : FixedArray[Failed], wiki~ : FixedArray[Opportunity])
   Candidates(FixedArray[Candidate])
   Glanced(chat~ : String, FixedArray[Glimpse])
   Woke(Woke, next~ : String)
@@ -38,7 +38,7 @@ pub(all) enum Answer {
   File(path~ : String, Kept, content_type~ : String)
   Untranscribed(FixedArray[Heard])
   Transcribed(Optional[String])
-  Pending(FixedArray[Pending], left~ : Int32)
+  Pending(FixedArray[Pending], left~ : Int32, wiki~ : FixedArray[Opportunity])
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }
 pub fn Answer::exit_code(Self) -> ExitCode
@@ -188,12 +188,28 @@ pub(all) struct Moved {
   reached : FixedArray[Reached]
 }
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Opportunity {
+  chat : String
+  kind : String
+  stats : Tally
+  why : String
+  next : String
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Optional[T] {
   value : T?
 }
 pub impl[T : @json.FromJson] @json.FromJson for Optional[T]
 pub impl[T : @json.ToJson] @json.ToJson for Optional[T]
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Paged {
+  file : String
+  line : Int32
+  text : String
+}
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Pending {
@@ -329,6 +345,16 @@ pub(all) struct Silent {
   name : String
   last_contact : Optional[String]
   days : Optional[Int32]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Tally {
+  messages : Int32
+  senders : Int32
+  locations : Int32
+  files : Int32
+  latest_seq : Int32
+  indexed_seq : Int32
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

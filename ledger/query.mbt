@@ -336,8 +336,9 @@ fn Message::heard(self : Message, chat : @kith.Chat) -> @core.Heard {
 }
 
 ///|
-/// `search`: the journal's records and the raw messages that hold `text`,
-/// whatever its case, the newest first, at most `limit` of each.
+/// `search`: the journal's records, the raw messages and the wiki's lines that
+/// hold `text`, whatever its case, at most `limit` of each: records and
+/// messages the newest first, lines in the order of their pages.
 pub fn Ledger::search(
   self : Ledger,
   text : String,
@@ -353,9 +354,11 @@ pub fn Ledger::search(
     holds(message.text) ||
     message.transcripts.any(transcript => holds(transcript.text))
   })
+  let lines = self.wiki_lines(wanted)
   Found(
     records~,
     messages=FixedArray::from_array(found.iter().take(limit).to_array()),
-    total=total + found.length(),
+    wiki=FixedArray::from_iter(lines.iter().take(limit)),
+    total=total + found.length() + lines.length(),
   )
 }

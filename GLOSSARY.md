@@ -121,5 +121,14 @@ _Avoid_: excerpt, summary
 **Distil**: to read a chat and write what it came to as records: an agent's work, never the tool's.
 _Avoid_: summarize, extract
 
+**Wiki**: pages of Markdown in the ledger of what the chats taught, by topic, each fact citing its source; an agent writes them, and its index says how far each chat is held in them.
+_Avoid_: knowledge base, notes, docs
+
+**Index**: the wiki's page INDEX.md: its list of pages and, for each chat they hold, the `seq` they hold it to.
+_Avoid_: table of contents
+
+**Opportunity**: a chat worth wiki pages: large enough and named nowhere in the index, to create; or grown past its `seq` there, to update.
+_Avoid_: suggestion, candidate
+
 **Sync**: to check the ledger, commit it, take in the others' work, check again and push.
 _Avoid_: publish, upload

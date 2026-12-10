@@ -280,6 +280,41 @@ pub(all) struct Pending {
 }
 
 ///|
+/// What a collected chat holds, as a wiki opportunity counts it: its
+/// messages, their senders, the locations and the files shared, its last raw
+/// line, and the last one `wiki/INDEX.md` says its pages hold, 0 for none.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Tally {
+  messages : Int32
+  senders : Int32
+  locations : Int32
+  files : Int32
+  latest_seq : Int32
+  indexed_seq : Int32
+}
+
+///|
+/// A chat worth wiki pages: `kind` `create` for one no page holds yet,
+/// `update` for one whose raw files grew past what its pages hold.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Opportunity {
+  chat : String
+  kind : String
+  stats : Tally
+  why : String
+  next : String
+}
+
+///|
+/// A line of a wiki page, as `search` answers it.
+#derive(Eq, Debug, ToJson, @json.FromJson)
+pub(all) struct Paged {
+  file : String
+  line : Int32
+  text : String
+}
+
+///|
 /// Messages whose file is not where the team can read it, and what mends it.
 #derive(Eq, Debug, ToJson, @json.FromJson)
 pub(all) struct Lacking {
@@ -379,14 +414,21 @@ pub(all) enum Answer {
   Listed(FixedArray[Listed])
   Promises(FixedArray[Promised])
   Quiet(FixedArray[Silent])
-  /// What `search` found, newest first, and how many there are in all.
+  /// What `search` found, records and messages newest first, the wiki's lines
+  /// in the order of their files, and how many there are in all.
   Found(
     records~ : FixedArray[Cited],
     messages~ : FixedArray[Heard],
+    wiki~ : FixedArray[Paged],
     total~ : Int32,
   )
-  /// What `fetch` added to each chat, and what it could not read.
-  Fetched(chats~ : FixedArray[Grown], failed~ : FixedArray[Failed])
+  /// What `fetch` added to each chat, what it could not read, and the chats
+  /// fetched that are worth wiki pages.
+  Fetched(
+    chats~ : FixedArray[Grown],
+    failed~ : FixedArray[Failed],
+    wiki~ : FixedArray[Opportunity],
+  )
   Candidates(FixedArray[Candidate])
   Glanced(chat~ : String, FixedArray[Glimpse])
   /// What `wait` found, and what to give the next one.
@@ -400,8 +442,9 @@ pub(all) enum Answer {
   Untranscribed(FixedArray[Heard])
   /// The raw file a transcript was added to; none when it was there already.
   Transcribed(Optional[String])
-  /// What is not reviewed of each chat, and how many lines are left after it.
-  Pending(FixedArray[Pending], left~ : Int32)
+  /// What is not reviewed of each chat, how many lines are left after it, and
+  /// the chats asked for that are worth wiki pages.
+  Pending(FixedArray[Pending], left~ : Int32, wiki~ : FixedArray[Opportunity])
   /// A refusal, naming every fault at once.
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }

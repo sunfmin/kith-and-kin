@@ -12,6 +12,8 @@ pub enum Place {
   Raw(@kith.Chat, String)
   /// The bytes of a message's file.
   Media
+  /// A page of the wiki, Markdown an agent writes of what chats taught.
+  Wiki
 }
 
 ///|
@@ -25,7 +27,12 @@ pub let directories : Array[String] = [
   "journal",
   "raw",
   "media",
+  wiki,
 ]
+
+///|
+/// The directory of the wiki's pages.
+pub let wiki : String = "wiki"
 
 ///|
 /// The directory of the profiles of `kind`.
@@ -55,6 +62,7 @@ pub fn Place::of(path : String) -> Place? {
 
   match path.split("/").to_array() {
     [file] if file == config_path => Some(Config)
+    [dir, file] if dir == wiki && page(file) => Some(Wiki)
     [dir, file] =>
       match profiles.search_by(kind => dir == directory(kind)) {
         Some(at) => id(file).map(id => Profile(profiles[at], id))
@@ -118,4 +126,10 @@ fn home(head : @kith.Head, by : @kith.Id) -> String {
 /// The path of the directory that holds a chat's raw files.
 pub fn raw_path(chat : @kith.Chat) -> String {
   "raw/\{chat.channel}/\{chat.by}/\{chat.id}"
+}
+
+///|
+/// Whether `file` names a page of the wiki: Markdown, not hidden.
+fn page(file : StringView) -> Bool {
+  file.strip_suffix(".md") is Some(name) && name != "" && !name.has_prefix(".")
 }

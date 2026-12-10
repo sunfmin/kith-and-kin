@@ -5,6 +5,7 @@ pub fn Ledger::faults(self : Ledger) -> Array[@core.Fault] {
   self.check_names(faults)
   self.check_held(faults)
   self.check_sources(faults)
+  self.check_wiki(faults)
   self.check_promises(faults)
   self.check_stages(faults)
   self.check_fields(faults)

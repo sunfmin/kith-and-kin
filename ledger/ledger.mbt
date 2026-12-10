@@ -10,11 +10,13 @@ pub struct Entry {
 }
 
 ///|
-/// A ledger read: every record and every chat of its files, and the faults
+/// A ledger read: every record, chat and wiki page of its files, and the faults
 /// that reading found (rule 1's, and those of the raw files' lines).
 pub struct Ledger {
   entries : FixedArray[Entry]
   chats : FixedArray[Collected]
+  /// The wiki's pages, in the order of their paths.
+  pages : FixedArray[Text]
   unread : FixedArray[@core.Fault]
 }
 
@@ -65,12 +67,14 @@ pub fn Ledger::read(files : Array[Text], pushed~ : Array[Text] = []) -> Ledger {
     is Some(fault) => fault
   ]
   let chats : Map[@kith.Chat, Array[Month]] = Map([])
+  let pages = []
   for text in files {
     let (path, text) = text
     match Place::of(path) {
       Some(Raw(chat, month)) =>
         chats.get_or_init(chat, () => []).push({ month, path, text, })
       Some(Media) => ()
+      Some(Wiki) => pages.push((path, text))
       None =>
         unread.push(
           fault(
@@ -115,6 +119,7 @@ pub fn Ledger::read(files : Array[Text], pushed~ : Array[Text] = []) -> Ledger {
   {
     entries: FixedArray::from_array(entries),
     chats: FixedArray::from_array(chats),
+    pages: FixedArray::from_array(pages),
     unread: FixedArray::from_array(unread),
   }
 }
