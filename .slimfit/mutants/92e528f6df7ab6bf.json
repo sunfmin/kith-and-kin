@@ -1,0 +1,34 @@
+{
+  "tree": "10a48ac799cb262a47c9c55ab43d09a5c9f9e47c+7ed378718c69cc57",
+  "picker": "codex:01a25e41-3dca-7c63-b08b-687e3effa39e:default",
+  "author": "claude-code:b030cbc5-7c28-5e15-86a2-7ee16b94e321:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "ledger/wiki.mbt:150:25: replace + with - in Ledger::wiki [m-ea8136bd79f7eb3f]",
+        "why": "The shared-item threshold tests use locations alone, so subtracting files gives the same result in every tested case.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "ledger/wiki.mbt:109:8: replace message.sender != \"\" with true in Collected::tally [m-c485e2762df149f5]",
+        "why": "The tally fixtures use named senders and do not check whether a blank sender counts toward the create threshold.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "ledger/wiki.mbt:33:8: replace end > 0 with true in words [m-8ff0d6b4b58ad6e4]",
+        "why": "Empty tokens can interrupt the lookup of a sequence number after consecutive spaces, but the index fixtures use one space between seq and its value.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "service/fetch.mbt:23:38: replace false with true in fetch [m-a5e4340402bff293]",
+        "why": "The fetch assertions do not include an eligible chat outside the current fetch, so they may miss opportunities introduced by loading unrelated raw files.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 324
+}

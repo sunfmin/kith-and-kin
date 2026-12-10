@@ -134,6 +134,8 @@ async test "fetch answers the chats fetched that are worth wiki pages" {
       msg=first.stringify(),
     )
     felix.put("wiki/INDEX.md", "- \{lina} seq 5\n")
+    // A large group of another member's is none of this fetch's.
+    felix.put("raw/wechat/lin/900@chatroom/2026-12.jsonl", group_lines(1, 100))
     let again = felix.ok(["fetch"])
     assert_true(
       again
