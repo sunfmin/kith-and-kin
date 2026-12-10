@@ -263,6 +263,22 @@ test "rule 2: who is named has a profile, and no id is held twice" {
       #|held_twice members/lin.kith:3 the email `Felix@example.com` is held at `members/felix.kith:3` already -> keep it in one of the two, and give the other its own
     ),
   )
+  inspect(
+    broken(
+      "people/li-na.kith", "wxid_lina\n", "wxid_lina\n  email   FELIX@example.com\n",
+    ),
+    content=(
+      #|held_twice people/li-na.kith:4 the email `FELIX@example.com` is held at `members/felix.kith:3` already -> keep it in one of the two, and give the other its own
+    ),
+  )
+  inspect(
+    broken(
+      "people/li-na.kith", "wxid_lina\n", "wxid_lina\n  phone   137-5719-1239\n  phone   13757191239\n",
+    ),
+    content=(
+      #|held_twice people/li-na.kith:5 the phone `13757191239` is held at `people/li-na.kith:4` already -> keep it in one of the two, and give the other its own
+    ),
+  )
 }
 
 ///|

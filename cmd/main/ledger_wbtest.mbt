@@ -302,6 +302,49 @@ async test "fmt lays out a file edited by hand, its comments kept" {
 }
 
 ///|
+async test "a person's phone and email are written, kept, cleared and shown" {
+  team((felix, _) => {
+    let file = "people/zhou-di.kith"
+    felix.ok([
+      "person", "zhou-di", "--name", "周迪", "--phone", "13757191239", "--phone",
+      "+86-571-8888", "--email", "zhou@example.com",
+    ])
+    |> ignore
+    assert_eq(
+      felix.read(file),
+      "person zhou-di\n  name   周迪\n  phone  13757191239\n  phone  +86-571-8888\n  email  zhou@example.com\n",
+    )
+    felix.ok(["fmt"]) |> ignore
+    felix.ok(["check"]) |> ignore
+    let shown = felix.ok(["show", "zhou-di"])
+    assert_true(
+      shown
+      is {
+        "fields": [
+          { "field": "name", "value": "周迪", .. },
+          { "field": "phone", "value": "13757191239", .. },
+          { "field": "phone", "value": "+86-571-8888", .. },
+          { "field": "email", "value": "zhou@example.com", .. },
+        ],
+        ..
+      },
+      msg=shown.stringify(),
+    )
+    felix.ok(["person", "zhou-di", "--wechat", "wxid_zhoudi"]) |> ignore
+    assert_true(felix.read(file).contains("  phone   13757191239\n"))
+    felix.ok(["person", "zhou-di", "--phone", ""]) |> ignore
+    assert_eq(
+      felix.read(file),
+      "person zhou-di\n  name    周迪\n  email   zhou@example.com\n  wechat  wxid_zhoudi\n",
+    )
+    assert_eq(
+      felix.refused(["person", "zhou-di", "--phone", "call me"]).code,
+      Syntax,
+    )
+  })
+}
+
+///|
 async test "two members write in the same month and both sync" {
   team((felix, lin) => {
     felix.ok(["talk", "li-na", "--text", "felix's"]) |> ignore

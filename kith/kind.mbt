@@ -138,6 +138,7 @@ pub fn Kind::says(self : Kind) -> String {
 priv enum Value {
   Words
   Email
+  Phone
   IdOf
   ChatId
   MiB
@@ -241,6 +242,8 @@ pub fn Kind::fields(self : Kind) -> Array[Field] {
           "Their WeChat id. It only identifies them: `collect` says which chats are collected.",
           many=true,
         ),
+        field("phone", Phone, "A phone number of theirs.", many=true),
+        field("email", Email, "An email address of theirs.", many=true),
       ]
     Company => [name_field]
     Deal =>
@@ -280,6 +283,13 @@ fn Field::refuses(self : Field, value : String) -> String? {
   let (fits, what) = match self.value {
     Words => (true, "")
     Email => (word && value.contains("@"), "an email address")
+    Phone =>
+      (
+        value is ['+' | '0'..<='9', .. rest] &&
+        rest.all(c => c is ('0'..<='9' | '-')) &&
+        value.length() <= name_limit,
+        "a phone number: digits, `-` between them, `+` first for a country's code",
+      )
     IdOf => (Id::parse(value) is Some(_), id_is)
     ChatId => (foreign(value), chat_is)
     MiB => (mib(value) is Some(_), "a whole number of MiB, such as `50 MiB`")

@@ -148,7 +148,7 @@ test "every flaw of a file is named at once, with its line and fix" {
     #|  name x
     #|
     #|person li-na
-    #|  phone 1
+    #|  birthday 1
     #|  company Acme Ltd
     #|  company acme
     #|
@@ -169,7 +169,7 @@ test "every flaw of a file is named at once, with its line and fix" {
     found.join("\n"),
     content=(
       #|1: `Zhang` is not an id: lowercase letters, digits and `-`, starting with a letter or digit -> write it as `person <id>`
-      #|5: a `person` has no field `phone` -> use one of its fields, `name`, `company`, `wechat`, or make the line a comment with `;`
+      #|5: a `person` has no field `birthday` -> use one of its fields, `name`, `company`, `wechat`, `phone`, `email`, or make the line a comment with `;`
       #|6: `company` is `Acme Ltd` -> give it an id: lowercase letters, digits and `-`, starting with a letter or digit
       #|7: `company` is given twice -> keep one of them
       #|4: the `person` has no `name` -> add the field `name`: The name people say.
@@ -395,6 +395,7 @@ fn any_record(size : Int32, state : @splitmix.RandomState) -> @kith.Record {
         ["张伟", "; x", "> y", "\\", "source a", "a  b"]
       "many" | "quoted" | "suggest" => ["yes"]
       "email" => ["a@b"]
+      "phone" => ["+86-1", "0"]
       "git-limit" => ["1 MiB"]
       "endpoint" => ["https://x"]
       _ => ["a", "wx1"]
