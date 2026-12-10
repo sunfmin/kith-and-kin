@@ -36,6 +36,30 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "it is the wire codec of core's Request and Answer: ToJson/FromJson impls behind two traits, one arm per variant, so the shape the binary reads and answers has one home; it grows only as a variant is added, and moving any arm out would split that one home"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/fetch.mbt",
+      "prod_lines": 367,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "already deep behind service's one entry handle(Request) -> Answer: fetch and offload are its only callers' entries, and the rest (a chat a page at a time, a file, a transcript, a wxgf decode, media in a store) are private steps of one run of fetch; its churn is the features fetch gained (voice as MP3, wxgf images, wiki opportunities), each local to it, and splitting it would only spread one run over files with no seam a test or a second implementation needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/topics.mbt",
+      "prod_lines": 262,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "it is the help topics as data (format, raw, round, wiki), each one @help.Topic and the Form table that lists the record kinds from @kith; its size is their text and its churn is a topic reworded or added with a feature, with no logic to deepen: splitting it would scatter the manual's topics with no seam a test needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/core.mbt",
+      "prod_lines": 322,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "it is the shape of the binary's wire: the Request and Answer enums and the records they carry, one home that json.mbt codes and service and main share; it grows by a variant per command, and has no behaviour beyond the few constructors of Answer, so there is nothing to put behind a smaller interface"
     }
   ],
   "kept_spans": [
@@ -46,6 +70,46 @@
       "end": 332,
       "hash": "209b04796ba4fec6",
       "reason": "run through the built program by cmd/main/ledger_wbtest.mbt ('two members write in the same month and both sync', 'a sync killed anywhere in its pull leaves the others as they were', 'a rebase that fails with no conflict is named as git's failure', 'sync with no upstream says how to set one'), which spawn main.exe and real git"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 6,
+      "end": 441,
+      "hash": "be7083e96dc95eb9",
+      "reason": "run through the built program by cmd/main's wbtests (ledger_wbtest 'from init, the commands alone build a ledger of every kind', 'a write's undo puts the file back, and loses nothing written since', wait_wbtest, wechat_wbtest, wiki_wbtest), which spawn main.exe: service.handle is called only from main, so no test's own process runs it"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/fetch.mbt",
+      "start": 20,
+      "end": 427,
+      "hash": "bd95aa5628b95f9d",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('fetch copies the registered chats alone, and again changes nothing', 'a fetch killed anywhere is ended by the next as if never killed', 'with a store and without, the lines are the same and the files move', the voice-message and wxgf-image tests) and wiki_wbtest 'fetch answers the chats fetched that are worth wiki pages', which spawn main.exe against the wxread and S3 stand-ins"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 4,
+      "end": 249,
+      "hash": "d6a1b68c2644fd60",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index', 'a command there is not is refused: usage, exit 2', '--version names the binary and its stamped version') and every ledger/wechat/wait/wiki wbtest: it is the binary's main and its argument parsing, which only the spawned main.exe runs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/wait.mbt",
+      "start": 44,
+      "end": 257,
+      "hash": "33b1b4734976f96e",
+      "reason": "run through the built program by cmd/main/wait_wbtest.mbt ('wait answers a chat once it is still, with all that was said', 'of two chats wait answers the one that waited longest, then reminders', 'wait refuses with the fix once wxread or WeChat stops, and leaves no process'), which spawn main.exe against the wxread stand-in"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/wxread.mbt",
+      "start": 23,
+      "end": 277,
+      "hash": "56d5b247a6a2eadc",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('candidates are the chats not registered, by name and id alone', 'what keeps wxread from answering is passed on, with its fix', 'a wxread too old to list chats alone is answered with the upgrade', 'a wxread too old to write an MP3 is named with its upgrade', the voice-message tests) and wait_wbtest 'a chat nobody registered is read only where the ledger asks, and kept nowhere', which spawn main.exe against the wxread stand-in: its every line runs the real wxread or decides on its answer"
     }
   ],
   "kept_levels": [
