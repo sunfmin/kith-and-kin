@@ -36,6 +36,14 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "it is the wire codec of core's Request and Answer: ToJson/FromJson impls behind two traits, one arm per variant, so the shape the binary reads and answers has one home; it grows only as a variant is added, and moving any arm out would split that one home"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/fetch.mbt",
+      "prod_lines": 367,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "already deep behind service's one entry handle(Request) -> Answer: fetch and offload are its only callers' entries, and the rest (a chat a page at a time, a file, a transcript, a wxgf decode, media in a store) are private steps of one run of fetch; its churn is the features fetch gained (voice as MP3, wxgf images, wiki opportunities), each local to it, and splitting it would only spread one run over files with no seam a test or a second implementation needs"
     }
   ],
   "kept_spans": [
