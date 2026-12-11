@@ -1,0 +1,7 @@
+{
+  "tree": "26a060472743430ecde1880c60249cd088132e29+d1fba762150c532c",
+  "picker": "codex:01a26395-f31c-7082-999d-6f7a03ec0e94:default",
+  "author": "claude-code:783d0736-76b1-5121-8ea5-03f26cdffccc:opus",
+  "none": "The new tests assert the reported key source with the file, the variable, both, and neither, and check that fetch passes --keys only for a nonempty file path.",
+  "added_lines": 29
+}

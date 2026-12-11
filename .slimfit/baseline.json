@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 8719,
-      "test_lines": 4238,
-      "tests": 103,
+      "prod_lines": 8741,
+      "test_lines": 4393,
+      "tests": 107,
       "failures": 0,
       "test_seconds": 3.282,
-      "covered_lines": 2016,
+      "covered_lines": 2050,
       "uncovered_lines": 195
     }
   },
@@ -73,14 +73,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "service/service.mbt",
-      "start": 6,
-      "end": 441,
-      "hash": "be7083e96dc95eb9",
-      "reason": "run through the built program by cmd/main's wbtests (ledger_wbtest 'from init, the commands alone build a ledger of every kind', 'a write's undo puts the file back, and loses nothing written since', wait_wbtest, wechat_wbtest, wiki_wbtest), which spawn main.exe: service.handle is called only from main, so no test's own process runs it"
-    },
-    {
-      "suite": "moonbit",
       "file": "service/fetch.mbt",
       "start": 20,
       "end": 427,
@@ -105,11 +97,19 @@
     },
     {
       "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 6,
+      "end": 442,
+      "hash": "b4ad7b7fdd6cee40",
+      "reason": "run through the built program by cmd/main's wbtests (ledger_wbtest 'from init, the commands alone build a ledger of every kind', 'a write's undo puts the file back, and loses nothing written since', wait_wbtest, wechat_wbtest, wiki_wbtest), which spawn main.exe: service.handle is called only from main, so no test's own process runs it"
+    },
+    {
+      "suite": "moonbit",
       "file": "service/wxread.mbt",
-      "start": 23,
-      "end": 277,
-      "hash": "56d5b247a6a2eadc",
-      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('candidates are the chats not registered, by name and id alone', 'what keeps wxread from answering is passed on, with its fix', 'a wxread too old to list chats alone is answered with the upgrade', 'a wxread too old to write an MP3 is named with its upgrade', the voice-message tests) and wait_wbtest 'a chat nobody registered is read only where the ledger asks, and kept nowhere', which spawn main.exe against the wxread stand-in: its every line runs the real wxread or decides on its answer"
+      "start": 20,
+      "end": 299,
+      "hash": "b8753555b4891546",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('candidates are the chats not registered, by name and id alone', 'what keeps wxread from answering is passed on, with its fix', 'wxread's keys come from a file WXREAD_KEYS_FILE names, else WXREAD_KEYS', 'a wxread too old to list chats alone is answered with the upgrade', 'a wxread too old to write an MP3 is named with its upgrade', the voice-message tests) and wait_wbtest 'a chat nobody registered is read only where the ledger asks, and kept nowhere', which spawn main.exe against the wxread stand-in: its every line runs the real wxread or decides on its answer"
     }
   ],
   "kept_levels": [
@@ -128,8 +128,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1064,
-      "test_seconds": 59.917
+      "uncovered_lines": 1039,
+      "test_seconds": 77.58
     }
   }
 }
