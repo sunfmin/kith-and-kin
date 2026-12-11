@@ -28,3 +28,22 @@ test "midnight here plus the offset is that day's 00:00" {
     )
   }
 }
+
+///|
+/// Walking upward stops at the filesystem root on both POSIX and Windows paths.
+test "parent_dir walks up both POSIX and Windows paths" {
+  assert_eq(parent_dir(""), None)
+  assert_eq(parent_dir("relative"), None)
+  assert_eq(parent_dir("/a/b/c"), Some("/a/b"))
+  assert_eq(parent_dir("/a"), Some("/"))
+  assert_eq(parent_dir("/"), None)
+  assert_eq(
+    parent_dir("C:\\Users\\demo\\ledger\\people"),
+    Some("C:\\Users\\demo\\ledger"),
+  )
+  assert_eq(parent_dir("C:\\Users/demo"), Some("C:\\Users"))
+  assert_eq(parent_dir("C:/Users\\demo"), Some("C:/Users"))
+  assert_eq(parent_dir("C:\\Users"), Some("C:\\"))
+  assert_eq(parent_dir("C:\\"), None)
+  assert_eq(parent_dir("C:/"), None)
+}

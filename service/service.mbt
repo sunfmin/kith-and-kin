@@ -73,9 +73,39 @@ async fn answer(request : @core.Request, dir : String?) -> @core.Answer {
 }
 
 ///|
+/// The directory above `path`, or `None` at the filesystem root, handling both
+/// POSIX `/` and Windows `\` separators.
+fn parent_dir(path : String) -> String? {
+  let len = path.length()
+  if len == 0 || path == "/" {
+    return None
+  }
+  if len == 3 && path[1] == ':' && (path[2] == '/' || path[2] == '\\') {
+    return None
+  }
+  let slash = path.rev_find("/")
+  let backslash = path.rev_find("\\")
+  let sep = match (slash, backslash) {
+    (Some(a), Some(b)) => Some(if a > b { a } else { b })
+    (Some(a), None) => Some(a)
+    (None, Some(b)) => Some(b)
+    (None, None) => None
+  }
+  match sep {
+    None => None
+    Some(0) => Some("/")
+    Some(2) if path[1] == ':' => Some(path[:3].to_owned())
+    Some(end) => Some(path[:end].to_owned())
+  }
+}
+
+///|
 /// The ledger's root, an absolute path.
 async fn root(dir : String?) -> String {
-  let marked = async fn(dir) { @fs.exists("\{dir}/\{@ledger.config_path}") }
+  let marked = async fn(dir : String) {
+    let sep = if dir.has_suffix("/") || dir.has_suffix("\\") { "" } else { "/" }
+    @fs.exists("\{dir}\{sep}\{@ledger.config_path}")
+  }
   let fix = "run this in the ledger, give its root with `--dir`, or make one: `\{@core.binary} init`"
   match dir {
     Some(dir) if marked(dir) => @fs.realpath(dir)
@@ -85,20 +115,16 @@ async fn root(dir : String?) -> String {
       let here = @fs.realpath(".")
       let mut at = here
       while !marked(at) {
-        guard at.rev_find("/") is Some(end) && at != "" else {
+        guard parent_dir(at) is Some(up) else {
           stop(
             NoLedger,
             "no directory from `\{here}` upward holds `\{@ledger.config_path}`",
             fix,
           )
         }
-        at = at[:end].to_owned()
+        at = up
       }
-      if at == "" {
-        "/"
-      } else {
-        at
-      }
+      at
     }
   }
 }

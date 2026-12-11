@@ -103,12 +103,34 @@ async fn join(exe : String, hub : String, name : String) -> Clone {
 }
 
 ///|
+/// Removes `dir` and everything under it, falling back to `rd /s /q` on Windows
+/// where git marks object files read-only and `@fs.remove` cannot unlink them.
+async fn remove_tree(dir : String) -> Unit nocancel {
+  @fs.remove(dir, recursive=true) catch {
+    _ =>
+      @async.protect_from_cancel(() => {
+        @process.run(
+          "cmd",
+          ["/c", "rd", "/s", "/q", dir],
+          stdin=Empty,
+          stdout=Collect,
+          stderr=Collect,
+          accepted_exit_code=_ => true,
+        )
+        |> ignore
+      }) catch {
+        _ => ()
+      }
+  }
+}
+
+///|
 /// Two members' clones of one ledger, both synced, with one person in it and
 /// a chat felix collects.
 async fn team(body : async (Clone, Clone) -> Unit) -> Unit {
   let exe = binary()
   let dir = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
-  defer @fs.remove(dir, recursive=true)
+  defer remove_tree(dir)
   let here : Clone = { exe, dir, env: apart, }
   here.git(["init", "-q", "--bare", "-b", "main", "hub"]) |> ignore
   let felix = join(exe, "\{dir}/hub", "felix")
@@ -171,7 +193,7 @@ let every_write : Array[Array[String]] = [
 async test "from init, the commands alone build a ledger of every kind" {
   let exe = binary()
   let dir = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
-  defer @fs.remove(dir, recursive=true)
+  defer remove_tree(dir)
   let here : Clone = { exe, dir, env: apart, }
   let made = here.ok(["init", "--stage", "lead", "--stage", "won"])
   assert_true(
@@ -675,7 +697,7 @@ async test "a rebase that fails with no conflict is named as git's failure" {
 async test "sync with no upstream says how to set one" {
   let exe = binary()
   let dir = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
-  defer @fs.remove(dir, recursive=true)
+  defer remove_tree(dir)
   let here : Clone = { exe, dir, env: apart, }
   here.ok(["init"]) |> ignore
   assert_eq(here.refused(["sync"]).code, NoUpstream)

@@ -13,7 +13,7 @@ priv struct World {
 async fn wechat(body : async (World) -> Unit) -> Unit {
   let exe = binary()
   let top = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
-  defer @fs.remove(top, recursive=true)
+  defer remove_tree(top)
   let contract = @fs.realpath("tests/contract")
   @fs.mkdir("\{top}/bin")
   @fs.symlink(target="\{contract}/fake-wxread", "\{top}/bin/wxread")
