@@ -1,0 +1,29 @@
+{
+  "tip": "26a060472743430ecde1880c60249cd088132e29",
+  "from": "e1cbb529c132373fa9b6b735003d95c56deb003b",
+  "pool": 5,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "service/wxread.mbt:21:8: replace @env.get_env_var(variable) is Some(value) && value != \"\" with true in keys_source [m-58432b28ab23b0a9]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/wxread.mbt:46:24: replace != with == in wxread [m-ef016d3c096857ac]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/wxread.mbt:21:8: replace @env.get_env_var(variable) is Some(value) && value != \"\" with false in keys_source [m-ac92bf32f03e905e]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/wxread.mbt:21:59: replace != with == in keys_source [m-c46a16446b8e1748]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/wxread.mbt:21:50: replace && with || in keys_source [m-e464f359666a38cf]",
+        "outcome": "unviable"
+      }
+    ]
+  }
+}
