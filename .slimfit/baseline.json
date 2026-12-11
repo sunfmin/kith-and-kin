@@ -118,6 +118,14 @@
       "end": 439,
       "hash": "17d7e77c609e63f3",
       "reason": "run through the built program by cmd/main's wbtests (ledger_wbtest 'from init, the commands alone build a ledger of every kind', 'a write's undo puts the file back, and loses nothing written since', wait_wbtest, wechat_wbtest, wiki_wbtest), which spawn main.exe: service.handle is called only from main, so no test's own process runs it"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/fetch.mbt",
+      "start": 20,
+      "end": 416,
+      "hash": "23197c0b2f52ffc3",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('fetch copies the registered chats alone, and again changes nothing', 'a fetch killed anywhere is ended by the next as if never killed', 'with a store and without, the lines are the same and the files move', the voice-message and wxgf-image tests) and wiki_wbtest 'fetch answers the chats fetched that are worth wiki pages', which spawn main.exe against the wxread and S3 stand-ins"
     }
   ],
   "kept_levels": [
