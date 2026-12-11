@@ -68,6 +68,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "already deep: its whole interface is Ledger::faults() -> every fault in file and line order, and behind it the six rules of the glossary, each a private check_* of its own; tests go through faults alone, and its churn is a rule gained or sharpened (profiles of phone and email, wiki, fields), each local to its check, so splitting it would only spread one interface over files with no seam a test or second implementation needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "kith/kind.mbt",
+      "prod_lines": 288,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "it is the record kinds as data, the one home of everything the manual and a fault say of a kind: its word, header, what it says and its fields with their values' rules, each an exhaustive match; its size is that text and its churn a kind or field added with a feature, so splitting it would scatter one table with no seam a test needs"
     }
   ],
   "kept_spans": [
