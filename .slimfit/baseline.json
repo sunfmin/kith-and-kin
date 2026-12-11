@@ -60,6 +60,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "it is the shape of the binary's wire: the Request and Answer enums and the records they carry, one home that json.mbt codes and service and main share; it grows by a variant per command, and has no behaviour beyond the few constructors of Answer, so there is nothing to put behind a smaller interface"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/check.mbt",
+      "prod_lines": 290,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "already deep: its whole interface is Ledger::faults() -> every fault in file and line order, and behind it the six rules of the glossary, each a private check_* of its own; tests go through faults alone, and its churn is a rule gained or sharpened (profiles of phone and email, wiki, fields), each local to its check, so splitting it would only spread one interface over files with no seam a test or second implementation needs"
     }
   ],
   "kept_spans": [
