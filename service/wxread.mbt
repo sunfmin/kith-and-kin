@@ -1,11 +1,29 @@
 // The one place that builds `wxread`'s command lines. It reads its keys and
-// WeChat's directory from the environment, which is passed on as it is; no
+// WeChat's directory from the environment, which is passed on as it is, or its
+// keys from the file `WXREAD_KEYS_FILE` names, passed as `--keys`; no
 // command that answers every chat's messages (`watch`, `search`) is run. What
 // reads a chat that is not registered is `glance` alone.
 
 ///|
 /// The variable that names the member's account, where several are logged in.
 pub let account_variable : String = "KITH_WECHAT_ACCOUNT"
+
+///|
+/// The variable that names the file of `wxread`'s keys, passed on as `--keys`
+/// in place of the keys themselves in `WXREAD_KEYS`.
+pub let keys_file_variable : String = "WXREAD_KEYS_FILE"
+
+///|
+/// Where `wxread` is told to take its keys from: the variable that names the
+/// file, or the one that holds them; none when neither is set.
+fn keys_source() -> String? {
+  for variable in [keys_file_variable, "WXREAD_KEYS"] {
+    if @env.get_env_var(variable) is Some(value) && value != "" {
+      return Some(variable)
+    }
+  }
+  None
+}
 
 ///|
 /// The first release of `wxread` that knows every option passed to it here:
@@ -22,6 +40,10 @@ async fn wxread(
 ) -> Json {
   let args = match @env.get_env_var(account_variable) {
     Some(id) if account && id != "" => [..args, "--account", id]
+    _ => args
+  }
+  let args = match @env.get_env_var(keys_file_variable) {
+    Some(file) if file != "" => [..args, "--keys", file]
     _ => args
   }
   let ask = () => run("wxread", args)

@@ -1,6 +1,6 @@
 # WeChat is read through `wxread`, and registered chats alone
 
-`wxread` is the one way to WeChat. It finds the keys, opens the databases and parses the messages, and it names the fix of what fails; this tool passes that on. A second reader of the databases here would break with each WeChat version twice. The keys stay `wxread`'s: it takes them from the environment, and this tool neither takes nor stores one.
+`wxread` is the one way to WeChat. It finds the keys, opens the databases and parses the messages, and it names the fix of what fails; this tool passes that on. A second reader of the databases here would break with each WeChat version twice. The keys stay `wxread`'s: it takes them from the environment, or from the file the environment names (`WXREAD_KEYS_FILE`, passed on as `--keys`), and this tool neither takes nor stores one.
 
 Unless the ledger asks for suggestions, the messages of a chat are read only after the member whose chat it is registered it, and only within its days. WeChat holds a person's whole private life, and a ledger is shared for good. So the `wxread` commands that answer for every chat at once, `watch` and `search`, are not used, though following new messages with them would be simpler.
 

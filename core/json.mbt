@@ -321,8 +321,13 @@ let only_grows : String = "a raw file only grows: a line added is there for good
 /// An answer prints its fields alone, with no tag naming it.
 pub impl ToJson for Answer with fn to_json(self) {
   match self {
-    Doctor(ledger~, who~, findings~) =>
-      { "ledger": ledger, "member": who, "findings": findings }
+    Doctor(ledger~, who~, keys~, findings~) =>
+      {
+        "ledger": ledger,
+        "member": who,
+        "wxread_keys": keys,
+        "findings": findings,
+      }
     Wrote(files~, record~, undo~, readers~) => {
       let object : Map[String, Json] = {
         "changed": ToJson::to_json(files.length() > 0),
@@ -459,6 +464,7 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
     Doctor(
       ledger=read(given, path, "ledger"),
       who=read(given, path, "member"),
+      keys=read(given, path, "wxread_keys"),
       findings=read(given, path, "findings"),
     )
   } else if has("files") {

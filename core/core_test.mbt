@@ -120,7 +120,9 @@ test "an answer is its fields alone, and reads back" {
     recalled: true,
   }
   let answers : Array[@core.Answer] = [
-    Doctor(ledger=some("/l"), who=none(), findings=[{ finding: "f", fix: "x", }]),
+    Doctor(ledger=some("/l"), who=none(), keys=some("WXREAD_KEYS_FILE"), findings=[
+      { finding: "f", fix: "x", },
+    ]),
     Wrote(files=["f"], record=some("r"), undo=["u"], readers=some("all")),
     Wrote(files=[], record=none(), undo=[], readers=none()),
     Made(ledger="/l", files=["ledger.kith"]),
