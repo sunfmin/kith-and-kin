@@ -142,6 +142,14 @@
       "end": 188,
       "hash": "8443d12ade7158cd",
       "reason": "run through the built program by cmd/main/ledger_wbtest.mbt ('two members write in the same month and both sync', 'a write's undo puts the file back, and loses nothing written since', 'a rebase that fails with no conflict is named as git's failure', 'sync with no upstream says how to set one', 'a sync killed anywhere in its pull leaves the others as they were'), which spawn main.exe and real git: every line runs git or decides on its answer"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/store.mbt",
+      "start": 25,
+      "end": 176,
+      "hash": "d168f32b926061d3",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('with a store and without, the lines are the same and the files move', 'a store that keeps other bytes, or refuses, loses no file', 'the store's secret is in no argument, answer, log or file'), which spawn main.exe against the S3 stand-in tests/contract/fake-s3: every line runs curl or decides on its answer"
     }
   ],
   "kept_levels": [
