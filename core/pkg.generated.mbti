@@ -19,7 +19,7 @@ pub let readers : String
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub(all) enum Answer {
-  Doctor(ledger~ : Optional[String], who~ : Optional[String], findings~ : FixedArray[Finding])
+  Doctor(ledger~ : Optional[String], who~ : Optional[String], keys~ : Optional[String], findings~ : FixedArray[Finding])
   Wrote(files~ : FixedArray[String], record~ : Optional[String], undo~ : FixedArray[String], readers~ : Optional[String])
   Made(ledger~ : String, files~ : FixedArray[String])
   Checked(records~ : Int32, messages~ : Int32)

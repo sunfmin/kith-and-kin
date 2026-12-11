@@ -382,11 +382,12 @@ pub(all) struct Left {
 /// enum's payload.
 #derive(Eq, Debug)
 pub(all) enum Answer {
-  /// `doctor`'s answer: the ledger and the member it found, and each finding
-  /// with its fix.
+  /// `doctor`'s answer: the ledger and the member it found, the variable
+  /// `wxread`'s keys are taken from, and each finding with its fix.
   Doctor(
     ledger~ : Optional[String],
     who~ : Optional[String],
+    keys~ : Optional[String],
     findings~ : FixedArray[Finding],
   )
   /// A write that changed `files`, and the lines that take it back; none

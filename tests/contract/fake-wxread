@@ -5,6 +5,9 @@
 #
 #   accounts  the accounts logged in; more than one needs --account
 #   findings  what doctor finds wrong
+#   keys      the keys that open its databases: with it, every command but
+#             doctor fails unless they are supplied, as the file --keys names
+#             or else as WXREAD_KEYS, and doctor finds what is wrong with them
 #   release   the wxread it is, "0.1.21" when absent: one before 0.1.20 has no
 #             chats --no-recent, one before 0.1.21 no voice --format
 #   page      how many items a page holds, or --limit when that is fewer
@@ -46,7 +49,7 @@ if [ "$command" = file ]; then
     [ "$1" = get ] || fail "unrecognized subcommand" 2
     shift
 fi
-id= chat= from= to= cursor= out= account= limit=1000 oldest=false raw=false recent=true format=
+keys_file= id= chat= from= to= cursor= out= account= limit=1000 oldest=false raw=false recent=true format=
 while [ $# -gt 0 ]; do
     case $1 in
     --chat) chat=$2; shift ;;
@@ -56,6 +59,7 @@ while [ $# -gt 0 ]; do
     --limit) limit=$2; shift ;;
     --out) out=$2; shift ;;
     --account) account=$2; shift ;;
+    --keys) keys_file=$2; shift ;;
     --oldest-first) oldest=true ;;
     --raw) raw=true ;;
     --format)
@@ -78,11 +82,35 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-if [ "$command" = doctor ]; then
-    exec jq -c '{ok: (.findings == []), data_dir: {path: "/wechat", from: "default"},
-        accounts: [.accounts[] | {id: ., db_storage: "/wechat/\(.)/db_storage", databases: 3, keyed: 3, unkeyed: []}],
-        keys: {supplied: true, from: "variable", looked: ["WXREAD_KEYS"], databases: 3}, findings: .findings}' "$world"
+# The keys, as wxread finds them: where from, and what is wrong with them.
+keys_from=variable keys_problem=
+if [ -n "$keys_file" ]; then
+    keys_from=flag
+    if [ -r "$keys_file" ]; then
+        keys=$(cat "$keys_file")
+    else
+        keys_problem="the keys file $keys_file cannot be read (No such file or directory (os error 2))"
+    fi
+else
+    keys=${WXREAD_KEYS:-}
 fi
+if [ -z "$keys_problem" ] && jq -e 'has("keys")' "$world" >/dev/null; then
+    if [ -z "$keys" ]; then
+        keys_problem="no keys were supplied"
+    elif ! jq -e --arg keys "$keys" '.keys == $keys' "$world" >/dev/null; then
+        keys_problem="the keys supplied open no database"
+    fi
+fi
+keys_fix="\`wxread keys --help\` says how to get the keys; then pass the file with \`--keys <file>\`, or its contents as WXREAD_KEYS"
+
+if [ "$command" = doctor ]; then
+    exec jq -c --arg from "$keys_from" --arg problem "$keys_problem" --arg fix "$keys_fix" '
+        (.findings + if $problem == "" then [] else [{problem: $problem, fix: $fix}] end) as $findings
+        | {ok: ($findings == []), data_dir: {path: "/wechat", from: "default"},
+        accounts: [.accounts[] | {id: ., db_storage: "/wechat/\(.)/db_storage", databases: 3, keyed: 3, unkeyed: []}],
+        keys: {supplied: ($problem == ""), from: $from, looked: ["--keys <file>", "WXREAD_KEYS"], databases: 3}, findings: $findings}' "$world"
+fi
+[ -z "$keys_problem" ] || fail "$keys_problem: $keys_fix"
 [ "${FAKE_WXREAD_FAULT:-}" != keys ] ||
     fail "contact/contact.db: no key supplied opens it: run \`sudo wxread keys\`, then supply the keys again"
 if [ -z "$account" ]; then

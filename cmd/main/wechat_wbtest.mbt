@@ -478,6 +478,7 @@ async test "with a store and without, the lines are the same and the files move"
         assert_eq(world.felix.ok(["doctor"]), {
           "ledger": world.felix.dir,
           "member": "felix",
+          "wxread_keys": null,
           "findings": [],
         })
         world.felix.ok(["fetch"]) |> ignore
@@ -765,6 +766,63 @@ async test "what keeps wxread from answering is passed on, with its fix" {
     let none = world.with_env({ "PATH": bare })
     assert_eq(none.felix.refused(["fetch"]).code, NoWxread)
     assert_eq(none.felix.refused(["candidates"]).code, NoWxread)
+  })
+}
+
+///|
+async test "wxread's keys come from a file WXREAD_KEYS_FILE names, else WXREAD_KEYS" {
+  wechat(world => {
+    // The stand-in opens nothing without these keys.
+    world.change(".keys = \"K\"")
+    let file = "\{world.top}/keys.json"
+    @fs.write_text(file, "K", create_mode=CreateOrTruncate)
+    let keyed = async fn(env : Map[String, String], given : String?) {
+      let world = world.with_env(env)
+      world.calls() |> ignore
+      world.felix.ok(["fetch"]) |> ignore
+      let calls = world.calls()
+      assert_false(calls.is_empty())
+      for call in calls {
+        match given {
+          Some(file) => assert_true(call.contains("--keys \{file}"), msg=call)
+          None => assert_false(call.contains("--keys"), msg=call)
+        }
+      }
+      world.felix.ok(["doctor"])
+    }
+    // Only the variable: wxread reads it from the environment.
+    let answer = keyed({ "WXREAD_KEYS": "K", "WXREAD_KEYS_FILE": "" }, None)
+    assert_true(
+      answer is { "wxread_keys": "WXREAD_KEYS", "findings": [], .. },
+      msg=answer.stringify(),
+    )
+    // Only the file: wxread is given it, on every call.
+    let answer = keyed(
+      { "WXREAD_KEYS": "", "WXREAD_KEYS_FILE": file },
+      Some(file),
+    )
+    assert_true(
+      answer is { "wxread_keys": "WXREAD_KEYS_FILE", "findings": [], .. },
+      msg=answer.stringify(),
+    )
+    // A file that is not there is named, never the keys.
+    let gone = world.with_env({
+      "WXREAD_KEYS": "K",
+      "WXREAD_KEYS_FILE": "\{world.top}/gone.json",
+    })
+    let answer = gone.felix.ok(["doctor"])
+    assert_true(
+      answer is { "wxread_keys": "WXREAD_KEYS_FILE", "findings": [_], .. } &&
+      answer.stringify().contains("gone.json") &&
+      !answer.stringify().contains("\"K\""),
+      msg=answer.stringify(),
+    )
+    assert_eq(gone.felix.refused(["candidates"]).code, WxreadFailed)
+    // Neither: doctor says so.
+    let none = world.with_env({ "WXREAD_KEYS": "", "WXREAD_KEYS_FILE": "" })
+    assert_true(
+      none.felix.ok(["doctor"]) is { "wxread_keys": Null, "findings": [_], .. },
+    )
   })
 }
 

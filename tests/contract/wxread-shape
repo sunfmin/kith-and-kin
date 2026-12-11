@@ -11,6 +11,9 @@ ask() {
     if [ "$1" != doctor ] && [ -n "${KITH_WECHAT_ACCOUNT:-}" ]; then
         set -- "$@" --account "$KITH_WECHAT_ACCOUNT"
     fi
+    if [ -n "${WXREAD_KEYS_FILE:-}" ]; then
+        set -- "$@" --keys "$WXREAD_KEYS_FILE"
+    fi
     "$wxread" "$@" 2>/dev/null
 }
 told() { # <exit code> <answer>: a failure, by its form alone

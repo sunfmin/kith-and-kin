@@ -6,11 +6,19 @@ Its first reader is an AI agent. The files are the only store, as hledger's jour
 
 ## Use
 
-`brew install sunfmin/tap/kith-and-kin` installs it, on macOS arm64.
+On macOS arm64, `brew install sunfmin/tap/kith-and-kin` installs it.
+
+On Windows, PowerShell installs it with `wxread` beside it, from [sunfminag/homebrew-tap](https://atomgit.com/sunfminag/homebrew-tap), whose README says the rest:
+
+```powershell
+irm https://atomgit.com/sunfminag/homebrew-tap/releases/download/latest/install.ps1 | iex
+```
+
+or it alone: `& ([scriptblock]::Create((irm https://atomgit.com/sunfminag/homebrew-tap/releases/download/latest/install.ps1))) kith-and-kin`.
 
 `kith-and-kin --help` is the manual, and its only copy: it lists every command, and `kith-and-kin <command> --help` says what one reads, writes and answers. Every command answers one JSON object on stdout; `kith-and-kin doctor` says whether this machine can run it.
 
-Collecting WeChat needs `wxread` (`brew install sunfmin/tap/wxread`) on the Mac where the member is logged in. Looking at an image WeChat keeps as `image/wxgf` needs `ffmpeg` (`brew install ffmpeg`).
+Collecting WeChat needs `wxread` (`brew install sunfmin/tap/wxread` on a Mac) on the computer where the member is logged in to WeChat, and the keys of WeChat's databases: `wxread keys --help` says how to get them, at the QR screen before logging in. Keep them in a file only you can read and name it in `WXREAD_KEYS_FILE`, rather than in a variable every process sees; `kith-and-kin fetch --help` says the rest. Looking at an image WeChat keeps as `image/wxgf` needs `ffmpeg` (`brew install ffmpeg`).
 
 An agent that works with the tool is sent to its help by [the skill](skills/kith-and-kin/SKILL.md).
 

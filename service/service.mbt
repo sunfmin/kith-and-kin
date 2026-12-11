@@ -266,6 +266,7 @@ async fn doctor(dir : String?) -> @core.Answer {
   Doctor(
     ledger={ value: ledger, },
     who={ value: who.map(id => "\{id}"), },
+    keys={ value: keys_source(), },
     findings=FixedArray::from_array(findings),
   )
 }

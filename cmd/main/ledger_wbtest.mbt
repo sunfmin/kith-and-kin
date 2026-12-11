@@ -741,6 +741,7 @@ async test "the ledger is --dir's, or the nearest upward; doctor says which" {
     let whole : Json = {
       "ledger": felix.dir,
       "member": "felix",
+      "wxread_keys": null,
       "findings": [],
     }
     assert_eq(up.ok(["doctor"]), whole)

@@ -203,9 +203,9 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Says whether this machine can work on a ledger: reads everything, changes nothing.
           #|
-          #|It looks for git, for the ledger, for the member whose email git has there, who is the writer of what you record, and, where `ledger.kith` has a `store`, whether the store answers. It runs `wxread doctor` and passes on its findings, each beginning `wxread:`; they matter only where WeChat is read, which needs `wxread` {const:wxread_release} or newer.
+          #|It looks for git, for the ledger, for the member whose email git has there, who is the writer of what you record, and, where `ledger.kith` has a `store`, whether the store answers. It runs `wxread doctor` and passes on its findings, each beginning `wxread:`, among them a key file that is not there or that `wxread` refuses; they matter only where WeChat is read, which needs `wxread` {const:wxread_release} or newer.
           #|
-          #|It answers `{"ledger": "/path", "member": "felix", "findings": [{"finding": "…", "fix": "…"}]}`: the ledger's root and the member's id, `null` for one not found, and what to fix, empty when there is nothing.
+          #|It answers `{"ledger": "/path", "member": "felix", "wxread_keys": "{const:keys_file}", "findings": [{"finding": "…", "fix": "…"}]}`: the ledger's root and the member's id, `null` for one not found; the variable `wxread`'s keys are taken from, `{const:keys_file}` (the file it names) or `WXREAD_KEYS` (the keys themselves), `null` for neither, and never the keys; and what to fix, empty when there is nothing.
         ),
       )
     Init =>
@@ -268,7 +268,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|**{const:readers}** Ask the member before you run it.
           #|
-          #|Only the member who runs it registers a chat, in their own file: another's is refused `not_yours`. A group is collected by one member only, `group_twice`. A chat registered already is changed to what is given here: run it again with `--until` to stop. One that was set aside no longer is. It reads nothing itself: `kith-and-kin fetch` does. After you move `--from` back, run `kith-and-kin fetch --whole` once.
+          #|Only the member who runs it registers a chat, in their own file: another's is refused `not_yours`. A group is collected by one member only, `group_twice`. A chat registered already is changed to what is given here: run it again with `--until` to stop. One that was set aside no longer is. It reads nothing itself: `kith-and-kin fetch` does, on the computer where WeChat is logged in, a Mac or a Windows PC. After you move `--from` back, run `kith-and-kin fetch --whole` once.
           #|
           #|{const:wrote} Beside these, `readers` says again who will read the chat.
         ),
@@ -426,7 +426,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Blocks until there is something for you to act on, answers that one thing, and ends.
           #|
-          #|Run it to work beside a member who answers people on WeChat, on their Mac: act on what it answers, then run it again with the `next` it gave ([round](help:round)). It sends nothing. It answers the first there is of:
+          #|Run it to work beside a member who answers people on WeChat, on the computer where WeChat is logged in: act on what it answers, then run it again with the `next` it gave ([round](help:round)). It sends nothing. It answers the first there is of:
           #|
           #|- `{"woke": "chat", "pending": [{"chat", "reviewed", "seq", "messages"}], "left": 0, "next": "…"}`: in a chat you registered, others spoke last, nobody reviewed it, and it has been still for `--still` seconds, or went on for {const:longest}. It is collected first, as `kith-and-kin fetch` does, and `pending` and `left` are as `kith-and-kin pending` answers them. Of several chats, the one that waited longest. Until you run `kith-and-kin reviewed`, or the member writes in the chat, the next run answers it again.
           #|- `{"woke": "reminder", "promises": [<promise>], "next": "…"}`: an open promise you made came due, its day begun or its time reached; as `kith-and-kin promises` answers it.
@@ -484,7 +484,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Copies what is new in the WeChat chats you registered into the ledger's raw files, with their images, videos, files, stickers and voice messages, and ends.
           #|
-          #|Run it at the start of a round ([round](help:round)), or from a timer, on the Mac where you are logged in to WeChat. It reads WeChat through `wxread`, which takes its keys from the environment (`WXREAD_KEYS`, `WXREAD_DATA_DIR`); where several accounts are logged in, `{const:account}` names yours. It reads only the chats `kith-and-kin collect` registered for you, from their first day to their last, where this machine is.
+          #|Run it at the start of a round ([round](help:round)), or from a timer, on the computer where you are logged in to WeChat, a Mac or a Windows PC. It reads WeChat through `wxread`, which takes WeChat's directory from `WXREAD_DATA_DIR` when it is not where WeChat keeps it by default. Its keys, which `wxread keys --help` says how to get, at the QR screen before logging in, are best kept in a file only you can read, named by `{const:keys_file}`: it is passed to `wxread` as `--keys <file>` on every call, and the keys are in no variable. Without it, `wxread` reads the keys themselves from `WXREAD_KEYS`. Where several accounts are logged in, `{const:account}` names yours. It reads only the chats `kith-and-kin collect` registered for you, from their first day to their last, where this machine is.
           #|
           #|It reads again the days before the newest message it holds, to see a message synced late and one taken back, and adds nothing twice. A message its sender took back after it was fetched stays, and a `recalled` line says so. A file WeChat does not hold is tried again on each run: `kith-and-kin missing` lists them.
           #|
@@ -888,6 +888,7 @@ fn manual() -> @help.Help[Command] {
   .constant("longest", @ledger.longest)
   .constant("glimpses", @service.glimpses)
   .constant("wxread_release", @service.wxread_release)
+  .constant("keys_file", @service.keys_file_variable)
   .constant("wrote", wrote)
   .constant("wiki_messages", @ledger.wiki_messages)
   .constant("wiki_senders", @ledger.wiki_senders)
