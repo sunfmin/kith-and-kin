@@ -76,6 +76,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "it is the record kinds as data, the one home of everything the manual and a fault say of a kind: its word, header, what it says and its fields with their values' rules, each an exhaustive match; its size is that text and its churn a kind or field added with a feature, so splitting it would scatter one table with no seam a test needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/refusal.mbt",
+      "prod_lines": 265,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "it is the refusals as data: the Refusal enum, each one's code and meaning in one exhaustive match that the manual's table reads through @help.Table, and its exit code under moon prove's bound; its size is the meanings' text and its churn a refusal added with a command, with no logic to put behind a smaller interface"
     }
   ],
   "kept_spans": [
