@@ -187,11 +187,8 @@ async fn checked(git : Git, base : String?) -> @ledger.Ledger {
 
 ///|
 /// How many seconds the clocks here are ahead of UTC: core's knows UTC alone.
-async fn zone() -> Int32 {
-  // `+0800`, as the offset of a time is written without its colon.
-  let text = date(["+%z"])
-  let (_, second) = @kith.instant("1970-01-01T00:00\{text[:3]}:\{text[3:]}").unwrap()
-  -second.to_int()
+fn zone() -> Int32 {
+  utc_offset_at((@env.now() / 1000UL).reinterpret_as_int64())
 }
 
 ///|
@@ -202,13 +199,13 @@ fn clock(zone : Int32) -> @kith.Now {
 
 ///|
 /// This moment, here.
-async fn now() -> @kith.Now {
+fn now() -> @kith.Now {
   clock(zone())
 }
 
 ///|
 /// The moment the day a command was given begins here, else this one.
-async fn asked(date : @core.Optional[String]) -> @kith.Now {
+fn asked(date : @core.Optional[String]) -> @kith.Now raise Stop {
   match date.value {
     None => now()
     Some(text) =>
