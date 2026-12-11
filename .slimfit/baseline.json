@@ -60,6 +60,30 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "it is the shape of the binary's wire: the Request and Answer enums and the records they carry, one home that json.mbt codes and service and main share; it grows by a variant per command, and has no behaviour beyond the few constructors of Answer, so there is nothing to put behind a smaller interface"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/check.mbt",
+      "prod_lines": 290,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "already deep: its whole interface is Ledger::faults() -> every fault in file and line order, and behind it the six rules of the glossary, each a private check_* of its own; tests go through faults alone, and its churn is a rule gained or sharpened (profiles of phone and email, wiki, fields), each local to its check, so splitting it would only spread one interface over files with no seam a test or second implementation needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "kith/kind.mbt",
+      "prod_lines": 288,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "it is the record kinds as data, the one home of everything the manual and a fault say of a kind: its word, header, what it says and its fields with their values' rules, each an exhaustive match; its size is that text and its churn a kind or field added with a feature, so splitting it would scatter one table with no seam a test needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/refusal.mbt",
+      "prod_lines": 265,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "it is the refusals as data: the Refusal enum, each one's code and meaning in one exhaustive match that the manual's table reads through @help.Table, and its exit code under moon prove's bound; its size is the meanings' text and its churn a refusal added with a command, with no logic to put behind a smaller interface"
     }
   ],
   "kept_spans": [
@@ -110,6 +134,46 @@
       "end": 299,
       "hash": "b8753555b4891546",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('candidates are the chats not registered, by name and id alone', 'what keeps wxread from answering is passed on, with its fix', 'wxread's keys come from a file WXREAD_KEYS_FILE names, else WXREAD_KEYS', 'a wxread too old to list chats alone is answered with the upgrade', 'a wxread too old to write an MP3 is named with its upgrade', the voice-message tests) and wait_wbtest 'a chat nobody registered is read only where the ledger asks, and kept nowhere', which spawn main.exe against the wxread stand-in: its every line runs the real wxread or decides on its answer"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 6,
+      "end": 439,
+      "hash": "17d7e77c609e63f3",
+      "reason": "run through the built program by cmd/main's wbtests (ledger_wbtest 'from init, the commands alone build a ledger of every kind', 'a write's undo puts the file back, and loses nothing written since', wait_wbtest, wechat_wbtest, wiki_wbtest), which spawn main.exe: service.handle is called only from main, so no test's own process runs it"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/fetch.mbt",
+      "start": 20,
+      "end": 416,
+      "hash": "23197c0b2f52ffc3",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('fetch copies the registered chats alone, and again changes nothing', 'a fetch killed anywhere is ended by the next as if never killed', 'with a store and without, the lines are the same and the files move', the voice-message and wxgf-image tests) and wiki_wbtest 'fetch answers the chats fetched that are worth wiki pages', which spawn main.exe against the wxread and S3 stand-ins"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/parse.mbt",
+      "start": 13,
+      "end": 159,
+      "hash": "8bcae477be0c0b71",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index', 'a command there is not is refused: usage, exit 2') and every ledger/wechat/wait/wiki wbtest, whose arguments main.exe parses with Help::parse: main is its only caller, and only the spawned main.exe runs main"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/git.mbt",
+      "start": 16,
+      "end": 188,
+      "hash": "8443d12ade7158cd",
+      "reason": "run through the built program by cmd/main/ledger_wbtest.mbt ('two members write in the same month and both sync', 'a write's undo puts the file back, and loses nothing written since', 'a rebase that fails with no conflict is named as git's failure', 'sync with no upstream says how to set one', 'a sync killed anywhere in its pull leaves the others as they were'), which spawn main.exe and real git: every line runs git or decides on its answer"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/store.mbt",
+      "start": 25,
+      "end": 176,
+      "hash": "d168f32b926061d3",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('with a store and without, the lines are the same and the files move', 'a store that keeps other bytes, or refuses, loses no file', 'the store's secret is in no argument, answer, log or file'), which spawn main.exe against the S3 stand-in tests/contract/fake-s3: every line runs curl or decides on its answer"
     }
   ],
   "kept_levels": [
