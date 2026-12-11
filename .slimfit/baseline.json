@@ -134,6 +134,14 @@
       "end": 159,
       "hash": "8bcae477be0c0b71",
       "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index', 'a command there is not is refused: usage, exit 2') and every ledger/wechat/wait/wiki wbtest, whose arguments main.exe parses with Help::parse: main is its only caller, and only the spawned main.exe runs main"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/git.mbt",
+      "start": 16,
+      "end": 188,
+      "hash": "8443d12ade7158cd",
+      "reason": "run through the built program by cmd/main/ledger_wbtest.mbt ('two members write in the same month and both sync', 'a write's undo puts the file back, and loses nothing written since', 'a rebase that fails with no conflict is named as git's failure', 'sync with no upstream says how to set one', 'a sync killed anywhere in its pull leaves the others as they were'), which spawn main.exe and real git: every line runs git or decides on its answer"
     }
   ],
   "kept_levels": [
