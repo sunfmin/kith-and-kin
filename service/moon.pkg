@@ -13,3 +13,10 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/core/string",
 }
+
+// This machine's clocks are read where the C library keeps them: `date` is no
+// program Windows has.
+
+options(
+  "native-stub": [ "zone.c" ],
+)

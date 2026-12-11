@@ -215,20 +215,9 @@ async fn add(
 }
 
 ///|
-/// What `date` prints for `args`.
-async fn date(args : Array[String]) -> String {
-  let ran = run("date", args)
-  guard ran.code == 0 else {
-    stop(GitFailed, "`date` failed: \{ran.err}", "check `date` is macOS's own")
-  }
-  ran.out.trim().to_owned()
-}
-
-///|
 /// When `day` begins where this machine is, as a raw line writes a time.
-async fn midnight(day : @kith.Date) -> String {
-  let seconds = date(["-j", "-f", "%Y-%m-%d %H:%M:%S", "\{day} 00:00:00", "+%s"])
-  date(["-u", "-r", seconds, "+%Y-%m-%dT%H:%M:%SZ"])
+fn midnight(day : @kith.Date) -> String {
+  utc_text(local_midnight(day.year, day.month, day.day))
 }
 
 ///|
