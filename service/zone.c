@@ -53,7 +53,7 @@ int32_t kith_utc_offset_at(int64_t second) {
   }
   local = *said;
 #endif
-  return (int32_t)(second - kith_second_of_utc(&local));
+  return (int32_t)(kith_second_of_utc(&local) - second);
 }
 
 // The second the day `year-month-day` begins here, counted from 1970 in UTC:

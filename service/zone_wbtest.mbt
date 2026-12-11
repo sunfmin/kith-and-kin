@@ -11,3 +11,20 @@ test "utc_text writes the second instant reads" {
     assert_eq(utc_text(second), text)
   }
 }
+
+///|
+/// The offset is how far the clocks here are ahead of UTC: a day's midnight
+/// here, moved by the offset at that second, is 00:00 of that day on a clock
+/// that keeps UTC. A sign the other way round fails this wherever the clocks
+/// are not UTC's.
+test "midnight here plus the offset is that day's 00:00" {
+  for day in [(2026, 12, 11), (2026, 7, 1), (2024, 2, 29)] {
+    let (year, month, date) = day
+    let midnight = local_midnight(year, month, date)
+    let shifted = midnight + utc_offset_at(midnight).to_int64()
+    assert_eq(
+      utc_text(shifted),
+      "\{year}-\{month.to_string().pad_start(2, '0')}-\{date.to_string().pad_start(2, '0')}T00:00:00Z",
+    )
+  }
+}
