@@ -100,6 +100,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "already deep: it is service's one adapter to the wxread program, all private behind service's handle(Request) -> Answer: how wxread is run (keys from WXREAD_KEYS_FILE or WXREAD_KEYS, its account, a timeout, its refusals turned into a Stop with the upgrade), and the pages of chats, messages and files it answers, read through @wechat; candidates, glance and doctor's findings are the commands that only read wxread. Its churn is wxread's own releases (--no-recent, MP3 voice, keys from a file), each local to it, and the tests reach it only through the built program against tests/contract/fake-wxread, which truefit holds to the real wxread; splitting it would scatter one adapter"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/query.mbt",
+      "prod_lines": 315,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "already deep: its interface is the four queries service dispatches to, Ledger::promises, quiet, show and search, each answering a whole core Answer from the ledger read once; contacts, open promises, the newest message, what was reviewed and how a message was heard are private steps they share, tested through those four in ledger_test.mbt, field_test.mbt and wiki_test.mbt. Its churn is a query gaining what a feature records (fields, wiki, recalls), each local to it, and splitting it would split the steps the queries share with no seam a test or second implementation needs"
     }
   ],
   "kept_spans": [
