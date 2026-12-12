@@ -198,6 +198,14 @@
       "end": 361,
       "hash": "e48df8724939a06a",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt, which spawns main.exe against the stand-in wxread: 'a late message, a recall, a late file and late words are each added once' asserts the transcript line WeChat's late words add, and 'what keeps wxread from answering is passed on, with its fix' asserts doctor's findings with their fix and the accounts it reads"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/write.mbt",
+      "start": 317,
+      "end": 334,
+      "hash": "11ca057b45164990",
+      "reason": "run through the built program by cmd/main/ledger_wbtest.mbt's 'from init, the commands alone build a ledger of every kind', which spawns main.exe: init --stage writes ledger.kith from config, init again is unchanged, and init with other stages is refused LedgerThere by has_stages; the ledger it wrote then passes every later command"
     }
   ],
   "kept_levels": [
