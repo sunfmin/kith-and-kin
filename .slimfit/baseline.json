@@ -190,6 +190,14 @@
       "end": 165,
       "hash": "198278e316d8e49b",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt's 'a late message, a recall, a late file and late words are each added once', which spawns main.exe against the stand-in wxread: a late file and late words are each added once (the File and Transcript arms), and a fetch again changes nothing"
+    },
+    {
+      "suite": "moonbit",
+      "file": "wechat/wechat.mbt",
+      "start": 331,
+      "end": 361,
+      "hash": "e48df8724939a06a",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt, which spawns main.exe against the stand-in wxread: 'a late message, a recall, a late file and late words are each added once' asserts the transcript line WeChat's late words add, and 'what keeps wxread from answering is passed on, with its fix' asserts doctor's findings with their fix and the accounts it reads"
     }
   ],
   "kept_levels": [
