@@ -84,6 +84,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "it is the refusals as data: the Refusal enum, each one's code and meaning in one exhaustive match that the manual's table reads through @help.Table, and its exit code under moon prove's bound; its size is the meanings' text and its churn a refusal added with a command, with no logic to put behind a smaller interface"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/write.mbt",
+      "prod_lines": 303,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "already deep: its interface is one pure function, write(files, draft, email, today) -> Written or every fault, for every kind of record, with chats (the raw files a draft's rules need), config, has_stages and layout beside it; who may write, ids, replacing a held record and the faults it would add are private steps behind it, tested through write and Ledger::read in write_test.mbt; its churn is record kinds gaining fields with features, each local to it, and splitting it would spread one write over files with no seam a test or second implementation needs"
     }
   ],
   "kept_spans": [
