@@ -1,0 +1,29 @@
+{
+  "tip": "4602d1fe919dfce58daa62655fa906e49c71fe13",
+  "from": "7191987886ccedd53f9bb4335f8736da0dae2124",
+  "pool": 20,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "service/service.mbt:89:37: replace > with < in parent_dir [m-338e318f262a4ef5]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/service.mbt:80:10: replace == with != in parent_dir [m-cc14231f960ee12d]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/service.mbt:83:15: replace && with || in parent_dir [m-d520baf231324ac1]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/service.mbt:80:6: replace len == 0 || path == \"/\" with false in parent_dir [m-064b772cdf4d3881]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/service.mbt:106:18: replace dir.has_suffix(\"/\") || dir.has_suffix(\"\\\\\") with true in root [m-701c8e3702c26ee8]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

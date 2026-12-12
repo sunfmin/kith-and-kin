@@ -1,16 +1,24 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 8741,
-      "test_lines": 4393,
-      "tests": 107,
+      "prod_lines": 8799,
+      "test_lines": 4448,
+      "tests": 110,
       "failures": 0,
       "test_seconds": 3.282,
-      "covered_lines": 2050,
+      "covered_lines": 2072,
       "uncovered_lines": 195
     }
   },
-  "loosened": [],
+  "loosened": [
+    {
+      "suite": "moonbit",
+      "metric": "survived_mutants",
+      "from": 0.0,
+      "to": 1.0,
+      "reason": "service/service.mbt:106 || -> && only adds a separator after a dir already ending in one; POSIX and Windows both resolve a doubled separator as one, and on POSIX (where \\ is no separator) the mutant is the more correct join, so no test can kill it without asserting a bug (kith-and-kin#2)"
+    }
+  ],
   "kept": [],
   "kept_files": [
     {
@@ -97,14 +105,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "service/fetch.mbt",
-      "start": 20,
-      "end": 427,
-      "hash": "bd95aa5628b95f9d",
-      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('fetch copies the registered chats alone, and again changes nothing', 'a fetch killed anywhere is ended by the next as if never killed', 'with a store and without, the lines are the same and the files move', the voice-message and wxgf-image tests) and wiki_wbtest 'fetch answers the chats fetched that are worth wiki pages', which spawn main.exe against the wxread and S3 stand-ins"
-    },
-    {
-      "suite": "moonbit",
       "file": "cmd/main/main.mbt",
       "start": 4,
       "end": 249,
@@ -121,27 +121,11 @@
     },
     {
       "suite": "moonbit",
-      "file": "service/service.mbt",
-      "start": 6,
-      "end": 442,
-      "hash": "b4ad7b7fdd6cee40",
-      "reason": "run through the built program by cmd/main's wbtests (ledger_wbtest 'from init, the commands alone build a ledger of every kind', 'a write's undo puts the file back, and loses nothing written since', wait_wbtest, wechat_wbtest, wiki_wbtest), which spawn main.exe: service.handle is called only from main, so no test's own process runs it"
-    },
-    {
-      "suite": "moonbit",
       "file": "service/wxread.mbt",
       "start": 20,
       "end": 299,
       "hash": "b8753555b4891546",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('candidates are the chats not registered, by name and id alone', 'what keeps wxread from answering is passed on, with its fix', 'wxread's keys come from a file WXREAD_KEYS_FILE names, else WXREAD_KEYS', 'a wxread too old to list chats alone is answered with the upgrade', 'a wxread too old to write an MP3 is named with its upgrade', the voice-message tests) and wait_wbtest 'a chat nobody registered is read only where the ledger asks, and kept nowhere', which spawn main.exe against the wxread stand-in: its every line runs the real wxread or decides on its answer"
-    },
-    {
-      "suite": "moonbit",
-      "file": "service/service.mbt",
-      "start": 6,
-      "end": 439,
-      "hash": "17d7e77c609e63f3",
-      "reason": "run through the built program by cmd/main's wbtests (ledger_wbtest 'from init, the commands alone build a ledger of every kind', 'a write's undo puts the file back, and loses nothing written since', wait_wbtest, wechat_wbtest, wiki_wbtest), which spawn main.exe: service.handle is called only from main, so no test's own process runs it"
     },
     {
       "suite": "moonbit",
@@ -192,8 +176,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1039,
-      "test_seconds": 77.58
+      "uncovered_lines": 1036,
+      "test_seconds": 80.453
     }
   }
 }

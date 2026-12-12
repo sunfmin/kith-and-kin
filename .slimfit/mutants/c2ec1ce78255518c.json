@@ -1,0 +1,16 @@
+{
+  "tree": "4602d1fe919dfce58daa62655fa906e49c71fe13+d1fba762150c532c",
+  "picker": "codex:01a26ac1-1162-7bd3-8f6e-59afb98c0a2c:default",
+  "author": "claude-code:4d47e5b4-0785-55e2-bff3-ceee3faec5b9:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "service/service.mbt:106:38: replace || with && in root [m-f0d32d690194e787]",
+        "why": "The path tests cover parent traversal, so an extra slash in the config lookup for a directory ending in a backslash may go unnoticed.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 30
+}
