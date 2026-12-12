@@ -92,6 +92,30 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "it is the refusals as data: the Refusal enum, each one's code and meaning in one exhaustive match that the manual's table reads through @help.Table, and its exit code under moon prove's bound; its size is the meanings' text and its churn a refusal added with a command, with no logic to put behind a smaller interface"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/write.mbt",
+      "prod_lines": 303,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "already deep: its interface is one pure function, write(files, draft, email, today) -> Written or every fault, for every kind of record, with chats (the raw files a draft's rules need), config, has_stages and layout beside it; who may write, ids, replacing a held record and the faults it would add are private steps behind it, tested through write and Ledger::read in write_test.mbt; its churn is record kinds gaining fields with features, each local to it, and splitting it would spread one write over files with no seam a test or second implementation needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/wxread.mbt",
+      "prod_lines": 240,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "already deep: it is service's one adapter to the wxread program, all private behind service's handle(Request) -> Answer: how wxread is run (keys from WXREAD_KEYS_FILE or WXREAD_KEYS, its account, a timeout, its refusals turned into a Stop with the upgrade), and the pages of chats, messages and files it answers, read through @wechat; candidates, glance and doctor's findings are the commands that only read wxread. Its churn is wxread's own releases (--no-recent, MP3 voice, keys from a file), each local to it, and the tests reach it only through the built program against tests/contract/fake-wxread, which truefit holds to the real wxread; splitting it would scatter one adapter"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/query.mbt",
+      "prod_lines": 315,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "already deep: its interface is the four queries service dispatches to, Ledger::promises, quiet, show and search, each answering a whole core Answer from the ledger read once; contacts, open promises, the newest message, what was reviewed and how a message was heard are private steps they share, tested through those four in ledger_test.mbt, field_test.mbt and wiki_test.mbt. Its churn is a query gaining what a feature records (fields, wiki, recalls), each local to it, and splitting it would split the steps the queries share with no seam a test or second implementation needs"
     }
   ],
   "kept_spans": [
@@ -158,6 +182,38 @@
       "end": 176,
       "hash": "d168f32b926061d3",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt ('with a store and without, the lines are the same and the files move', 'a store that keeps other bytes, or refuses, loses no file', 'the store's secret is in no argument, answer, log or file'), which spawn main.exe against the S3 stand-in tests/contract/fake-s3: every line runs curl or decides on its answer"
+    },
+    {
+      "suite": "moonbit",
+      "file": "wechat/wechat.mbt",
+      "start": 95,
+      "end": 128,
+      "hash": "2cd434dc45cfb38f",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt's \"candidates are the chats not registered, by name and id alone\" (chats: the folder left out, names read) and its fetch tests (mine: who sent each message in the group)"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/collect.mbt",
+      "start": 155,
+      "end": 165,
+      "hash": "198278e316d8e49b",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt's 'a late message, a recall, a late file and late words are each added once', which spawns main.exe against the stand-in wxread: a late file and late words are each added once (the File and Transcript arms), and a fetch again changes nothing"
+    },
+    {
+      "suite": "moonbit",
+      "file": "wechat/wechat.mbt",
+      "start": 331,
+      "end": 361,
+      "hash": "e48df8724939a06a",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt, which spawns main.exe against the stand-in wxread: 'a late message, a recall, a late file and late words are each added once' asserts the transcript line WeChat's late words add, and 'what keeps wxread from answering is passed on, with its fix' asserts doctor's findings with their fix and the accounts it reads"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/write.mbt",
+      "start": 317,
+      "end": 334,
+      "hash": "11ca057b45164990",
+      "reason": "run through the built program by cmd/main/ledger_wbtest.mbt's 'from init, the commands alone build a ledger of every kind', which spawns main.exe: init --stage writes ledger.kith from config, init again is unchanged, and init with other stages is refused LedgerThere by has_stages; the ledger it wrote then passes every later command"
     }
   ],
   "kept_levels": [
