@@ -76,3 +76,27 @@ async test "a command there is not is refused: usage, exit 2" {
 test "the manual is whole" {
   @help.check(manual())
 }
+
+///|
+test "a command's --help is its own page, and help all is the whole manual" {
+  let help = manual()
+  let title = "`\{@core.binary} init`"
+  guard help.parse(["init", "--help"]) is Answer(page) else {
+    fail("init --help answered no page")
+  }
+  assert_true(page.has_prefix("# \{title}\n"), msg=page)
+  assert_false(page.contains("`\{@core.binary} sync`"), msg=page)
+  let whole = help.topic_help("all")
+  assert_true(whole.contains(title) && whole.contains("`\{@core.binary} sync`"))
+  assert_true(whole.length() > page.length())
+  // A name that is no command is refused, naming those that are.
+  try help.command_help("nosuch") catch {
+    @help.Faults(faults) => {
+      assert_eq(faults.length(), 1)
+      assert_true(faults[0].has_prefix("no command `nosuch`; commands are "))
+      assert_true(faults[0].contains("init"), msg=faults[0])
+    }
+  } noraise {
+    _ => fail("a command there is not answered a page")
+  }
+}
