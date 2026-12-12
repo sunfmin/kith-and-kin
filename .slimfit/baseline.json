@@ -182,6 +182,14 @@
       "end": 128,
       "hash": "2cd434dc45cfb38f",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt's \"candidates are the chats not registered, by name and id alone\" (chats: the folder left out, names read) and its fetch tests (mine: who sent each message in the group)"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/collect.mbt",
+      "start": 155,
+      "end": 165,
+      "hash": "198278e316d8e49b",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt's 'a late message, a recall, a late file and late words are each added once', which spawns main.exe against the stand-in wxread: a late file and late words are each added once (the File and Transcript arms), and a fetch again changes nothing"
     }
   ],
   "kept_levels": [
