@@ -92,6 +92,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "already deep: its interface is one pure function, write(files, draft, email, today) -> Written or every fault, for every kind of record, with chats (the raw files a draft's rules need), config, has_stages and layout beside it; who may write, ids, replacing a held record and the faults it would add are private steps behind it, tested through write and Ledger::read in write_test.mbt; its churn is record kinds gaining fields with features, each local to it, and splitting it would spread one write over files with no seam a test or second implementation needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/wxread.mbt",
+      "prod_lines": 240,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "already deep: it is service's one adapter to the wxread program, all private behind service's handle(Request) -> Answer: how wxread is run (keys from WXREAD_KEYS_FILE or WXREAD_KEYS, its account, a timeout, its refusals turned into a Stop with the upgrade), and the pages of chats, messages and files it answers, read through @wechat; candidates, glance and doctor's findings are the commands that only read wxread. Its churn is wxread's own releases (--no-recent, MP3 voice, keys from a file), each local to it, and the tests reach it only through the built program against tests/contract/fake-wxread, which truefit holds to the real wxread; splitting it would scatter one adapter"
     }
   ],
   "kept_spans": [
