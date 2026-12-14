@@ -116,6 +116,14 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "already deep: its interface is the four queries service dispatches to, Ledger::promises, quiet, show and search, each answering a whole core Answer from the ledger read once; contacts, open promises, the newest message, what was reviewed and how a message was heard are private steps they share, tested through those four in ledger_test.mbt, field_test.mbt and wiki_test.mbt. Its churn is a query gaining what a feature records (fields, wiki, recalls), each local to it, and splitting it would split the steps the queries share with no seam a test or second implementation needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/help.mbt",
+      "prod_lines": 580,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "tide-cli's skeleton file, headed as its: tide-cli upgrade rewrites it whole, and every change to it in 90 days was a skeleton upgrade; a deeper interface belongs in tide-cli's skeleton, an edit here would make it the tool's own and stop the upgrades"
     }
   ],
   "kept_spans": [
