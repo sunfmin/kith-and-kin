@@ -230,6 +230,14 @@
       "end": 70,
       "hash": "49d178e6fcd23cd1",
       "reason": "run through the built program by every cmd/main wbtest that runs a command: handle and answer route each Request, asserted by \"from init, the commands alone build a ledger of every kind\" and \"the queries answer from a late message, a transcript and a recall\""
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/parse.mbt",
+      "start": 119,
+      "end": 159,
+      "hash": "891244cd07c95c30",
+      "reason": "run through the built program by cmd/main's wbtests: \"a command there is not is refused: usage, exit 2\" asserts the Failed refusal, and every test that runs a command asserts what the Parsed branch hands to handle"
     }
   ],
   "kept_levels": [
