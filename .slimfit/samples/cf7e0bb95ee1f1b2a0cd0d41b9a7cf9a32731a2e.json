@@ -1,0 +1,29 @@
+{
+  "tip": "cf7e0bb95ee1f1b2a0cd0d41b9a7cf9a32731a2e",
+  "from": "fe4057f979f777a007d4f848d4ed3b3b3407b7c7",
+  "pool": 69,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "help/request.mbt:580:34: replace || with && in field_faults [m-4a439888ba6bd705]",
+        "outcome": "survived"
+      },
+      {
+        "name": "help/request.mbt:115:17: replace + with - in doc [m-a5f8c72956e9f72d]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "help/request.mbt:47:38: replace + with - in pascal [m-aad2cc58db452b0a]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "help/request.mbt:44:13: replace == with != in pascal [m-056ec55e705af652]",
+        "outcome": "survived"
+      },
+      {
+        "name": "help/request.mbt:44:8: replace word == \"\" with true in pascal [m-512c87ca812a743f]",
+        "outcome": "survived"
+      }
+    ]
+  }
+}

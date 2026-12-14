@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 8799,
-      "test_lines": 4448,
-      "tests": 110,
+      "prod_lines": 9299,
+      "test_lines": 4668,
+      "tests": 120,
       "failures": 0,
       "test_seconds": 3.282,
-      "covered_lines": 2072,
+      "covered_lines": 2269,
       "uncovered_lines": 195
     }
   },
@@ -185,14 +185,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "help/parse.mbt",
-      "start": 13,
-      "end": 159,
-      "hash": "8bcae477be0c0b71",
-      "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index', 'a command there is not is refused: usage, exit 2') and every ledger/wechat/wait/wiki wbtest, whose arguments main.exe parses with Help::parse: main is its only caller, and only the spawned main.exe runs main"
-    },
-    {
-      "suite": "moonbit",
       "file": "service/git.mbt",
       "start": 16,
       "end": 188,
@@ -254,22 +246,6 @@
       "end": 70,
       "hash": "49d178e6fcd23cd1",
       "reason": "run through the built program by every cmd/main wbtest that runs a command: handle and answer route each Request, asserted by \"from init, the commands alone build a ledger of every kind\" and \"the queries answer from a late message, a transcript and a recall\""
-    },
-    {
-      "suite": "moonbit",
-      "file": "help/parse.mbt",
-      "start": 119,
-      "end": 159,
-      "hash": "891244cd07c95c30",
-      "reason": "run through the built program by cmd/main's wbtests: \"a command there is not is refused: usage, exit 2\" asserts the Failed refusal, and every test that runs a command asserts what the Parsed branch hands to handle"
-    },
-    {
-      "suite": "moonbit",
-      "file": "help/parse.mbt",
-      "start": 13,
-      "end": 89,
-      "hash": "a34972b9edbe5736",
-      "reason": "run through the built program by cmd/main's wbtests: the parser these lines build reads every command's arguments, asserted by \"from init, the commands alone build a ledger of every kind\" and \"a command there is not is refused: usage, exit 2\""
     }
   ],
   "kept_levels": [
@@ -288,8 +264,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1036,
-      "test_seconds": 80.453
+      "uncovered_lines": 1048,
+      "test_seconds": 63.281
     }
   }
 }

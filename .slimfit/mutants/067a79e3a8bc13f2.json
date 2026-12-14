@@ -1,0 +1,40 @@
+{
+  "tree": "cf7e0bb95ee1f1b2a0cd0d41b9a7cf9a32731a2e+14e5a9116de06f26",
+  "picker": "codex:01a27553-0073-7b22-9df7-c247de269895:default",
+  "author": "claude-code:40a50d74-c752-5baf-a408-ab3c35e3a46a:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "help/help.mbt:440:48: replace != with == in Help::arguments [m-963529eb5f03adfa]",
+        "why": "A test can verify that command help renders the right page without checking that empty defaults are hidden and nonempty defaults are shown.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/request.mbt:303:26: replace == with != in Help::request_source [m-d2c9a3a87f294cd2]",
+        "why": "The CLI still dispatches through its handwritten Request, so its tests can pass while generated enums omit their own verbs and take verbs from other commands.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/request.mbt:465:8: replace !self.read.contains(key) with false in Fields::end [m-7d5b2f5c94c687e3]",
+        "why": "Valid requests still decode, so a test must supply an extra JSON key and assert that decoding rejects it.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/request.mbt:493:71: replace != with == in Help::request [m-3a5e90e8fc7b9507]",
+        "why": "This drops nonempty argv values and retains empty ones in request JSON, a path the current CLI dispatch bypasses.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/request.mbt:579:32: replace || with && in field_faults [m-4b4cac02a6cb34e9]",
+        "why": "A shared field and a verb-specific field can now reuse the same JSON key, a collision that requires a deliberately invalid manual to expose.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 503
+}
