@@ -132,6 +132,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "the binary's thin shell: main parses argv with the manual, carries one Request to service's handle and prints its Answer; request maps each command's arguments to its Request variant, one arm a command, nothing shared to pull behind a deeper interface. Its churn is new commands. tide-cli's skeleton 25 can generate the Request from the manual (help/request.mbt), which would replace request whole: a migration of core's Request of its own, not a deepening of this file"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/sync.mbt",
+      "prod_lines": 276,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "already deep: one entry, sync(git, dry_run), hides settling a killed pull, committing the ledger's files alone, rebasing in a worktree of its own, checking the pulled commits, and retrying an overtaken push; the rest of service sees none of it, and its churn was those behaviours added"
     }
   ],
   "kept_spans": [
