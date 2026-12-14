@@ -222,6 +222,14 @@
       "end": 465,
       "hash": "79acf43d2d8ded8a",
       "reason": "run through the built program by cmd/main's wbtests: \"from init, the commands alone build a ledger of every kind\", \"a write's undo puts the file back, and loses nothing written since\", \"the ledger is --dir's, or the nearest upward; doctor says which\" and the sync tests assert what root, files, checked, doctor, init, write, leave and restore decide"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 6,
+      "end": 70,
+      "hash": "49d178e6fcd23cd1",
+      "reason": "run through the built program by every cmd/main wbtest that runs a command: handle and answer route each Request, asserted by \"from init, the commands alone build a ledger of every kind\" and \"the queries answer from a late message, a transcript and a recall\""
     }
   ],
   "kept_levels": [
