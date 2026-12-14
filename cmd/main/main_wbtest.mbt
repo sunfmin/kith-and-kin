@@ -100,3 +100,43 @@ test "a command's --help is its own page, and help all is the whole manual" {
     _ => fail("a command there is not answered a page")
   }
 }
+
+///|
+test "a topic's `#` heading, and one past `######`, are the manual's faults" {
+  let topic = @help.Topic::new(
+    "bad",
+    (
+      #|A topic with headings the manual cannot place.
+      #|
+      #|# Title
+      #|
+      #|#### Deep enough
+      #|
+      #|##### Too deep
+      #|
+      #|```
+      #|# A comment in a fence
+      #|```
+    ),
+  )
+  let faults = try {
+    @help.check(manual().topic(topic))
+    []
+  } catch {
+    @help.Faults(faults) => faults
+  }
+  let at = "topic `bad`"
+  assert_true(
+    faults.contains(
+      "\{at}: a `#` heading; the manual writes the title, start sections at `##`",
+    ),
+    msg=faults.join("\n"),
+  )
+  assert_true(
+    faults.contains(
+      "\{at}: the heading `##### Too deep` would sit past `######` in the manual",
+    ),
+    msg=faults.join("\n"),
+  )
+  assert_eq(faults.filter(fault => fault.has_prefix(at)).length(), 2)
+}
