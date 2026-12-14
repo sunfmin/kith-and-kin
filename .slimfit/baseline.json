@@ -116,6 +116,30 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "already deep: its interface is the four queries service dispatches to, Ledger::promises, quiet, show and search, each answering a whole core Answer from the ledger read once; contacts, open promises, the newest message, what was reviewed and how a message was heard are private steps they share, tested through those four in ledger_test.mbt, field_test.mbt and wiki_test.mbt. Its churn is a query gaining what a feature records (fields, wiki, recalls), each local to it, and splitting it would split the steps the queries share with no seam a test or second implementation needs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/help.mbt",
+      "prod_lines": 580,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "tide-cli's skeleton file, headed as its: tide-cli upgrade rewrites it whole, and every change to it in 90 days was a skeleton upgrade; a deeper interface belongs in tide-cli's skeleton, an edit here would make it the tool's own and stop the upgrades"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "prod_lines": 218,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "the binary's thin shell: main parses argv with the manual, carries one Request to service's handle and prints its Answer; request maps each command's arguments to its Request variant, one arm a command, nothing shared to pull behind a deeper interface. Its churn is new commands. tide-cli's skeleton 25 can generate the Request from the manual (help/request.mbt), which would replace request whole: a migration of core's Request of its own, not a deepening of this file"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/sync.mbt",
+      "prod_lines": 276,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "already deep: one entry, sync(git, dry_run), hides settling a killed pull, committing the ledger's files alone, rebasing in a worktree of its own, checking the pulled commits, and retrying an overtaken push; the rest of service sees none of it, and its churn was those behaviours added"
     }
   ],
   "kept_spans": [
@@ -214,6 +238,38 @@
       "end": 334,
       "hash": "11ca057b45164990",
       "reason": "run through the built program by cmd/main/ledger_wbtest.mbt's 'from init, the commands alone build a ledger of every kind', which spawns main.exe: init --stage writes ledger.kith from config, init again is unchanged, and init with other stages is refused LedgerThere by has_stages; the ledger it wrote then passes every later command"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 105,
+      "end": 465,
+      "hash": "79acf43d2d8ded8a",
+      "reason": "run through the built program by cmd/main's wbtests: \"from init, the commands alone build a ledger of every kind\", \"a write's undo puts the file back, and loses nothing written since\", \"the ledger is --dir's, or the nearest upward; doctor says which\" and the sync tests assert what root, files, checked, doctor, init, write, leave and restore decide"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 6,
+      "end": 70,
+      "hash": "49d178e6fcd23cd1",
+      "reason": "run through the built program by every cmd/main wbtest that runs a command: handle and answer route each Request, asserted by \"from init, the commands alone build a ledger of every kind\" and \"the queries answer from a late message, a transcript and a recall\""
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/parse.mbt",
+      "start": 119,
+      "end": 159,
+      "hash": "891244cd07c95c30",
+      "reason": "run through the built program by cmd/main's wbtests: \"a command there is not is refused: usage, exit 2\" asserts the Failed refusal, and every test that runs a command asserts what the Parsed branch hands to handle"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/parse.mbt",
+      "start": 13,
+      "end": 89,
+      "hash": "a34972b9edbe5736",
+      "reason": "run through the built program by cmd/main's wbtests: the parser these lines build reads every command's arguments, asserted by \"from init, the commands alone build a ledger of every kind\" and \"a command there is not is refused: usage, exit 2\""
     }
   ],
   "kept_levels": [
