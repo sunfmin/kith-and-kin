@@ -103,49 +103,29 @@ async fn join(exe : String, hub : String, name : String) -> Clone {
 }
 
 ///|
-/// Removes `dir` and everything under it, falling back to `rd /s /q` on Windows
-/// where git marks object files read-only and `@fs.remove` cannot unlink them.
-async fn remove_tree(dir : String) -> Unit nocancel {
-  @fs.remove(dir, recursive=true) catch {
-    _ =>
-      @async.protect_from_cancel(() => {
-        @process.run(
-          "cmd",
-          ["/c", "rd", "/s", "/q", dir],
-          stdin=Empty,
-          stdout=Collect,
-          stderr=Collect,
-          accepted_exit_code=_ => true,
-        )
-        |> ignore
-      }) catch {
-        _ => ()
-      }
-  }
-}
-
-///|
 /// Two members' clones of one ledger, both synced, with one person in it and
 /// a chat felix collects.
 async fn team(body : async (Clone, Clone) -> Unit) -> Unit {
   let exe = binary()
-  let dir = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
-  defer remove_tree(dir)
-  let here : Clone = { exe, dir, env: apart, }
-  here.git(["init", "-q", "--bare", "-b", "main", "hub"]) |> ignore
-  let felix = join(exe, "\{dir}/hub", "felix")
-  felix.ok(["init"]) |> ignore
-  felix.ok(["member", "felix", "--name", "Felix"]) |> ignore
-  felix.ok(["person", "li-na", "--name", "李娜", "--wechat", "wxid_lina"])
-  |> ignore
-  felix.ok(["collect", "wechat", "wxid_lina", "--from", "2026-12-01"]) |> ignore
-  felix.put(raw_file, raw)
-  felix.ok(["sync"]) |> ignore
-  let lin = join(exe, "\{dir}/hub", "lin")
-  lin.ok(["member", "lin", "--name", "Lin"]) |> ignore
-  lin.ok(["sync"]) |> ignore
-  felix.ok(["sync"]) |> ignore
-  body(felix, lin)
+  @scratch.with_dir("team", async fn(scratch) {
+    let dir = @fs.realpath(scratch)
+    let here : Clone = { exe, dir, env: apart, }
+    here.git(["init", "-q", "--bare", "-b", "main", "hub"]) |> ignore
+    let felix = join(exe, "\{dir}/hub", "felix")
+    felix.ok(["init"]) |> ignore
+    felix.ok(["member", "felix", "--name", "Felix"]) |> ignore
+    felix.ok(["person", "li-na", "--name", "李娜", "--wechat", "wxid_lina"])
+    |> ignore
+    felix.ok(["collect", "wechat", "wxid_lina", "--from", "2026-12-01"])
+    |> ignore
+    felix.put(raw_file, raw)
+    felix.ok(["sync"]) |> ignore
+    let lin = join(exe, "\{dir}/hub", "lin")
+    lin.ok(["member", "lin", "--name", "Lin"]) |> ignore
+    lin.ok(["sync"]) |> ignore
+    felix.ok(["sync"]) |> ignore
+    body(felix, lin)
+  })
 }
 
 ///|
@@ -192,65 +172,66 @@ let every_write : Array[Array[String]] = [
 ///|
 async test "from init, the commands alone build a ledger of every kind" {
   let exe = binary()
-  let dir = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
-  defer remove_tree(dir)
-  let here : Clone = { exe, dir, env: apart, }
-  let made = here.ok(["init", "--stage", "lead", "--stage", "won"])
-  assert_true(
-    made
-    is { "changed": true, "made": [".git", "ledger.kith"], "undo": Null, .. },
-  )
-  assert_true(here.ok(["init"]) is { "changed": false, "made": [], .. })
-  assert_eq(here.refused(["init", "--stage", "lost"]).code, LedgerThere)
-  here.git(["config", "user.email", "felix@example.com"]) |> ignore
-  here.put(raw_file, raw)
-  // Each write once to see, once to do, once again.
-  async fn write(args : Array[String]) {
-    let before = here.files()
-    let seen = here.ok([..args, "--dry-run"])
-    assert_eq(here.files(), before, msg="\{args.join(" ")} --dry-run")
-    assert_eq(here.ok(args), seen)
+  @scratch.with_dir("ledger", async fn(scratch) {
+    let dir = @fs.realpath(scratch)
+    let here : Clone = { exe, dir, env: apart, }
+    let made = here.ok(["init", "--stage", "lead", "--stage", "won"])
     assert_true(
-      seen is { "changed": true, "files": [String(file)], "undo": [_], .. } &&
-      here.files().get(file) != before.get(file),
-      msg=seen.stringify(),
+      made
+      is { "changed": true, "made": [".git", "ledger.kith"], "undo": Null, .. },
     )
-    let after = here.files()
-    let again = here.ok(args)
-    assert_true(
-      again is { "changed": false, "files": [], "undo"? : None, .. },
-      msg=again.stringify(),
-    )
-    assert_eq(here.files(), after)
-    seen
-  }
+    assert_true(here.ok(["init"]) is { "changed": false, "made": [], .. })
+    assert_eq(here.refused(["init", "--stage", "lost"]).code, LedgerThere)
+    here.git(["config", "user.email", "felix@example.com"]) |> ignore
+    here.put(raw_file, raw)
+    // Each write once to see, once to do, once again.
+    async fn write(args : Array[String]) {
+      let before = here.files()
+      let seen = here.ok([..args, "--dry-run"])
+      assert_eq(here.files(), before, msg="\{args.join(" ")} --dry-run")
+      assert_eq(here.ok(args), seen)
+      assert_true(
+        seen is { "changed": true, "files": [String(file)], "undo": [_], .. } &&
+        here.files().get(file) != before.get(file),
+        msg=seen.stringify(),
+      )
+      let after = here.files()
+      let again = here.ok(args)
+      assert_true(
+        again is { "changed": false, "files": [], "undo"? : None, .. },
+        msg=again.stringify(),
+      )
+      assert_eq(here.files(), after)
+      seen
+    }
 
-  let mut promise = ""
-  for args in every_write {
-    let answer = write(args)
-    if args[0] == "promise" && answer is { "record": String(record), .. } {
-      promise = record.split(" ").to_array()[2].to_owned()
+    let mut promise = ""
+    for args in every_write {
+      let answer = write(args)
+      if args[0] == "promise" && answer is { "record": String(record), .. } {
+        promise = record.split(" ").to_array()[2].to_owned()
+      }
+      if args[0] == "collect" {
+        assert_true(answer is { "readers": String(_), .. })
+      }
     }
-    if args[0] == "collect" {
-      assert_true(answer is { "readers": String(_), .. })
-    }
-  }
-  // It was due on the 9th, so on the 10th it is overdue; then it is kept.
-  let overdue = ["promises", "--overdue", "--date"]
-  assert_true(here.ok([..overdue, "2026-12-09"]) is { "promises": [], .. })
-  assert_true(here.ok([..overdue, "2026-12-10"]) is { "promises": [_], .. })
-  write(["done", promise, "--date", "2026-12-08"]) |> ignore
-  assert_true(here.ok([..overdue, "2026-12-10"]) is { "promises": [], .. })
-  assert_eq(
-    here.refused(["drop", promise, "--date", "2026-12-08"]).code,
-    NotOpen,
-  )
-  let second = here.ok(["promise", "li-na", "felix", "--text", "回电话"])
-  guard second is { "record": String(record), .. } else { fail("no record") }
-  write(["drop", record.split(" ").to_array()[2].to_owned()]) |> ignore
-  let checked = here.ok(["check"])
-  assert_eq(checked, { "checked": { "records": 14, "messages": 3 } })
-  assert_true(here.ok(["fmt"]) is { "changed": false, "undo"? : None, .. })
+    // It was due on the 9th, so on the 10th it is overdue; then it is kept.
+    let overdue = ["promises", "--overdue", "--date"]
+    assert_true(here.ok([..overdue, "2026-12-09"]) is { "promises": [], .. })
+    assert_true(here.ok([..overdue, "2026-12-10"]) is { "promises": [_], .. })
+    write(["done", promise, "--date", "2026-12-08"]) |> ignore
+    assert_true(here.ok([..overdue, "2026-12-10"]) is { "promises": [], .. })
+    assert_eq(
+      here.refused(["drop", promise, "--date", "2026-12-08"]).code,
+      NotOpen,
+    )
+    let second = here.ok(["promise", "li-na", "felix", "--text", "回电话"])
+    guard second is { "record": String(record), .. } else { fail("no record") }
+    write(["drop", record.split(" ").to_array()[2].to_owned()]) |> ignore
+    let checked = here.ok(["check"])
+    assert_eq(checked, { "checked": { "records": 14, "messages": 3 } })
+    assert_true(here.ok(["fmt"]) is { "changed": false, "undo"? : None, .. })
+  })
 }
 
 ///|
@@ -696,11 +677,12 @@ async test "a rebase that fails with no conflict is named as git's failure" {
 ///|
 async test "sync with no upstream says how to set one" {
   let exe = binary()
-  let dir = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
-  defer remove_tree(dir)
-  let here : Clone = { exe, dir, env: apart, }
-  here.ok(["init"]) |> ignore
-  assert_eq(here.refused(["sync"]).code, NoUpstream)
+  @scratch.with_dir("sync", async fn(scratch) {
+    let dir = @fs.realpath(scratch)
+    let here : Clone = { exe, dir, env: apart, }
+    here.ok(["init"]) |> ignore
+    assert_eq(here.refused(["sync"]).code, NoUpstream)
+  })
 }
 
 ///|

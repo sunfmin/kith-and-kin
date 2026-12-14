@@ -12,29 +12,30 @@ priv struct World {
 /// group, both from 2026-12-01, and fetched nothing yet.
 async fn wechat(body : async (World) -> Unit) -> Unit {
   let exe = binary()
-  let top = @fs.realpath(@fs.tmpdir(prefix="kith-and-kin"))
-  defer remove_tree(top)
-  let contract = @fs.realpath("tests/contract")
-  @fs.mkdir("\{top}/bin")
-  @fs.symlink(target="\{contract}/fake-wxread", "\{top}/bin/wxread")
-  // WeChat is running.
-  @fs.symlink(target="/usr/bin/true", "\{top}/bin/pgrep")
-  let env = apart.copy()
-  env["PATH"] = "\{top}/bin:\{@env.get_env_var("PATH").unwrap()}"
-  env["FAKE_WXREAD"] = "\{top}/wechat.json"
-  env["TZ"] = "Asia/Shanghai"
-  let here : Clone = { exe, dir: top, env, }
-  here.put("wechat.json", @fs.read_text("\{contract}/wechat.json"))
-  here.git(["init", "-q", "--bare", "-b", "main", "hub"]) |> ignore
-  let felix = { ..join(exe, "\{top}/hub", "felix"), env, }
-  felix.ok(["init"]) |> ignore
-  felix.ok(["member", "felix", "--name", "Felix"]) |> ignore
-  felix.ok(["person", "li-na", "--name", "李娜", "--wechat", "wxid_lina"])
-  |> ignore
-  for chat in ["wxid_lina", "900@chatroom"] {
-    felix.ok(["collect", "wechat", chat, "--from", "2026-12-01"]) |> ignore
-  }
-  body({ top, felix, })
+  @scratch.with_dir("wechat", async fn(scratch) {
+    let top = @fs.realpath(scratch)
+    let contract = @fs.realpath("tests/contract")
+    @fs.mkdir("\{top}/bin")
+    @fs.symlink(target="\{contract}/fake-wxread", "\{top}/bin/wxread")
+    // WeChat is running.
+    @fs.symlink(target="/usr/bin/true", "\{top}/bin/pgrep")
+    let env = apart.copy()
+    env["PATH"] = "\{top}/bin:\{@env.get_env_var("PATH").unwrap()}"
+    env["FAKE_WXREAD"] = "\{top}/wechat.json"
+    env["TZ"] = "Asia/Shanghai"
+    let here : Clone = { exe, dir: top, env, }
+    here.put("wechat.json", @fs.read_text("\{contract}/wechat.json"))
+    here.git(["init", "-q", "--bare", "-b", "main", "hub"]) |> ignore
+    let felix = { ..join(exe, "\{top}/hub", "felix"), env, }
+    felix.ok(["init"]) |> ignore
+    felix.ok(["member", "felix", "--name", "Felix"]) |> ignore
+    felix.ok(["person", "li-na", "--name", "李娜", "--wechat", "wxid_lina"])
+    |> ignore
+    for chat in ["wxid_lina", "900@chatroom"] {
+      felix.ok(["collect", "wechat", chat, "--from", "2026-12-01"]) |> ignore
+    }
+    body({ top, felix, })
+  })
 }
 
 ///|
