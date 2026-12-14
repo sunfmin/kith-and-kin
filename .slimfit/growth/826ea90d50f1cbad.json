@@ -1,0 +1,10 @@
+{
+  "tree": "05e6726031b805ef45ae6b2ed6a1879d8faa48e9+d1fba762150c532c",
+  "lines": 500,
+  "serves": "kith-and-kin#24",
+  "considered": "help/request.mbt, help/help.mbt and scratch/ as tide-cli upgrade writes them, and deleting help/request.mbt, which the tool does not use yet",
+  "reviewer": "codex:01a27546-353f-78a0-8362-a8819aa9471c:default",
+  "author": "claude-code:7543dd7b-4df6-5f03-aec7-5825f3a79fc2:opus",
+  "cut": "In help/request.mbt, reuse fields_of to select declared fields in Help::shapes, and build cases grouped by command with each verb’s help attached so request_source can emit verb enums directly without scanning all cases for each command or looking up each verb’s help again.",
+  "answer": "not cut here: help/request.mbt is tide-cli's skeleton file, rewritten whole by tide-cli upgrade, and an edit under its header makes it the tool's own and stops upgrades; the cut is filed to tide-cli to make in the skeleton"
+}
