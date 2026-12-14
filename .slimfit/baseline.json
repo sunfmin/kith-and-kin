@@ -214,6 +214,14 @@
       "end": 334,
       "hash": "11ca057b45164990",
       "reason": "run through the built program by cmd/main/ledger_wbtest.mbt's 'from init, the commands alone build a ledger of every kind', which spawns main.exe: init --stage writes ledger.kith from config, init again is unchanged, and init with other stages is refused LedgerThere by has_stages; the ledger it wrote then passes every later command"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 105,
+      "end": 465,
+      "hash": "79acf43d2d8ded8a",
+      "reason": "run through the built program by cmd/main's wbtests: \"from init, the commands alone build a ledger of every kind\", \"a write's undo puts the file back, and loses nothing written since\", \"the ledger is --dir's, or the nearest upward; doctor says which\" and the sync tests assert what root, files, checked, doctor, init, write, leave and restore decide"
     }
   ],
   "kept_levels": [
