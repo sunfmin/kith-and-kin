@@ -124,6 +124,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "tide-cli's skeleton file, headed as its: tide-cli upgrade rewrites it whole, and every change to it in 90 days was a skeleton upgrade; a deeper interface belongs in tide-cli's skeleton, an edit here would make it the tool's own and stop the upgrades"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "prod_lines": 218,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "the binary's thin shell: main parses argv with the manual, carries one Request to service's handle and prints its Answer; request maps each command's arguments to its Request variant, one arm a command, nothing shared to pull behind a deeper interface. Its churn is new commands. tide-cli's skeleton 25 can generate the Request from the manual (help/request.mbt), which would replace request whole: a migration of core's Request of its own, not a deepening of this file"
     }
   ],
   "kept_spans": [
