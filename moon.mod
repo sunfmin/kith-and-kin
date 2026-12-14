@@ -2,7 +2,7 @@ name = "kith-and-kin"
 
 version = "0.1.0"
 
-description = "A team's relationships as plain text in git, for AI agents"
+description = "Keeps a team's relationships, chats and promises as plain text in git"
 
 readme = "README.md"
 
