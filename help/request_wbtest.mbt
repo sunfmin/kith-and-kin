@@ -5,6 +5,7 @@ priv enum Probe {
   Note
   Show
   Tag
+  Find
 }
 
 ///|
@@ -30,12 +31,19 @@ impl Command for Probe with fn help(self) {
           ("set", "Sets one."),
         ]),
       ])
+    Find =>
+      CommandHelp::new("find", group="Run by the agent", text="Finds.", args=[
+        Arg::option("id", help="Which.", value_name="ID", field=Text),
+        Arg::option("limit", help="How many.", field=Whole, default="20"),
+        Arg::option("tag", help="Its tags.", repeatable=true, field=List(Text)),
+        Arg::flag("whole", help="All of it.", field=Switch),
+      ])
   }
 }
 
 ///|
 fn probe_manual() -> Help[Probe] {
-  Help::new("kk", text="A probe.", commands=[Note, Show, Tag])
+  Help::new("kk", text="A probe.", commands=[Note, Show, Tag, Find])
 }
 
 ///|
@@ -139,5 +147,113 @@ test "a verb's field and a shared one may not share a key" {
   assert_true(
     faults.contains("`--body <body>` of `kk note`: a second field `text`"),
     msg=faults.join("\n"),
+  )
+}
+
+///|
+test "a command line that is no command's is refused, saying why" {
+  let help = probe_manual()
+  for
+    case in [
+      (["note", "bogus"], "`<verb>` takes "),
+      (["show", "--nosuch"], "--nosuch"),
+      ([], "run `kk --help`"),
+    ] {
+    let (argv, why) = case
+    guard help.parse(argv) is Refused(said) else {
+      fail("`\{argv.join(" ")}` is not refused")
+    }
+    assert_true(said.contains(why), msg=said)
+    assert_false(said.has_prefix("error: "), msg=said)
+  }
+}
+
+///|
+/// A request read as a generated `FromJson` reads it: `show`, its `limit`
+/// defaulted and its `title` optional.
+#derive(Eq, Debug)
+priv struct Asked {
+  limit : Int32
+  title : String?
+}
+
+///|
+impl @json.FromJson for Asked with fn from_json(json, path) {
+  let fields = Fields::new(json, path)
+  let asked : Asked = match (fields.command(), fields.verb()) {
+    ("show", None) =>
+      { limit: fields.or("limit", 20), title: fields.optional("title"), }
+    (command, verb) => raise fields.unknown(command, verb)
+  }
+  fields.end()
+  asked
+}
+
+///|
+test "a field left out is its default or none, and one given is read" {
+  let cases : Array[(Json, Asked)] = [
+    ({ "command": "show" }, { limit: 20, title: None, }),
+    ({ "command": "show", "title": null }, { limit: 20, title: None, }),
+    (
+      { "command": "show", "limit": 3, "title": "a" },
+      { limit: 3, title: Some("a"), },
+    ),
+  ]
+  for case in cases {
+    let asked : Asked = @json.from_json(case.0)
+    assert_eq(asked, case.1)
+  }
+}
+
+///|
+test "a command or a verb no request names is refused by its name" {
+  let cases : Array[(Json, String)] = [
+    ({ "command": "note" }, "no command `note`"),
+    ({ "command": "note", "verb": "burn" }, "no command `note burn`"),
+  ]
+  for case in cases {
+    let (json, why) = case
+    let refused = try {
+      let _ : Asked = @json.from_json(json)
+      ""
+    } catch {
+      error => error.to_string()
+    }
+    assert_true(refused.contains(why), msg=refused)
+  }
+}
+
+///|
+test "each field of a request is read as its argument declares it" {
+  let help = probe_manual()
+  let request = argv => {
+    guard help.parse(argv) is Run(command, matches) else {
+      fail("`\{argv.join(" ")}` is not run")
+    }
+    help.request(command, matches)
+  }
+  assert_eq(
+    request(["find", "--id", "a"]),
+    Ok(
+      tagged("find", [("id", "a"), ("limit", 20), ("tag", []), ("whole", false)]),
+    ),
+  )
+  assert_eq(
+    request([
+      "find", "--id", "a", "--limit", "3", "--tag", "x", "--tag", "y", "--whole",
+    ]),
+    Ok(
+      tagged("find", [
+        ("id", "a"),
+        ("limit", 3),
+        ("tag", ["x", "y"]),
+        ("whole", true),
+      ]),
+    ),
+  )
+  assert_eq(request(["find"]), Err("`kk find` takes `--id <ID>`"))
+  assert_eq(
+    request(["find", "--id", "a", "--limit", "few"]),
+    Err("`--limit` is a whole number, not `few`"),
   )
 }

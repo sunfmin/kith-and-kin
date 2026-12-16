@@ -269,3 +269,29 @@ test "fmt lays out what reads, and refuses what does not" {
   files["ledger.kith"] = "ledgre\n"
   assert_true(@ledger.layout(texts(files)) is Err([{ code: Syntax, .. }]))
 }
+
+///|
+test "the chats a draft needs are those its sources and its header name" {
+  let chats = draft => @ledger.chats(draft).map(chat => "\{chat}")
+  assert_eq(
+    chats(
+      Journal(
+        kind="fact",
+        words=["li-na"],
+        said=said("x", source=["wechat:felix/wxid_lina/1", "a phone call"]),
+      ),
+    ),
+    ["wechat:felix/wxid_lina"],
+  )
+  assert_eq(
+    chats(
+      Journal(
+        kind="reviewed",
+        words=["wechat:felix/wxid_lina", "2"],
+        said=said(""),
+      ),
+    ),
+    ["wechat:felix/wxid_lina"],
+  )
+  assert_eq(chats(Aside(channel="wechat", chat="x", until={ value: None, })), [])
+}
