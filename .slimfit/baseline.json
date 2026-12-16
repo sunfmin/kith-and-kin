@@ -140,6 +140,14 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "already deep: one entry, sync(git, dry_run), hides settling a killed pull, committing the ledger's files alone, rebasing in a worktree of its own, checking the pulled commits, and retrying an overtaken push; the rest of service sees none of it, and its churn was those behaviours added"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/parse.mbt",
+      "prod_lines": 140,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "tide-cli's skeleton file, headed as its: tide-cli upgrade rewrites it whole, and every change to it in 90 days was a skeleton upgrade; a deeper interface belongs in tide-cli's skeleton, an edit here would stop the upgrades. It is deep as it is: one public function, Help::parse(argv, env) -> Answer, Refused or Run, hides argparse, the manual's own --help and the values refused, and the tests go through it"
     }
   ],
   "kept_spans": [
