@@ -5,6 +5,7 @@ priv enum Probe {
   Note
   Show
   Tag
+  Find
 }
 
 ///|
@@ -30,12 +31,19 @@ impl Command for Probe with fn help(self) {
           ("set", "Sets one."),
         ]),
       ])
+    Find =>
+      CommandHelp::new("find", group="Run by the agent", text="Finds.", args=[
+        Arg::option("id", help="Which.", value_name="ID", field=Text),
+        Arg::option("limit", help="How many.", field=Whole, default="20"),
+        Arg::option("tag", help="Its tags.", repeatable=true, field=List(Text)),
+        Arg::flag("whole", help="All of it.", field=Switch),
+      ])
   }
 }
 
 ///|
 fn probe_manual() -> Help[Probe] {
-  Help::new("kk", text="A probe.", commands=[Note, Show, Tag])
+  Help::new("kk", text="A probe.", commands=[Note, Show, Tag, Find])
 }
 
 ///|
@@ -213,4 +221,39 @@ test "a command or a verb no request names is refused by its name" {
     }
     assert_true(refused.contains(why), msg=refused)
   }
+}
+
+///|
+test "each field of a request is read as its argument declares it" {
+  let help = probe_manual()
+  let request = argv => {
+    guard help.parse(argv) is Run(command, matches) else {
+      fail("`\{argv.join(" ")}` is not run")
+    }
+    help.request(command, matches)
+  }
+  assert_eq(
+    request(["find", "--id", "a"]),
+    Ok(
+      tagged("find", [("id", "a"), ("limit", 20), ("tag", []), ("whole", false)]),
+    ),
+  )
+  assert_eq(
+    request([
+      "find", "--id", "a", "--limit", "3", "--tag", "x", "--tag", "y", "--whole",
+    ]),
+    Ok(
+      tagged("find", [
+        ("id", "a"),
+        ("limit", 3),
+        ("tag", ["x", "y"]),
+        ("whole", true),
+      ]),
+    ),
+  )
+  assert_eq(request(["find"]), Err("`kk find` takes `--id <ID>`"))
+  assert_eq(
+    request(["find", "--id", "a", "--limit", "few"]),
+    Err("`--limit` is a whole number, not `few`"),
+  )
 }
