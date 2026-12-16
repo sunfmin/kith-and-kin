@@ -159,3 +159,58 @@ test "a command line that is no command's is refused, saying why" {
     assert_false(said.has_prefix("error: "), msg=said)
   }
 }
+
+///|
+/// A request read as a generated `FromJson` reads it: `show`, its `limit`
+/// defaulted and its `title` optional.
+#derive(Eq, Debug)
+priv struct Asked {
+  limit : Int32
+  title : String?
+}
+
+///|
+impl @json.FromJson for Asked with fn from_json(json, path) {
+  let fields = Fields::new(json, path)
+  let asked : Asked = match (fields.command(), fields.verb()) {
+    ("show", None) =>
+      { limit: fields.or("limit", 20), title: fields.optional("title"), }
+    (command, verb) => raise fields.unknown(command, verb)
+  }
+  fields.end()
+  asked
+}
+
+///|
+test "a field left out is its default or none, and one given is read" {
+  let cases : Array[(Json, Asked)] = [
+    ({ "command": "show" }, { limit: 20, title: None, }),
+    ({ "command": "show", "title": null }, { limit: 20, title: None, }),
+    (
+      { "command": "show", "limit": 3, "title": "a" },
+      { limit: 3, title: Some("a"), },
+    ),
+  ]
+  for case in cases {
+    let asked : Asked = @json.from_json(case.0)
+    assert_eq(asked, case.1)
+  }
+}
+
+///|
+test "a command or a verb no request names is refused by its name" {
+  let cases : Array[(Json, String)] = [
+    ({ "command": "note" }, "no command `note`"),
+    ({ "command": "note", "verb": "burn" }, "no command `note burn`"),
+  ]
+  for case in cases {
+    let (json, why) = case
+    let refused = try {
+      let _ : Asked = @json.from_json(json)
+      ""
+    } catch {
+      error => error.to_string()
+    }
+    assert_true(refused.contains(why), msg=refused)
+  }
+}
