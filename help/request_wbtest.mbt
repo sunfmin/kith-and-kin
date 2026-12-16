@@ -69,6 +69,22 @@ test "each verb enum holds its own command's verbs, in Pascal case" {
 }
 
 ///|
+test "a manual without verbs generates no verb enum: the request's is closed, then its JSON" {
+  let help : Help[Probe] = Help::new("kk", text="A probe.", commands=[
+    Show,
+    Find,
+  ])
+  let source = help.request_source(rewrite="kk generate")
+  guard source.find("pub(all) enum Request {\n") is Some(start) else {
+    fail(source)
+  }
+  let rest = source[start:].to_owned()
+  guard rest.find("\n}\n") is Some(end) else { fail(source) }
+  let after = rest[end + 3:].to_owned()
+  assert_true(after.has_prefix("\n///|\n/// The request as JSON: "), msg=after)
+}
+
+///|
 /// A request of one field, `name`, read through [Fields].
 #derive(Eq, Debug)
 priv struct Named {
