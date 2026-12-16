@@ -1,4 +1,4 @@
-// The one place that builds git's command lines.
+// The one place that starts git, and every other program the tool runs.
 
 ///|
 /// A command stopped, and the answer that says why.

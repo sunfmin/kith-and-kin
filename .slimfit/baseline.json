@@ -156,6 +156,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "tide-cli's skeleton file, headed as its: tide-cli upgrade rewrites it whole, and every change to it in 90 days was a skeleton upgrade; a deeper interface belongs in tide-cli's skeleton, an edit here would stop the upgrades. It exports nothing: its functions (nest, links, sentence, item, joined) are the help package's own steps for writing Markdown, behind Help's interface"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/git.mbt",
+      "prod_lines": 136,
+      "commits_90d": 3,
+      "commits_total": 3,
+      "reason": "already deep: it is service's one adapter to git, and to every program it starts (run): a Git hides how git is run so it never asks and names itself in the reflog, how a failure becomes a Stop with its fix, and the lock that keeps writers apart, behind ask, run, line and paths over any git command, plus the questions several commands share (email, shared, raw_at, blob). sync alone asks git more, each question its own step, so a method apiece would be pass-throughs; its churn is commands added with sync and fetch, and it is tested through the built program against real git"
     }
   ],
   "kept_spans": [
