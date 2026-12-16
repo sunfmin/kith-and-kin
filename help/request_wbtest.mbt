@@ -141,3 +141,21 @@ test "a verb's field and a shared one may not share a key" {
     msg=faults.join("\n"),
   )
 }
+
+///|
+test "a command line that is no command's is refused, saying why" {
+  let help = probe_manual()
+  for
+    case in [
+      (["note", "bogus"], "`<verb>` takes "),
+      (["show", "--nosuch"], "--nosuch"),
+      ([], "run `kk --help`"),
+    ] {
+    let (argv, why) = case
+    guard help.parse(argv) is Refused(said) else {
+      fail("`\{argv.join(" ")}` is not refused")
+    }
+    assert_true(said.contains(why), msg=said)
+    assert_false(said.has_prefix("error: "), msg=said)
+  }
+}
