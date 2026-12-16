@@ -246,6 +246,14 @@
       "end": 70,
       "hash": "49d178e6fcd23cd1",
       "reason": "run through the built program by every cmd/main wbtest that runs a command: handle and answer route each Request, asserted by \"from init, the commands alone build a ledger of every kind\" and \"the queries answer from a late message, a transcript and a recall\""
+    },
+    {
+      "suite": "moonbit",
+      "file": "output/output.mbt",
+      "start": 11,
+      "end": 36,
+      "hash": "afe3336214b3eeaf",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index' asserts the Markdown printed, with one newline at its end; 'a command there is not is refused: usage, exit 2' parses the one JSON object printed): the lines write the process's own stdout, which only the spawned main.exe shows; refuse is tide-cli's skeleton's, whose file its upgrades rewrite whole"
     }
   ],
   "kept_levels": [
