@@ -1,0 +1,28 @@
+{
+  "tree": "a524f8065c81fb2cc8febe1519dd2364ae5659c1+d1fba762150c532c",
+  "picker": "codex:01a27ffc-1070-7810-8a19-21147cbfed36:default",
+  "author": "claude-code:01b1993a-7c71-5371-a51c-39917658d519:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "help/request.mbt:277:8: replace verbed with true in Help::request_source [m-4fa20c93c43e1a95]",
+        "why": "A command without verbs adds a stray closing brace that assertions on individual generated declarations and JSON arms could miss.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "scratch/scratch.mbt:36:6: replace @env.get_env_var(\"OS\") is Some(\"Windows_NT\") with false in dir [m-4811af1ab52202c0]",
+        "why": "The cache-path test skips Windows, so a Unix run could miss Windows being sent through the /bin/sh branch.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "scratch/scratch.mbt:68:15: replace @fs.exists(\"/bin/rm\") with true in remove [m-8aa17d77f8b6b376]",
+        "why": "The empty-PATH test exercises the absolute executable on Unix and can pass even if the Git Bash PATH fallback is unreachable.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 76
+}

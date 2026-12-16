@@ -1,0 +1,29 @@
+{
+  "tip": "a524f8065c81fb2cc8febe1519dd2364ae5659c1",
+  "from": "d8043d23d6d777e45c50706a1369ff982b0cd072",
+  "pool": 13,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "help/request.mbt:270:10: replace case.verb is Some((v, help)) with true in Help::request_source [m-56bd79cd9d6f5191]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "help/request.mbt:264:8: replace verbed with false in Help::request_source [m-56e5af7e70e43130]",
+        "outcome": "killed"
+      },
+      {
+        "name": "scratch/scratch.mbt:50:31: replace true with false in dir [m-cf199d36f794e3c5]",
+        "outcome": "killed"
+      },
+      {
+        "name": "scratch/scratch.mbt:36:6: replace @env.get_env_var(\"OS\") is Some(\"Windows_NT\") with true in dir [m-01dbabbcfa34a2ab]",
+        "outcome": "killed"
+      },
+      {
+        "name": "help/request.mbt:87:6: replace verbs.is_empty() with true in cases_of [m-8c137007256bf4c0]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
