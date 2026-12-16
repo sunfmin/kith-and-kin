@@ -1,0 +1,34 @@
+{
+  "tip": "4053b81e68c2a34b330742ddc4ecbb2d866d755d",
+  "from": "d8043d23d6d777e45c50706a1369ff982b0cd072",
+  "pool": 12,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "scratch/scratch.mbt:53:23: replace == with != in dir [m-c8cd8707063e0202]",
+        "outcome": "killed",
+        "at": "53:23"
+      },
+      {
+        "name": "help/request.mbt:270:10: replace case.verb is Some((v, help)) with true in Help::request_source [m-56bd79cd9d6f5191]",
+        "outcome": "unviable",
+        "at": "270:10"
+      },
+      {
+        "name": "help/request.mbt:281:295: replace + with - in Help::request_source [m-aee7dc13c0a56c74]",
+        "outcome": "unviable",
+        "at": "281:295"
+      },
+      {
+        "name": "help/request.mbt:277:8: replace verbed with false in Help::request_source [m-47feb31b88d61132]",
+        "outcome": "killed",
+        "at": "277:8"
+      },
+      {
+        "name": "help/request.mbt:264:8: replace verbed with false in Help::request_source [m-56e5af7e70e43130]",
+        "outcome": "killed",
+        "at": "264:8"
+      }
+    ]
+  }
+}

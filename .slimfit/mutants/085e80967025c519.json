@@ -1,0 +1,34 @@
+{
+  "tree": "4053b81e68c2a34b330742ddc4ecbb2d866d755d+2c2d4c8a0355bb2f",
+  "picker": "codex:01a28007-0f4b-7aa2-a0b0-27c350090f19:default",
+  "author": "claude-code:4fe478ad-86d9-52b2-9966-7d85e930485c:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "help/request.mbt:277:8: replace verbed with true in Help::request_source [m-4fa20c93c43e1a95]",
+        "why": "The extra closing brace for a command without verbs can escape assertions that inspect generated declarations or JSON arms as fragments.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "scratch/scratch.mbt:36:6: replace @env.get_env_var(\"OS\") is Some(\"Windows_NT\") with false in dir [m-4811af1ab52202c0]",
+        "why": "On Unix the forced condition matches the original behavior, leaving the Windows temporary-directory fallback untested on those runs.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "scratch/scratch.mbt:50:31: replace true with false in dir [m-cf199d36f794e3c5]",
+        "why": "A shell failure could surface as a process error before the explicit diagnostic, while successful directory creation exercises only the normal path.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "scratch/scratch.mbt:68:15: replace @fs.exists(\"/bin/rm\") with true in remove [m-8aa17d77f8b6b376]",
+        "why": "The empty-PATH test exercises absolute removal on Unix, so it can pass even when hosts without /bin/rm lose their PATH fallback.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 76
+}
