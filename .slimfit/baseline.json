@@ -148,6 +148,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "tide-cli's skeleton file, headed as its: tide-cli upgrade rewrites it whole, and every change to it in 90 days was a skeleton upgrade; a deeper interface belongs in tide-cli's skeleton, an edit here would stop the upgrades. It is deep as it is: one public function, Help::parse(argv, env) -> Answer, Refused or Run, hides argparse, the manual's own --help and the values refused, and the tests go through it"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/markdown.mbt",
+      "prod_lines": 128,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "tide-cli's skeleton file, headed as its: tide-cli upgrade rewrites it whole, and every change to it in 90 days was a skeleton upgrade; a deeper interface belongs in tide-cli's skeleton, an edit here would stop the upgrades. It exports nothing: its functions (nest, links, sentence, item, joined) are the help package's own steps for writing Markdown, behind Help's interface"
     }
   ],
   "kept_spans": [
