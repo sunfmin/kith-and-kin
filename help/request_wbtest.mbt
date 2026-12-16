@@ -257,3 +257,14 @@ test "each field of a request is read as its argument declares it" {
     Err("`--limit` is a whole number, not `few`"),
   )
 }
+
+///|
+test "the generated source closes each block it opens, a command without verbs no more" {
+  let source = probe_manual().request_source(rewrite="kk generate")
+  let lines = source.split("\n").to_array()
+  let opened = lines
+    .filter(line => !line.has_prefix(" ") && line.has_suffix(" {"))
+    .length()
+  let closed = lines.filter(line => line == "}").length()
+  assert_eq(closed, opened, msg=source)
+}
