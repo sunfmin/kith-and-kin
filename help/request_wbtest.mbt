@@ -325,3 +325,9 @@ test "the generated source closes each block it opens, a command without verbs n
   let closed = lines.filter(line => line == "}").length()
   assert_eq(closed, opened, msg=source)
 }
+
+///|
+test "an optional field is written as its value or null, never as an array" {
+  assert_eq(nullable(Some(4)), Json::number(4))
+  assert_eq(nullable((None : Int32?)), Json::null())
+}
