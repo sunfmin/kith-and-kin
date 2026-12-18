@@ -59,6 +59,17 @@ test "a message's text is what a person would read of it" {
       },
       "one\nCafe",
     ),
+    (
+      "forward",
+      {
+        "title": "Chat history",
+        "messages": [
+          { "sender": ann, "content": "hi" },
+          { "sender": null, "content": "bye" },
+        ],
+      },
+      "Chat history\nAnn: hi\n: bye",
+    ),
     ("image", { "name": "img", "md5": "m" }, ""),
   ]
   for one in cases {
