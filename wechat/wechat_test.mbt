@@ -59,6 +59,17 @@ test "a message's text is what a person would read of it" {
       },
       "one\nCafe",
     ),
+    (
+      "forward",
+      {
+        "title": "Chat history",
+        "messages": [
+          { "sender": ann, "content": "hi" },
+          { "sender": null, "content": "bye" },
+        ],
+      },
+      "Chat history\nAnn: hi\n: bye",
+    ),
     ("image", { "name": "img", "md5": "m" }, ""),
   ]
   for one in cases {
@@ -70,6 +81,34 @@ test "a message's text is what a person would read of it" {
   }
   // Nothing parsed, nothing kept.
   assert_true(line("unknown", {}) is { "text": "", "fields"? : None, .. })
+}
+
+///|
+test "a glimpse of a message is when, who, what kind and what it says" {
+  let message : Json = {
+    "id": "7",
+    "at": "2026-12-01T02:00:00Z",
+    "sender": { "id": "wxid_ann", "display_name": "Ann" },
+    "kind": "link",
+    "link": { "title": "Song", "summary": "A song" },
+  }
+  let unsigned : Json = {
+    "id": "8",
+    "at": "2026-12-01T03:00:00Z",
+    "sender": null,
+    "kind": "text",
+    "text": { "text": "hi" },
+  }
+  let page = @wechat.messages({ "messages": [message, unsigned], "next": null })
+  assert_eq(page.items.map(one => one.glimpse()), [
+    {
+      at: "2026-12-01T02:00:00Z",
+      sender: "Ann",
+      kind: "link",
+      text: "Song\nA song",
+    },
+    { at: "2026-12-01T03:00:00Z", sender: "", kind: "text", text: "hi", },
+  ])
 }
 
 ///|
