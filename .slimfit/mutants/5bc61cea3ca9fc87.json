@@ -1,0 +1,16 @@
+{
+  "tree": "0564c0d6ec206f2f8d639bd46f4b24bbb1abace3+d1fba762150c532c",
+  "picker": "codex:01a28a4e-a914-7840-b4b5-3012ec86b5b2:default",
+  "author": "claude-code:f7e4b7c6-b3eb-53fb-b3a7-2d3c0047a95c:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "help/parse.mbt:166:62: replace == with != in Help::command_named [m-a0333c12c93fdc62]",
+        "why": "A malformed invocation can still be refused even if the inverted comparison picks an unrelated token for the help hint, and the added tests do not assert that hint.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 19
+}
