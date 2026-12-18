@@ -167,6 +167,47 @@ test "a verb's field and a shared one may not share a key" {
 }
 
 ///|
+test "a field its argument cannot fill is refused, saying why" {
+  let help : Help[Probe] = {
+    ..probe_manual(),
+    commands: [
+      (
+        Note,
+        CommandHelp::new(
+          "note",
+          group="Run by the agent",
+          text="Notes.",
+          request=false,
+          args=[Arg::option("text", help="The text.", field=Text)],
+        ),
+      ),
+      (
+        Find,
+        CommandHelp::new("find", group="Run by the agent", text="Finds.", args=[
+          Arg::flag("whole", help="All of it.", field=Text),
+          Arg::option("tag", help="Its tags.", field=List(Text)),
+          Arg::option("id", help="Which.", field=Text, key="verb"),
+        ]),
+      ),
+    ],
+  }
+  let faults = try {
+    check(help)
+    []
+  } catch {
+    Faults(faults) => faults
+  }
+  for
+    fault in [
+      "`--text <text>` of `kk note` declares a field, and the command is no request",
+      "`--whole` of `kk find`: a flag's field, and only a flag's, is `Switch`", "`--tag <tag>` of `kk find`: a `List` field is a repeatable option's",
+      "`--id <id>` of `kk find`: its key `verb` is the request's tag",
+    ] {
+    assert_true(faults.contains(fault), msg=faults.join("\n"))
+  }
+}
+
+///|
 test "a command line that is no command's is refused, saying why" {
   let help = probe_manual()
   for
