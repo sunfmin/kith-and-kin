@@ -285,6 +285,14 @@
       "end": 36,
       "hash": "afe3336214b3eeaf",
       "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index' asserts the Markdown printed, with one newline at its end; 'a command there is not is refused: usage, exit 2' parses the one JSON object printed): the lines write the process's own stdout, which only the spawned main.exe shows; refuse is tide-cli's skeleton's, whose file its upgrades rewrite whole"
+    },
+    {
+      "suite": "moonbit",
+      "file": "wechat/wechat.mbt",
+      "start": 179,
+      "end": 181,
+      "hash": "5e79170576d6f0a9",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt 'a late message, a recall, a late file and late words are each added once', which spawns main.exe against the wxread stand-in and asserts the id made for the notice that has none (x1l6g5aedz83w0), the same on each later fetch"
     }
   ],
   "kept_levels": [
