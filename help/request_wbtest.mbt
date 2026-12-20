@@ -357,3 +357,13 @@ test "a manual's faults are shown each on a line of its own" {
     ),
   )
 }
+
+///|
+test "--help of a manual with faults is refused, naming every one" {
+  guard faulty_manual().parse(["--help"]) is Refused(why) else {
+    fail("a manual with faults answers its index")
+  }
+  assert_eq(
+    why, "topic `one`: a `#` heading; the manual writes the title, start sections at `##`; topic `two`: a `#` heading; the manual writes the title, start sections at `##`",
+  )
+}
