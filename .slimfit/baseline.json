@@ -293,6 +293,14 @@
       "end": 181,
       "hash": "5e79170576d6f0a9",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt 'a late message, a recall, a late file and late words are each added once', which spawns main.exe against the wxread stand-in and asserts the id made for the notice that has none (x1l6g5aedz83w0), the same on each later fetch"
+    },
+    {
+      "suite": "moonbit",
+      "file": "wechat/wechat.mbt",
+      "start": 319,
+      "end": 323,
+      "hash": "882eced6a525eb83",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt 'a late message, a recall, a late file and late words are each added once', which spawns main.exe against the wxread stand-in and asserts the recalled lines of messages 81 (rewritten in place) and 86 (named by its notice), and none for notice 95, never held as a message"
     }
   ],
   "kept_levels": [
