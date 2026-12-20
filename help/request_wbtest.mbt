@@ -331,3 +331,39 @@ test "an optional field is written as its value or null, never as an array" {
   assert_eq(nullable(Some(4)), Json::number(4))
   assert_eq(nullable((None : Int32?)), Json::null())
 }
+
+///|
+/// The small manual, with a fault in each of two topics.
+fn faulty_manual() -> Help[Probe] {
+  let heading = "Opens.\n\n# Title"
+  probe_manual()
+  .topic(Topic::new("one", heading))
+  .topic(Topic::new("two", heading))
+}
+
+///|
+test "a manual's faults are shown each on a line of its own" {
+  let shown = try {
+    check(faulty_manual())
+    ""
+  } catch {
+    faults => "\{faults}"
+  }
+  assert_eq(
+    shown,
+    (
+      #|topic `one`: a `#` heading; the manual writes the title, start sections at `##`
+      #|topic `two`: a `#` heading; the manual writes the title, start sections at `##`
+    ),
+  )
+}
+
+///|
+test "--help of a manual with faults is refused, naming every one" {
+  guard faulty_manual().parse(["--help"]) is Refused(why) else {
+    fail("a manual with faults answers its index")
+  }
+  assert_eq(
+    why, "topic `one`: a `#` heading; the manual writes the title, start sections at `##`; topic `two`: a `#` heading; the manual writes the title, start sections at `##`",
+  )
+}
