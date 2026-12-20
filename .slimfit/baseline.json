@@ -301,6 +301,14 @@
       "end": 323,
       "hash": "882eced6a525eb83",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt 'a late message, a recall, a late file and late words are each added once', which spawns main.exe against the wxread stand-in and asserts the recalled lines of messages 81 (rewritten in place) and 86 (named by its notice), and none for notice 95, never held as a message"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/parse.mbt",
+      "start": 148,
+      "end": 152,
+      "hash": "eb071d29d64d9bee",
+      "reason": "no input reaches them, so no test can assert them: argparse begins every error it returns with 'error: ', and Help::parser disables its help flag, version flag and help subcommand, so parse_outcome never answers Help or Version; the match must still be exhaustive. tide-cli's skeleton file: an edit here would stop the upgrades"
     }
   ],
   "kept_levels": [
