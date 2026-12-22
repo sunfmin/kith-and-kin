@@ -376,6 +376,12 @@ test "rule 6: a raw file only grew, its lines whole and in order, its chat colle
     ),
   )
   inspect(
+    broken(raw, "{\"seq\":8,", "{\"seq\":5,"),
+    content=(
+      #|raw_seq raw/wechat/felix/wxid_abc123/2026-12.jsonl:7 `seq` 5 comes after 6 -> put the file back as `git log -p -- <file>` shows it was: only the tool writes raw files
+    ),
+  )
+  inspect(
     broken(
       "members/felix.kith", "\ncollect wechat wxid_abc123 by felix from 2026-11-01\n",
       "",
