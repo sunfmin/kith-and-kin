@@ -317,6 +317,14 @@
       "end": 14,
       "hash": "6dcac476681cc384",
       "reason": "run through the built program by cmd/main/wechat_wbtest.mbt 'fetch copies the registered chats alone, and again changes nothing', which spawns main.exe against the wxread stand-in and asserts the two registered chats fetched, no other chat read, and each read from the day its collect names"
+    },
+    {
+      "suite": "moonbit",
+      "file": "wechat/wechat.mbt",
+      "start": 269,
+      "end": 270,
+      "hash": "0386291882249356",
+      "reason": "run through the built program by cmd/main/wechat_wbtest.mbt 'fetch copies the registered chats alone, and again changes nothing', which spawns main.exe against the wxread stand-in and asserts the raw lines' text: a file's is its name (message 87), a voice message's its transcription (message 89)"
     }
   ],
   "kept_levels": [
