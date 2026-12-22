@@ -431,6 +431,10 @@ test "a raw line that is not the tool's is named with why" {
       "\"recalled\",\"of\":\"7312347\"", "\"recalled\",\"of\":\"7312349\"", "which no line before it holds",
     ),
     (
+      "\"line\":\"message\",\"id\":\"x1\",\"at\":\"2026-12-06T02:00:00Z\",\"sender\":null,\"kind\":\"system\",\"text\":\"notice\"",
+      "\"line\":\"recalled\",\"of\":\"7312349\"", "a message of 2026-11, and belongs in that month's file",
+    ),
+    (
       "\"text\":\"notice\"}\n", "\"text\":\"notice\"}", "ends in the middle of a line",
     ),
   ]
