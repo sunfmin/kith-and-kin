@@ -4,30 +4,12 @@
 ///|
 /// What the clocks here are at `second`, counted from 1970 in UTC: the seconds
 /// they are ahead of it, `28800` for `+0800`. See `zone.c`.
-#cfg(target="native")
 extern "C" fn utc_offset_at(second : Int64) -> Int32 = "kith_utc_offset_at"
 
 ///|
 /// The second the day `year-month-day` begins here, counted from 1970 in UTC,
 /// daylight saving included. See `zone.c`.
-#cfg(target="native")
 extern "C" fn local_midnight(year : Int32, month : Int32, day : Int32) -> Int64 = "kith_local_midnight"
-
-///|
-/// Only a native build reads this machine's clocks: there is no ledger to keep
-/// without one.
-#cfg(not(target="native"))
-fn utc_offset_at(_second : Int64) -> Int32 {
-  panic()
-}
-
-///|
-/// Only a native build reads this machine's clocks: there is no ledger to keep
-/// without one.
-#cfg(not(target="native"))
-fn local_midnight(_year : Int32, _month : Int32, _day : Int32) -> Int64 {
-  panic()
-}
 
 ///|
 /// The day `days` days after 1970-01-01, or before it when negative, as

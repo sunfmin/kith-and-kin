@@ -376,6 +376,12 @@ test "rule 6: a raw file only grew, its lines whole and in order, its chat colle
     ),
   )
   inspect(
+    broken(raw, "{\"seq\":8,", "{\"seq\":5,"),
+    content=(
+      #|raw_seq raw/wechat/felix/wxid_abc123/2026-12.jsonl:7 `seq` 5 comes after 6 -> put the file back as `git log -p -- <file>` shows it was: only the tool writes raw files
+    ),
+  )
+  inspect(
     broken(
       "members/felix.kith", "\ncollect wechat wxid_abc123 by felix from 2026-11-01\n",
       "",
@@ -423,6 +429,10 @@ test "a raw line that is not the tool's is named with why" {
     ),
     (
       "\"recalled\",\"of\":\"7312347\"", "\"recalled\",\"of\":\"7312349\"", "which no line before it holds",
+    ),
+    (
+      "\"line\":\"message\",\"id\":\"x1\",\"at\":\"2026-12-06T02:00:00Z\",\"sender\":null,\"kind\":\"system\",\"text\":\"notice\"",
+      "\"line\":\"recalled\",\"of\":\"7312349\"", "a message of 2026-11, and belongs in that month's file",
     ),
     (
       "\"text\":\"notice\"}\n", "\"text\":\"notice\"}", "ends in the middle of a line",
