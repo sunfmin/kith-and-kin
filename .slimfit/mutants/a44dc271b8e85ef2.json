@@ -1,0 +1,7 @@
+{
+  "tree": "c2595bbc8e187b477d059e8fc30c1478ffef59e7+d1fba762150c532c",
+  "picker": "grok:01a2a95d-336d-79f0-89ea-829ab44f70e7:grok-4.7-build",
+  "author": "claude-code:19bfa5f6-5fd7-5c7c-ac0a-f5889d8320ee:opus",
+  "none": "slimfit lists no moonbit candidate: the MoonBit edits only drop `priv` on struct fields and rewrite skeleton headers, and the shell, workflow, and generated-file changes are outside the mutant listing.",
+  "added_lines": 37
+}
