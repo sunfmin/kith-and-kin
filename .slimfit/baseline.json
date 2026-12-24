@@ -171,6 +171,14 @@
       "commits_90d": 3,
       "commits_total": 3,
       "reason": "already deep: it is service's one adapter to git, and to every program it starts (run): a Git hides how git is run so it never asks and names itself in the reflog, how a failure becomes a Stop with its fix, and the lock that keeps writers apart, behind ask, run, line and paths over any git command, plus the questions several commands share (email, shared, raw_at, blob). sync alone asks git more, each question its own step, so a method apiece would be pass-throughs; its churn is commands added with sync and fetch, and it is tested through the built program against real git"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/request.mbt",
+      "prod_lines": 410,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "tide-cli's skeleton file, headed as its: tide-cli upgrade rewrites it whole, and every one of its 5 commits in 90 days was a skeleton upgrade; a deeper interface belongs in tide-cli's skeleton, an edit here would stop the upgrades. It is one concept, a command's Request declared by the manual: request_source generates its type and codec, request reads one from argv, Fields is what the generated FromJson reads through, and field_faults checks the declarations; naming, layout and defaults stay private behind them, and the tests go through the public functions"
     }
   ],
   "kept_spans": [
