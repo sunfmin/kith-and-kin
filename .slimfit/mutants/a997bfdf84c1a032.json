@@ -1,0 +1,40 @@
+{
+  "tree": "13321bba156d0d82aad934a2925dd3482ba73078+87bbf03871d3ffd9",
+  "picker": "codex:01a2b3ab-27d3-7300-90c2-24969639e263:default",
+  "author": "claude-code:2259a8e0-e4cc-5962-9838-219d7cf5f369:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "help/parse.mbt:175:9: replace || with && in Help::json [m-b8cdda1489f6a3c9]",
+        "why": "The CLI always emits JSON, so its flag-placement test can pass even if an explicit --json no longer selects JSON for ordinary commands.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/parse.mbt:178:36: replace && with || in Help::json [m-3a256ae32d5e921f]",
+        "why": "A single streaming command could force unrelated commands into JSON mode, a distinction the CLI output test cannot observe.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/help.mbt:339:13: replace || with && in by_hand [m-e1f5cf0ed9f03ce5]",
+        "why": "A hand-declared --json at just one scope would escape detection, while checking the valid manual would still pass.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/help.mbt:657:74: replace false with true in Help::whole [m-a997681abfc45041]",
+        "why": "The whole manual could repeat shared arguments under every command without triggering a manual validation fault.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/words.mbt:63:6: replace line == \"\" with false in indented [m-41b5773f507d0bfe]",
+        "why": "The multiline example has no interior blank line, so adding indentation spaces to empty lines could go unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 142
+}
