@@ -1,0 +1,10 @@
+{
+  "tree": "bd5fbc7a96f335f4cda06f2a6ca6300145b214b9+d1fba762150c532c",
+  "lines": 129,
+  "serves": "kith-and-kin#38",
+  "considered": "leaving out core/words.mbt, which tide-cli upgrade would write again, and not compiling; the rest is help/ and output/ as tide-cli's skeleton 55 writes them",
+  "reviewer": "codex:01a2b3a5-0ece-7e60-a7af-18c34dd08cb1:default",
+  "author": "claude-code:a95a23a7-9bc4-553b-ab15-722ee50ff8fb:opus",
+  "cut": "help/parse.mbt can replace the search and slice fallback with argv.iter().take_while(arg => arg != \"--\").any(arg => arg == \"--json\"). In help/help.mbt, command_page can use its existing under == page distinction to select shared arguments, removing the shared parameter and both call-site arguments. Apply these cuts in the tide-cli skeleton to preserve upgrade tracking.",
+  "answer": "Not made here: both are in tide-cli's skeleton files, which the task requires to be exactly as skeleton 55 writes them; an edit here would make them drift from it. They belong in tide-cli."
+}
