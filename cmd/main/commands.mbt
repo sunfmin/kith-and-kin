@@ -864,7 +864,7 @@ fn manual() -> @help.Help[Command] {
       #|
       #|Run `kith-and-kin doctor` first, then `kith-and-kin <command> --help` before a command's first run. To begin a ledger: `kith-and-kin init`, then `kith-and-kin member`. To collect WeChat and distil it into records, or to work beside someone who answers people there, follow [round](help:round); to write what a large chat taught as pages by topic, [wiki](help:wiki).
       #|
-      #|Every command answers one JSON object on stdout; help is Markdown. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, every fault at once, with `file` and `line` for a fault in a file. It exits with the first fault's code: 2 for `usage`, {const:rule_exit} for a rule of the ledger broken, by a file `kith-and-kin check` read or by what a write would leave, and 1 for the rest. Each code is one of:
+      #|Every command answers one JSON object on stdout, with `--json` or without: none answers in words yet, so a program that parses an answer passes `--json`. Help is Markdown. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, every fault at once, with `file` and `line` for a fault in a file. It exits with the first fault's code: 2 for `usage`, {const:rule_exit} for a rule of the ledger broken, by a file `kith-and-kin check` read or by what a write would leave, and 1 for the rest. Each code is one of:
       #|
       #|{table:refusal}
     ),
