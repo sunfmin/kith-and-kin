@@ -194,6 +194,12 @@ let wrote : String =
   #|It reads the ledger on this machine and checks what it would leave by the rules `kith-and-kin check` keeps, before it writes: a fault it would add is refused, nothing written. It answers `{"changed": true, "files": ["people/li-na.kith"], "record": "person li-na\n  name  李娜\n", "undo": ["kith-and-kin restore …"]}`: the file it wrote, the record as it is written there, and the line that puts the file back. Run again, it answers `"changed": false`, no file and no `undo`. Nothing leaves this machine until `kith-and-kin sync`.
 
 ///|
+/// How to have a message's text exact, placed in the help of each command
+/// whose messages are read to be quoted.
+let exact : String =
+  #|In words, a text of several lines is indented under `text`: to copy words for a `--quote` exactly as they were sent, run it with `--json`.
+
+///|
 impl @help.Command for Command with fn help(self) {
   match self {
     Doctor =>
@@ -433,7 +439,7 @@ impl @help.Command for Command with fn help(self) {
           #|- `{"woke": "candidate", "candidates": [{"chat", "name"}], "next": "…"}`: only where `ledger.kith` has `suggest yes` ([format](help:format)): a chat active in the last three days that is neither registered nor set aside. Judge it with `kith-and-kin glance`.
           #|- `{"woke": "nothing", "next": "…"}`: `--timeout` passed.
           #|
-          #|`next` names the reminders and candidates told already, so that a run given it tells none twice. Nothing else keeps that: a run without `--next` starts from everything open.
+          #|`next` names the reminders and candidates told already, so that a run given it tells none twice. Nothing else keeps that: a run without `--next` starts from everything open. {const:exact}
           #|
           #|It refuses `wxread_failed` when `wxread` fails, or does not answer in 30 seconds, and `no_wechat` when nothing is ready and WeChat is not running: do the fix, then run it again with the same `--next`. It asks `wxread` which chats have something new every 10 seconds at most, and reads the messages of registered chats alone. Stopped or killed, it leaves no process, and what it collected stays.
         ),
@@ -633,7 +639,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|Read the page, write what it came to as records, then run `kith-and-kin reviewed <chat> <seq>` with the page's `chat` and `seq`, and this again for the next page, until `pending` is empty. It reads the ledger on this machine and changes nothing.
           #|
-          #|It answers `{"pending": [{"chat": "wechat:felix/wxid_abc123", "reviewed": 4, "seq": 24, "messages": [<message>]}], "left": 130, "wiki_opportunities": []}`: `messages` in the order their lines were added, each as [raw](help:raw) says; `seq`, the line to review up to; `left`, how many lines come after this page, in every chat asked for. A transcript, a file or a recall that was added since shows its message again. `wiki_opportunities` are the chats asked for that are worth wiki pages, to create or to update, whether or not anything is pending ([wiki](help:wiki)).
+          #|It answers `{"pending": [{"chat": "wechat:felix/wxid_abc123", "reviewed": 4, "seq": 24, "messages": [<message>]}], "left": 130, "wiki_opportunities": []}`: `messages` in the order their lines were added, each as [raw](help:raw) says; `seq`, the line to review up to; `left`, how many lines come after this page, in every chat asked for. A transcript, a file or a recall that was added since shows its message again. `wiki_opportunities` are the chats asked for that are worth wiki pages, to create or to update, whether or not anything is pending ([wiki](help:wiki)). {const:exact}
         ),
         args=[
           @help.Arg::option(
@@ -755,7 +761,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|Run it for the `source` of words you want to quote, and before you write a wiki page, for what it holds already. It reads the ledger on this machine and changes nothing.
           #|
-          #|It answers `{"records": [{"file", "line", "record"}], "messages": [<message>], "wiki": [{"file", "line", "text"}], "total": 3}`: records and messages newest first, a message as [raw](help:raw) says; each line of a page that holds it, in the order of the pages ([wiki](help:wiki)); `total` counts all that was found, past `--limit` too.
+          #|It answers `{"records": [{"file", "line", "record"}], "messages": [<message>], "wiki": [{"file", "line", "text"}], "total": 3}`: records and messages newest first, a message as [raw](help:raw) says; each line of a page that holds it, in the order of the pages ([wiki](help:wiki)); `total` counts all that was found, past `--limit` too. {const:exact}
         ),
         args=[
           @help.Arg::positional("text", help="The text to find."),
@@ -778,7 +784,7 @@ impl @help.Command for Command with fn help(self) {
           #|5. A `stage` is one `ledger.kith` lists; a `set` names a field it declares, with values the field may take, and quotes where the field needs it.
           #|6. A raw file only grew since what was pushed or pulled, its `seq` has no gap or repeat, its chat has a `collect`, and a group is collected by one member.
           #|
-          #|It answers `{"checked": {"records": 12, "messages": 340}}`. With a fault it exits {const:rule_exit} and answers as a refusal does, each fault with its `file`, from the ledger's root, and `line`, and with `also`, the other file it is about, where there is one.
+          #|It answers `{"checked": {"records": 12, "messages": 340}}`, in words `no fault in 12 records and 340 messages`. With a fault it exits {const:rule_exit} and answers as a refusal does, each fault with its `file`, from the ledger's root, and `line`, and with `also`, the other file it is about, where there is one.
         ),
       )
     Fmt =>
@@ -864,7 +870,7 @@ fn manual() -> @help.Help[Command] {
       #|
       #|Run `kith-and-kin doctor` first, then `kith-and-kin <command> --help` before a command's first run. To begin a ledger: `kith-and-kin init`, then `kith-and-kin member`. To collect WeChat and distil it into records, or to work beside someone who answers people there, follow [round](help:round); to write what a large chat taught as pages by topic, [wiki](help:wiki).
       #|
-      #|Every command answers one JSON object on stdout, with `--json` or without: none answers in words yet, so a program that parses an answer passes `--json`. Help is Markdown. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, every fault at once, with `file` and `line` for a fault in a file. It exits with the first fault's code: 2 for `usage`, {const:rule_exit} for a rule of the ledger broken, by a file `kith-and-kin check` read or by what a write would leave, and 1 for the rest. Each code is one of:
+      #|Every command answers in words on stdout, to be read as they are; with `--json`, one JSON object, for a program. Each command's page gives its answer as that object, whose fields its words hold too, `none` for `null` and for an empty list. Help is Markdown. A refusal in words is an `error:` and a `fix:` line for each fault, every one at once, the `error:` beginning `<file>:<line>:` for a fault in a file; with `--json` it is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, with `file` and `line`. Its exit code, the same either way, is the first fault's: 2 for `usage`, {const:rule_exit} for a rule of the ledger broken, by a file `kith-and-kin check` read or by what a write would leave, and 1 for the rest. Each code is one of:
       #|
       #|{table:refusal}
     ),
@@ -890,6 +896,7 @@ fn manual() -> @help.Help[Command] {
   .constant("wxread_release", @service.wxread_release)
   .constant("keys_file", @service.keys_file_variable)
   .constant("wrote", wrote)
+  .constant("exact", exact)
   .constant("wiki_messages", @ledger.wiki_messages)
   .constant("wiki_senders", @ledger.wiki_senders)
   .constant("wiki_shared", @ledger.wiki_shared)
