@@ -377,7 +377,7 @@ pub(all) struct Left {
 }
 
 ///|
-/// What a command answers: the one JSON object it prints. Its lists are
+/// What a command answers, printed in words or as one JSON object. Its lists are
 /// `FixedArray`s: `moon prove` 0.1.20261126 cannot read an `Array` in an
 /// enum's payload.
 #derive(Eq, Debug)

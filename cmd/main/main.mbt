@@ -1,7 +1,24 @@
 ///|
 /// Prints `answer` and exits with its code.
 fn finish(answer : @core.Answer) -> Unit {
-  @output.answer(ToJson::to_json(answer))
+  @output.words(printed(answer))
+  exit(answer)
+}
+
+///|
+/// `answer` as this run prints it: in words, or its one JSON object when
+/// its arguments ask for JSON.
+fn printed(answer : @core.Answer) -> String {
+  if manual().json(@env.args()[1:].to_owned()) {
+    ToJson::to_json(answer).stringify()
+  } else {
+    answer.words()
+  }
+}
+
+///|
+/// Exits with `answer`'s code, once it is printed.
+fn exit(answer : @core.Answer) -> Unit {
   let code = answer.exit_code().get()
   if code != 0 {
     @env.exit(code)

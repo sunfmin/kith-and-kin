@@ -43,9 +43,16 @@ async fn Clone::git(self : Clone, args : Array[String]) -> String {
 }
 
 ///|
+/// What the binary answers `args` in the clone, asked for JSON: its exit
+/// code and stdout.
+async fn Clone::answer(self : Clone, args : Array[String]) -> (Int32, String) {
+  self.spawn(self.exe, ["--json", ..args])
+}
+
+///|
 /// The answer to a command that must succeed.
 async fn Clone::ok(self : Clone, args : Array[String]) -> Json {
-  let (code, out) = self.spawn(self.exe, args)
+  let (code, out) = self.answer(args)
   assert_eq(code, 0, msg="\{args.join(" ")}: \{out}")
   @json.parse(out)
 }
@@ -53,7 +60,7 @@ async fn Clone::ok(self : Clone, args : Array[String]) -> Json {
 ///|
 /// The one fault of a command that must be refused.
 async fn Clone::refused(self : Clone, args : Array[String]) -> @core.Fault {
-  let (code, out) = self.spawn(self.exe, args)
+  let (code, out) = self.answer(args)
   assert_true(code != 0, msg="\{args.join(" ")}: \{out}")
   let answer : @core.Answer = @json.from_json(@json.parse(out))
   guard answer is Refused(faults~, ..) && faults.length() == 1 else {
@@ -247,7 +254,7 @@ async test "a write's undo puts the file back, and loses nothing written since" 
       }
       let (code, out) = felix.spawn("sh", [
         "-c",
-        "PATH=\"\{bin}:$PATH\"; \{line}",
+        "PATH=\"\{bin}:$PATH\"; \{line} --json",
       ])
       (code, @json.parse(out))
     }
@@ -613,7 +620,7 @@ async test "a sync killed anywhere in its pull leaves the others as they were" {
       let env = lin.env.copy()
       env["PATH"] = path
       env["KILL"] = kill
-      let (_, out) = { ..lin, env, }.spawn(lin.exe, ["sync"])
+      let (_, out) = { ..lin, env, }.answer(["sync"])
       assert_eq(out, "", msg="\{kill}: \{out}")
       if kill != "half checkout" {
         assert_eq(lin.others(), (state, files), msg=kill)
@@ -636,7 +643,7 @@ async test "a sync killed anywhere in its pull leaves the others as they were" {
     let env = lin.env.copy()
     env["PATH"] = path
     env["KILL"] = "half checkout"
-    { ..lin, env, }.spawn(lin.exe, ["sync"]) |> ignore
+    { ..lin, env, }.answer(["sync"]) |> ignore
     let sent = lin.ok(["sync"])
     assert_true(sent is { "committed": [], .. }, msg=sent.stringify())
     assert_true(lin.read("companies/acme.kith").contains("Acme"))

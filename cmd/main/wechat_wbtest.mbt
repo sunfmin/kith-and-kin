@@ -183,7 +183,7 @@ async test "a fetch killed anywhere is ended by the next as if never killed" {
     for kill in ["voice 89", "--cursor 8", "900@chatroom"] {
       wechat(world => {
         let killed = world.with_env({ "FAKE_WXREAD_KILL": kill })
-        let (_, out) = killed.felix.spawn(killed.felix.exe, ["fetch"])
+        let (_, out) = killed.felix.answer(["fetch"])
         assert_eq(out, "")
         let left = world.collected()
         assert_true(!left.is_empty() && left != files, msg=kill)
@@ -577,7 +577,7 @@ async test "the store's secret is in no argument, answer, log or file" {
           }
           let ran = @process.run(
             world.felix.exe,
-            args,
+            ["--json", ..args],
             cwd=world.felix.dir,
             extra_env=world.with_env(more).felix.env,
             stdin=Empty,
@@ -721,7 +721,7 @@ async test "what keeps wxread from answering is passed on, with its fix" {
   wechat(world => {
     let { felix, .. } = world
     let keys = world.with_env({ "FAKE_WXREAD_FAULT": "keys" })
-    let (code, out) = keys.felix.spawn(felix.exe, ["fetch"])
+    let (code, out) = keys.felix.answer(["fetch"])
     assert_eq(code, 1)
     assert_true(
       out.contains("wxread_failed") && out.contains("run `sudo wxread keys`"),

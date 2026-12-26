@@ -26,8 +26,14 @@ async fn binary() -> String {
 
 ///|
 /// What the real binary answers `args`: its exit code, stdout and stderr.
-/// `exe` is the binary already built, when a test has it.
-async fn run(args : Array[String], exe? : String) -> (Int32, String, String) {
+/// Asked for JSON, with `--json` before them, unless in `words`, `args`
+/// alone. `exe` is the binary already built, when a test has it.
+async fn run(
+  args : Array[String],
+  exe? : String,
+  words~ : Bool = false,
+) -> (Int32, String, String) {
+  let args = if words { args } else { ["--json", ..args] }
   let exe = match exe {
     Some(exe) => exe
     None => binary()
@@ -45,7 +51,7 @@ async fn run(args : Array[String], exe? : String) -> (Int32, String, String) {
 
 ///|
 async test "--version names the binary and its stamped version" {
-  let (code, out, err) = run(["--version"])
+  let (code, out, err) = run(["--version"], words=true)
   assert_eq((code, err), (0, ""))
   assert_true(out.has_prefix("\{@core.binary} 0.1.0"), msg=out)
 }
@@ -70,16 +76,6 @@ async test "a command there is not is refused: usage, exit 2" {
     faults[0].fix,
     "run `\{@core.binary} --help`, then the command with what it takes",
   )
-}
-
-///|
-async test "--json, before the command or after, changes no answer: each is JSON without it" {
-  let exe = binary()
-  let args = ["check", "--dir", "/no/such/ledger"]
-  let plain = run(args, exe~)
-  @json.parse(plain.1) |> ignore
-  assert_eq(run(["--json", ..args], exe~), plain)
-  assert_eq(run([..args, "--json"], exe~), plain)
 }
 
 ///|
