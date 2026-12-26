@@ -73,6 +73,16 @@ async test "a command there is not is refused: usage, exit 2" {
 }
 
 ///|
+async test "--json, before the command or after, changes no answer: each is JSON without it" {
+  let exe = binary()
+  let args = ["check", "--dir", "/no/such/ledger"]
+  let plain = run(args, exe~)
+  @json.parse(plain.1) |> ignore
+  assert_eq(run(["--json", ..args], exe~), plain)
+  assert_eq(run([..args, "--json"], exe~), plain)
+}
+
+///|
 test "the manual is whole" {
   @help.check(manual())
 }
