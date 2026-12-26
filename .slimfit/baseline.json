@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 9293,
-      "test_lines": 5019,
-      "tests": 136,
+      "prod_lines": 9422,
+      "test_lines": 5108,
+      "tests": 142,
       "failures": 0,
       "test_seconds": 3.282,
-      "covered_lines": 2353,
+      "covered_lines": 2412,
       "uncovered_lines": 195
     }
   },
@@ -288,14 +288,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "output/output.mbt",
-      "start": 11,
-      "end": 36,
-      "hash": "afe3336214b3eeaf",
-      "reason": "run through the built program by cmd/main/main_wbtest.mbt ('--help answers the manual's index' asserts the Markdown printed, with one newline at its end; 'a command there is not is refused: usage, exit 2' parses the one JSON object printed): the lines write the process's own stdout, which only the spawned main.exe shows; refuse is tide-cli's skeleton's, whose file its upgrades rewrite whole"
-    },
-    {
-      "suite": "moonbit",
       "file": "wechat/wechat.mbt",
       "start": 179,
       "end": 181,
@@ -351,8 +343,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 969,
-      "test_seconds": 80.868
+      "uncovered_lines": 973,
+      "test_seconds": 78.023
     }
   }
 }

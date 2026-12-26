@@ -1,0 +1,29 @@
+{
+  "tip": "13321bba156d0d82aad934a2925dd3482ba73078",
+  "from": "f10ed5eb71801004d89d4bdff18926de62fba2bd",
+  "pool": 32,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "help/help.mbt:299:14: replace by_hand with true in Help::new [m-1734a712af07f291]",
+        "outcome": "killed"
+      },
+      {
+        "name": "help/words.mbt:51:25: replace > with < in field [m-de037e3eb8762011]",
+        "outcome": "killed"
+      },
+      {
+        "name": "help/words.mbt:66:10: replace + with - in indented [m-5b46e1d895d16f22]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "help/help.mbt:338:68: replace == with != in by_hand [m-197be5846fef0794]",
+        "outcome": "killed"
+      },
+      {
+        "name": "help/parse.mbt:178:28: replace == with != in Help::json [m-4d5246619170a222]",
+        "outcome": "survived"
+      }
+    ]
+  }
+}
