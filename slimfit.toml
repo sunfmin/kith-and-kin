@@ -9,7 +9,8 @@ root = "."
 setup = ". scripts/moon-path"
 
 [check]
+# Check growth and mutant records against the branch the director pushes.
+target = "origin/main"
 # If slimfit asks for a mutants record, save `slimfit check --mutants` to
 # .slimfit/out/mutants.json. The director uses `ringmaster start` to have
 # a second agent pick from that list.
-mutants_target = "origin/main"
