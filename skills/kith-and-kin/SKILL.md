@@ -1,6 +1,6 @@
 ---
 name: kith-and-kin
-description: Use when reading or writing a team's relationship ledger kept with `kith-and-kin` (`.kith` files): who a person or company is, what was said in their WeChat chats, open promises, where a deal stands; or when collecting WeChat chats, transcribing their voice messages, or distilling them into records, or a large group's know-how into wiki pages; or when working beside a member who answers people on WeChat, woken by each message or promise due.
+description: Use when reading or writing `.kith` relationship records, or collecting and distilling WeChat chats into them.
 ---
 
 # kith-and-kin
