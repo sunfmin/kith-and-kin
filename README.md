@@ -26,4 +26,6 @@ An agent that works with the tool is sent to its help by [the skill](skills/kith
 
 [The glossary](GLOSSARY.md) has the project's words, and `docs/adr` why it is as it is. `kith` reads and prints the `.kith` syntax, `ledger` holds the rules, the writes and the queries, and `wechat` reads what `wxread` answers, all three pure; `service` is all that touches files and runs git, `wxread`, curl and ffmpeg. `tests/contract` has the stand-ins the tests run in place of `wxread` and an S3 store.
 
-`./gate.sh` is the definition of "may land": the same for a person and for factorium. How the tool is built is `tide-cli help all`.
+One agent directs the work with `ringmaster` in one directory on one branch. The director runs `./gate.sh` once and pushes the default branch when it passes. File a GitHub issue for work left for later.
+
+For build instructions, run `tide-cli help all`. Release only when the owner asks, using `packaging/release.sh` and the `sunfmin/homebrew-tap` workflow.
